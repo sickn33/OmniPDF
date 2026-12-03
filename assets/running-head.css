@@ -1,0 +1,7 @@
+@page {
+  @top-left { content: string(chapter, first-except); font: 8.5pt "Source Sans 3", sans-serif; color: #41474c; }
+}
+@page :first { @top-left { content: none; } }
+@page :blank { @top-left { content: none; } }
+.chapter-opening { string-set: chapter content(text); }
+body > h1:not(.document-title) { string-set: chapter content(text); }

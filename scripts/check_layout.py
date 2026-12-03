@@ -1,0 +1,326 @@
+"""Flag common layout defects in a freshly typeset PDF."""
+import argparse
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+import json
+import math
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import unicodedata
+
+
+MM = 72 / 25.4
+# Top, right, bottom, left, in the order used by CSS.
+REPORT = (22 * MM, 24 * MM, 23 * MM, 24 * MM)
+BOOK_RECTO = (19 * MM, 16 * MM, 22 * MM, 22 * MM)
+BOOK_VERSO = (19 * MM, 22 * MM, 22 * MM, 16 * MM)
+FONT_COLUMNS = re.compile(
+    r"(.+?)\s+((?:CID )?(?:Type [013]C?|TrueType)(?: \(OT\))?|unknown)\s+"
+    r"(.+?)\s+(yes|no)\s+(yes|no)\s+(yes|no)\s+(\d+)\s+(\d+)\s*$", re.I
+)
+TEX = re.compile(
+    r"(?<!\\)\$\$|\\[()[\]]|"
+    r"\\(?:begin|end|frac|dfrac|tfrac|sqrt|sum|prod|int|lim|infty|"
+    r"alpha|beta|gamma|delta|lambda|mu|pi|sigma|theta|phi|omega|"
+    r"mathbf|mathrm|text|operatorname|left|right|cdot|times|pm|leq|geq|neq)\b"
+)
+INLINE_MATH = re.compile(r"(?<![\\$])\$(?![\s$])([^$\n]{1,140}?)(?<!\s)\$(?!\$)")
+FOLIO = re.compile(r"\s*[-–—]?\s*(?:\d+|[ivxlcdm]+)\s*[-–—]?\s*", re.I)
+
+
+@dataclass
+class Line:
+    text: str
+    bounds: object
+    center_y: float
+    size: float
+    bold: bool
+    area: str
+
+
+def normalize(text):
+    return " ".join(unicodedata.normalize("NFKC", text).split())
+
+
+def raw_math(text):
+    if TEX.search(text):
+        return True
+    for match in INLINE_MATH.finditer(text):
+        value = match[1]
+        # An opening price followed by another price is common in English.
+        if re.fullmatch(r"[A-Za-z]", value) or re.search(r"[\\^_=<>+*/]|\s[-−]\s", value):
+            return True
+    return False
+
+
+def font_inventory(path):
+    executable = shutil.which("pdffonts")
+    if not executable:
+        raise RuntimeError("Poppler pdffonts is required for the font check.")
+    result = subprocess.run([executable, str(path.resolve())], capture_output=True,
+                            encoding="utf-8", errors="replace", timeout=60, check=True)
+    rows = result.stdout.splitlines()
+    if len(rows) < 2 or not rows[0].startswith("name"):
+        raise ValueError("Unrecognized pdffonts output.")
+    fonts = []
+    for row in rows[2:]:
+        match = FONT_COLUMNS.fullmatch(row)
+        if not match:
+            raise ValueError(f"Unrecognized pdffonts font row: {row.strip()}")
+        name, kind, encoding, embedded, subset, unicode_map, object_id, generation = match.groups()
+        fonts.append(dict(
+            name=re.sub(r"^[A-Z]{6}\+", "", name.strip()),
+            type=kind.strip(), encoding=encoding.strip(),
+            embedded=embedded == "yes", subset=subset == "yes", unicode_map=unicode_map == "yes",
+            object_id=f"{object_id} {generation}",
+        ))
+    return fonts
+
+
+def page_lines(pdf, page, frame):
+    flags = pdf.TEXTFLAGS_RAWDICT & ~pdf.TEXT_PRESERVE_IMAGES
+    data = page.get_text("rawdict", clip=pdf.INFINITE_RECT(), flags=flags)
+    rotation = page.rotation_matrix
+    for block in data["blocks"]:
+        for line in block.get("lines", ()):
+            spans = [span for span in line["spans"] if span.get("alpha", 255)]
+            text = normalize("".join(char["c"] for span in spans for char in span["chars"]))
+            if not text:
+                continue
+            bounds = pdf.Rect()
+            sizes = []
+            weights = []
+            for span in spans:
+                glyphs = [char for char in span["chars"] if not char["c"].isspace()]
+                if glyphs:
+                    # In justified text a trailing space can extend well
+                    # beyond the margin even when every visible glyph fits.
+                    span_box = pdf.Rect()
+                    for glyph in glyphs:
+                        span_box |= pdf.Rect(glyph["bbox"])
+                    bounds |= span_box * rotation
+                    sizes.append(span["size"])
+                    weights.append(span["flags"] & pdf.TEXT_FONT_BOLD)
+            center_y = (bounds.y0 + bounds.y1) / 2
+            area = "body"
+            if center_y < frame.y0 and bounds.y1 <= frame.y0 + 1:
+                area = "head"
+            elif center_y > frame.y1 and bounds.y0 >= frame.y1 - 1:
+                area = "foot"
+            yield Line(text, bounds, center_y, max(sizes), all(weights), area)
+
+
+def outside(box, frame, tolerance, *, horizontal_only=False):
+    return (box.x0 < frame.x0 - tolerance or box.x1 > frame.x1 + tolerance
+            or (not horizontal_only
+                and (box.y0 < frame.y0 - tolerance or box.y1 > frame.y1 + tolerance)))
+
+
+def sparse_page(pdf, page, body, frame):
+    # This avoids rendering ordinary text-heavy pages and gives figures and paths
+    # a chance to count as content when there is little or no extractable text.
+    if len({round(line.center_y / 4) for line in body}) > 5:
+        return False
+    if sum(len(line.text) for line in body) > 320:
+        return False
+    scale = 0.35
+    raster = page.get_pixmap(matrix=pdf.Matrix(scale, scale), colorspace=pdf.csGRAY, annots=False)
+    window = (frame * pdf.Matrix(scale, scale)).irect & raster.irect
+    # Trim the physical image to the body frame so furniture does not count.
+    samples = raster.samples
+    ink_rows = []
+    for row in range(window.y0, window.y1):
+        start = (row - raster.y) * raster.stride + window.x0 - raster.x
+        if sum(sample < 228 for sample in samples[start:start + window.width]) > 1:
+            ink_rows.append(row)
+    if len(ink_rows) <= window.height * 0.07:
+        return True
+    return ink_rows[-1] - ink_rows[0] <= window.height * 0.12
+
+
+def reading_order(line):
+    return line.center_y, line.bounds.x0
+
+
+def heading_candidates(body, bookmarks, typical_size):
+    for line in body:
+        if line.text in bookmarks:
+            yield line
+        elif typical_size and len(line.text) <= 120 and (
+            line.size >= typical_size * 1.24 or (line.bold and line.size >= typical_size * 1.12)
+        ):
+            yield line
+
+
+def has_follower(line, candidates):
+    return any(other.y0 >= line.bounds.y1 - 2
+               and min(other.x1, line.bounds.x1) > max(other.x0, line.bounds.x0)
+               for other in candidates)
+
+
+def inspect(pdf, args, heads):
+    # Font ascender/descender boxes can extend past a frame even where the
+    # actual glyphs fit. Ask MuPDF for its tighter per-span geometry.
+    pdf.TOOLS.set_small_glyph_heights(True)
+    fonts = font_inventory(args.pdf)
+    findings = []
+    summaries = []
+
+    def add(code, message, *, page=None, severity="warning"):
+        findings.append(dict(code=code, page=page, severity=severity, message=message))
+
+    for font in fonts:
+        if not font["embedded"]:
+            add("font-unembedded", font["name"], severity="error")
+        if args.allow_font and not any(name.casefold() in font["name"].casefold()
+                                       for name in args.allow_font):
+            add("font-unexpected", font["name"], severity="error")
+    for name in args.expect_font:
+        if not any(name.casefold() in font["name"].casefold() for font in fonts):
+            add("font-missing", name, severity="error")
+
+    with pdf.open(args.pdf) as document:
+        if not document.is_pdf or document.needs_pass or not len(document):
+            raise ValueError("An unlocked PDF with at least one page is required.")
+        specified = set(heads) | set(args.allow_blank) | set(args.allow_missing_head)
+        if specified - set(range(1, len(document) + 1)):
+            raise ValueError(f"Page numbers must be between 1 and {len(document)}.")
+
+        bookmarks = defaultdict(set)
+        for _, name, number in document.get_toc():
+            bookmarks[number].add(normalize(name))
+
+        sizes = Counter()
+        prose_sizes = Counter()
+        for number, page in enumerate(document, start=1):
+            margins = args.margins or (REPORT if args.profile == "report"
+                                       else BOOK_RECTO if number % 2 else BOOK_VERSO)
+            top, right, bottom, left = margins
+            trim = page.rect
+            frame = pdf.Rect(left, top, trim.width - right, trim.height - bottom)
+            if frame.is_empty:
+                raise ValueError(f"Margins leave no body area on page {number}.")
+
+            lines = sorted(page_lines(pdf, page, frame), key=reading_order)
+            body = [line for line in lines if line.area == "body"]
+            for line in body:
+                sizes[round(line.size, 1)] += min(len(line.text), 100)
+                if len(line.text) >= 40 and not line.bold:
+                    prose_sizes[round(line.size, 1)] += len(line.text)
+            images = [pdf.Rect(image["bbox"]) * page.rotation_matrix for image in page.get_image_info()]
+            scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, add)
+            summaries.append((body, images))
+
+        typical_size = (prose_sizes or sizes).most_common(1)[0][0] if sizes else None
+        for number, (body, images) in enumerate(summaries, start=1):
+            for heading in heading_candidates(body, bookmarks[number], typical_size):
+                followers = [line.bounds for line in body if line is not heading]
+                if not has_follower(heading, followers + images):
+                    add("heading-isolated", heading.text, page=number)
+                    break
+
+    return dict(pdf=str(args.pdf), pages=len(summaries), fonts=fonts, findings=findings)
+
+
+def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, add):
+    over_trim = []
+    over_margin = []
+    for line in lines:
+        if outside(line.bounds, trim, args.tolerance):
+            over_trim.append(line)
+        elif outside(line.bounds, frame, args.tolerance, horizontal_only=line.area != "body"):
+            over_margin.append(line)
+    for code, selected, severity in (("text-outside-page", over_trim, "error"),
+                                     ("text-in-margin", over_margin, "warning")):
+        if selected:
+            line = selected[0]
+            box = ", ".join(f"{coordinate:.1f}" for coordinate in line.bounds)
+            add(code, f"{len(selected)} line(s), first at [{box}] pt: {line.text[:120]}",
+                page=number, severity=severity)
+    if not args.allow_bleed and any(outside(box, frame, args.tolerance) for box in images):
+        add("image-in-margin", "At least one image box crosses the body margins.", page=number)
+
+    for line in lines:
+        if raw_math(line.text):
+            add("raw-tex", line.text[:140], page=number)
+            break
+    if number not in args.allow_blank and sparse_page(pdf, page, body, frame):
+        add("page-sparse", "Very little visible material in the body area.", page=number)
+
+    header = [line.text for line in lines
+              if line.area == "head" and not FOLIO.fullmatch(line.text)]
+    if number in heads:
+        if heads[number] not in header and heads[number] != " ".join(header):
+            actual = ", ".join(header) or "(empty)"
+            add("head-unexpected", f"Expected {heads[number]!r}, found {actual}.",
+                page=number, severity="error")
+    elif args.running_head and number not in args.allow_missing_head and not header:
+        add("head-missing", "No visible running-head text in the top margin.",
+            page=number, severity="error")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("pdf", type=Path)
+    parser.add_argument("--profile", choices=("report", "book"), default="report")
+    parser.add_argument("--margins", type=float, nargs=4, metavar=("TOP", "RIGHT", "BOTTOM", "LEFT"),
+                        help="Override all body margins in PDF points")
+    parser.add_argument("--tolerance", type=float, default=3, help="Overflow tolerance in PDF points")
+    parser.add_argument("--running-head", action="store_true", help="Require a running head on every page")
+    parser.add_argument("--allow-missing-head", type=int, action="append", default=[], metavar="PAGE")
+    parser.add_argument("--expect-head", action="append", default=[], metavar="PAGE=TEXT",
+                        help="Require specific text in the running head, even without --running-head")
+    parser.add_argument("--allow-blank", type=int, action="append", default=[], metavar="PAGE",
+                        help="Accept a blank or sparse body on the selected page")
+    parser.add_argument("--allow-bleed", action="store_true", help="Allow image boxes outside body margins")
+    parser.add_argument("--expect-font", action="append", default=[], metavar="TEXT",
+                        help="Require an inventory name containing TEXT, case-insensitive")
+    parser.add_argument("--allow-font", action="append", default=[], metavar="TEXT",
+                        help="Allow only font names matching at least one supplied substring")
+    parser.add_argument("--strict", action="store_true", help="Fail on review warnings as well as errors")
+    parser.add_argument("--json", action="store_true", help="Emit a machine-readable report")
+    args = parser.parse_args()
+    if any(not math.isfinite(number) or number < 0 for number in [args.tolerance, *(args.margins or [])]):
+        parser.error("Margins and tolerance must be finite and nonnegative.")
+    if any(not text.strip() for text in args.expect_font + args.allow_font):
+        parser.error("Font names must be nonempty.")
+    heads = {}
+    for value in args.expect_head:
+        number, separator, text = value.partition("=")
+        if not separator or not number.isascii() or not number.isdigit() or not normalize(text):
+            parser.error("--expect-head needs PAGE=TEXT.")
+        number = int(number)
+        if number in heads:
+            parser.error("Only one --expect-head is allowed per page.")
+        heads[number] = normalize(text)
+
+    try:
+        import pymupdf
+    except ImportError as error:
+        from pymupdf_runtime import find_pymupdf
+        alternate = find_pymupdf(skip_current=True) if error.name == "pymupdf" else None
+        if alternate:
+            return subprocess.call([alternate, str(Path(__file__).resolve()), *sys.argv[1:]])
+        parser.exit(2, f"Could not load PyMuPDF in {sys.executable}: {error}\n")
+    try:
+        report = inspect(pymupdf, args, heads)
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        parser.exit(2, f"Could not check layout: {error}\n")
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        fonts = ", ".join(font["name"] for font in report["fonts"]) or "none"
+        print(f"Checked {report['pages']} page(s). Font resources: {fonts}.")
+        for finding in report["findings"]:
+            location = f" page {finding['page']}" if finding["page"] else ""
+            print(f"{finding['severity'].upper()}{location} [{finding['code']}] {finding['message']}")
+        if not report["findings"]:
+            print("No findings from the automated layout checks.")
+    return int(any(finding["severity"] == "error" or args.strict for finding in report["findings"]))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

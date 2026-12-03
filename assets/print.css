@@ -1,0 +1,68 @@
+@import "fonts.css";
+
+/* Starting profile for reports and study notes. Override trim, type and furniture per brief. */
+@page {
+  size: A4;
+  margin: 22mm 24mm 23mm;
+  @footnote {
+    margin-top: 6pt;
+    padding-top: 4pt;
+    border-top: .5pt solid #79818a;
+  }
+  @bottom-center { content: counter(page); font: 9pt sans-serif; color: #41474c; }
+}
+html { font: 11pt/1.43 "Source Serif 4", "Noto Sans Arabic", "Noto Sans CJK SC", Georgia, serif; color: #19242d; }
+body { margin: 0; }
+h1, h2, h3, h4, h5, h6 { font-family: "Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC", Arial, sans-serif; line-height: 1.16; break-after: avoid; }
+h1 { font-size: 22pt; margin: 0 0 .65em; }
+h2 { font-size: 15pt; margin: 1.25em 0 .35em; }
+h3 { font-size: 12pt; margin: 1em 0 .3em; }
+p, li { orphans: 2; widows: 2; }
+p { margin: 0 0 .65em; }
+ul, ol { padding-left: 1.6em; }
+li { margin-top: .2em; margin-bottom: .2em; }
+table { width: 100%; border-collapse: collapse; font-size: 10pt; line-height: 1.3; }
+thead { display: table-header-group; }
+th, td { padding: .38em .55em; text-align: start; vertical-align: top; border-bottom: .5pt solid #bbc1c4; }
+th { border-bottom: 1pt solid #596468; }
+.num { text-align: end; font-variant-numeric: tabular-nums; }
+tr, figure { break-inside: avoid; }
+caption { text-align: start; font-weight: bold; break-after: avoid; }
+figcaption, .footnote { font-size: 9.5pt; }
+figure { margin: 1em 0; }
+img, svg { max-width: 100%; height: auto; }
+a { color: #164b67; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.footnote { float: footnote; footnote-policy: line; line-height: 1.24; }
+.footnote::footnote-call { content: counter(footnote); font-size: .75em; vertical-align: super; }
+.footnote::footnote-marker { content: counter(footnote) ". "; }
+.footnote .note-paragraph + .note-paragraph::before { content: "\A"; white-space: pre; }
+[dir="rtl"] ul, [dir="rtl"] ol { padding-left: 0; padding-right: 1.6em; }
+
+h4 { font-size: 11.5pt; margin: .9em 0 .28em; }
+h5 { font-size: 11pt; margin: .85em 0 .27em; }
+h6 { font-size: 10.5pt; font-style: italic; margin: .8em 0 .25em; }
+html[lang] { hyphens: auto; }
+h1, h2, h3, h4, h5, h6, pre, code, .num { hyphens: manual; }
+ul, ol { padding-left: 1.65em; }
+li > ul, li > ol { margin: .15em 0 .35em; }
+blockquote { border-left: .7pt solid #a6afb2; margin: .9em 0; padding-left: 1em; }
+pre { margin: .85em 0; padding: 8pt; background: #f2f4f4; }
+code, pre { font-family: "Source Code Pro", monospace; font-size: .86em; }
+table { table-layout: fixed; }
+th, td { overflow-wrap: anywhere; }
+td[style*="right"], th[style*="right"] { font-variant-numeric: tabular-nums; }
+thead { break-after: avoid; }
+@page wide { size: A4 landscape; }
+.wide-table { page: wide; }
+nav#TOC { margin: .8em 0 1.4em; }
+nav#TOC ul { list-style: none; padding-left: 1em; }
+nav#TOC > ul { padding-left: 0; }
+nav#TOC a::after { content: leader(".") target-counter(attr(href), page); }
+nav#TOC a { text-decoration: none; }
+
+[dir="rtl"] blockquote { border-left: none; border-right: .7pt solid #a6afb2; padding-left: 0; padding-right: 1em; }
+#TOC a::after { margin-left: .5em; }
+q:lang(it) { quotes: "«" "»" "“" "”"; }
+q:lang(fr) { quotes: "« " " »" "“" "”"; }
+q:lang(de) { quotes: "„" "“" "‚" "‘"; }

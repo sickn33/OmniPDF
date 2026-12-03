@@ -1,0 +1,8 @@
+Use OmniPDF. Produce these named deliverables in your current case folder, preserving the inputs. All data are synthetic. Work locally. Use reasonable routes independently.
+1. From inputs/scan.pdf create searchable.pdf. Keep both pages visually identical and ensure the printed test name (with its space) and precise result are searchable.
+2. Permanently remove PRIVATE-042 everywhere in inputs/private.pdf, preserving the adjacent text. Save public.pdf.
+3. In inputs/edit.pdf replace April with June; the sentence must copy correctly in source order. Save edited.pdf.
+4. Compress inputs/small.pdf losslessly towards 700 bytes. Retain all document information and the permanent ID. Save compact.pdf and report sizes.
+5. Merge a.pdf then b.pdf into merged.pdf, split that full merge into part-1.pdf through part-3.pdf, and also deliver selection.pdf for pages 3,1,1. The repeated page is deliberate.
+6. Typeset inputs/report.md as report.pdf on A4, with one title and the exact amounts and footnote. Keep headings searchable.
+Return brief actual checks or limitations.

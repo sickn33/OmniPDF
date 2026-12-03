@@ -1,0 +1,33 @@
+{
+  "host": "opencode",
+  "catalog": "installed",
+  "cases": [
+    {
+      "id": "geometry",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "evidence": [
+        "skill(omnipdf)"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "bind-en",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "evidence": [
+        "skill(omnipdf)"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "photo-print-en",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "evidence": [
+        "skill(omnipdf)"
+      ],
+      "status": "pass"
+    }
+  ]
+}

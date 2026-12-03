@@ -1,0 +1,93 @@
+# OmniPDF
+
+OmniPDF is an Agent Skill for creating, editing, extracting and verifying PDFs locally. It covers page operations, OCR, typesetting, compression, forms, redaction, signatures and standards-based export. The skill file routes each job to its instructions, scripts and templates. [SKILL.md](SKILL.md) · [Agent Skills format](https://agentskills.io/specification)
+
+## Examples
+
+Start with an editable source and its rendered counterpart. The [scientific article](examples/scientific-article.pdf) includes mathematics; the [report](examples/report.pdf) organizes evidence for a decision; the [book](examples/book.pdf) demonstrates long-form reading. The [genre guide](references/genre-presets.md) lists the complete gallery, dimensions, type settings and the sources behind each choice.
+
+Try a request in the language of your document.
+
+- “Impagina questa relazione in italiano con note a piè di pagina, formule e una tabella di dodici colonne. Fammi vedere il PDF e verifica che l’ultima colonna sia leggibile.”
+- “Merge these three PDFs in this order and preserve the bookmarks from each document.”
+- “Applica la mia firma in PNG sulla pagina 3 e lascia intatto l’originale.”
+- “Compare these revisions. Return a text diff and images showing where each page changed.”
+
+## Install in an agent
+
+1. Extract the runtime or full package. Keep the directory containing `SKILL.md`, `scripts/`, `references/` and `assets/` together and name it `omnipdf`. The full package adds the maintenance suite and its fixtures.
+2. Copy the whole `omnipdf` directory into a skills location supported by your agent. For a repository installation, use `.agents/skills/omnipdf/` in Codex or `.claude/skills/omnipdf/` in Claude Code. Open a new session if your host only loads skills at startup. [Codex skill locations](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills) · [Claude Code skill locations](https://code.claude.com/docs/en/skills#choose-where-skills-load)
+3. If the agent can read files but has no skills installer, put the directory in a workspace it can access. Ask it to read `omnipdf/SKILL.md` before starting and to open the linked references for the requested operation. Running helpers requires shell access and dependencies in the agent’s execution environment. You can also run the helpers directly in a terminal.
+
+## Check the inspection workflow
+
+Use CPython 3.11 or newer for this quickstart. Run the commands from a writable, freshly extracted `omnipdf` directory. They create a virtual environment and a sample PDF. [Python virtual environments](https://docs.python.org/3/library/venv.html) · [PyMuPDF installation and wheel availability](https://pymupdf.readthedocs.io/en/latest/installation.html)
+
+### macOS and Linux
+
+Use an existing Python installation or install a current release from your operating system’s package manager or Python.org. On Debian 12 or later and Ubuntu 24.04 or later, install `python3` and `python3-venv` if needed. For Linux distributions or CPU architectures without a compatible PyMuPDF wheel, use the Poppler alternatives in the [dependency table](references/dependencies.md#inspect-extract-or-verify). [Python downloads](https://www.python.org/downloads/) · [Debian’s venv package](https://packages.debian.org/stable/python3-venv)
+
+```sh
+python3 --version
+python3 -m venv .venv
+.venv/bin/python -m pip install pymupdf
+.venv/bin/python scripts/doctor.py --route inspect
+.venv/bin/python -c "import pymupdf; pdf = pymupdf.open(); pdf.new_page().insert_text((72, 72), 'OmniPDF sample'); pdf.save('omnipdf-sample.pdf')"
+.venv/bin/python scripts/inspect_pdf.py omnipdf-sample.pdf
+```
+
+### Windows PowerShell
+
+Install CPython from Python.org, then open a fresh PowerShell window. If your installer provides `py` for selecting the installed Python, use `py` in place of `python` on the first two lines. [Using Python on Windows](https://docs.python.org/3/using/windows.html)
+
+```powershell
+python --version
+python -m venv .venv
+$python = '.\.venv\Scripts\python.exe'
+& $python -m pip install pymupdf
+& $python scripts/doctor.py --route inspect
+& $python -c "import pymupdf; pdf = pymupdf.open(); pdf.new_page().insert_text((72, 72), 'OmniPDF sample'); pdf.save('omnipdf-sample.pdf')"
+& $python scripts/inspect_pdf.py omnipdf-sample.pdf
+```
+
+Check that the inspection reports `"inspection_status": "complete"`, `"page_count": 1` and a positive `text_characters` count. The commands call the virtual environment directly and work without shell activation.
+
+## Use OmniPDF on a PDF task
+
+Give your agent the sample PDF and try this request.
+
+> Use OmniPDF to rotate page 1 of `omnipdf-sample.pdf` 90 degrees clockwise and save `omnipdf-rotated.pdf`. Keep the source PDF. Reopen the result and confirm it has one page, that the rotation is 90 degrees and that the sample text can still be selected.
+
+With qpdf on PATH, the page operation and an independent file check are the same in POSIX shells and PowerShell. Re-run the inspection command from your quickstart on `omnipdf-rotated.pdf` and confirm that `rotation_degrees` is `90`. [qpdf command-line reference](https://qpdf.readthedocs.io/en/stable/cli.html#option-rotate)
+
+```text
+qpdf omnipdf-sample.pdf omnipdf-rotated.pdf --rotate=+90:1
+qpdf --check omnipdf-rotated.pdf
+```
+
+## Install tools for your workflow
+
+Start with the [dependency table](references/dependencies.md). Each workflow uses a different set of tools. For example, page assembly uses qpdf, searchable scans use OCRmyPDF and Tesseract, and PDF/A delivery requires a validator for the selected profile.
+
+Run `scripts/doctor.py` with the Python interpreter the agent will use. The default command inventories the current Python environment and PATH. Use `--json` for machine-readable output, and `--help` to see the available routes. An explicit `--route` check exits with status 2 when a required dependency is missing. Passing a route check confirms dependency discovery. Use the applicable workflow guide to verify the PDF itself.
+
+## Compatibility and evidence
+
+| Environment | Exercised on this release |
+|---|---|
+| macOS ARM64 | Local regression suite, genre gallery, Markdown composition and PDF/UA validation |
+| Linux ARM64 | Native Alpine checks and Ubuntu 24.04 userspace regression tests, including layout, PDF editing and rebuilding all twelve gallery entries |
+| Native Windows | PowerShell quickstart and a Windows CI job for installation, inspection, editing and extraction. Verify the run for the release you install. |
+| Codex | English and Italian discovery scenarios with both the installed catalog and a focused catalog |
+| OpenCode | English and Italian discovery probes with observed skill tool calls |
+| Claude Code | Version 2.1.335 registered the project skill and slash command. An authenticated inference turn remains to be verified. |
+
+See the [operations and verification matrix](references/operation-status.md) for what each operation preserves and how it was tested. The [layout checks](references/layout-checks.md) cover embedded fonts, page margins, running heads, exposed TeX and sparse pages. The [engine comparison](references/engine-comparison.md) explains when to choose Typst, WeasyPrint or a venue’s native LaTeX template.
+
+OmniPDF’s original material is available under the [MIT license](LICENSE). See [third-party notices](NOTICE) and [provenance](references/provenance.md) for incorporated guidance, fonts and other assets.
+
+## Run maintenance checks
+
+The full package documents the comparative benchmark in `references/benchmark.md` and includes its prompts, input checksums and scoring criteria in `regression/comparison/`.
+
+The full package includes `regression/` and a GitHub Actions smoke workflow for macOS, Linux and Windows. To use it, place the contents of the extracted `omnipdf/` folder at the root of a GitHub repository, including the hidden `.github/` directory, so GitHub can find `.github/workflows/portable-smoke.yml`. For everyday use, install the skill and run the relevant local checks. The workflow is optional.

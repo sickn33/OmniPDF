@@ -1,0 +1,685 @@
+{
+  "alpine": {
+    "counts": {
+      "pass": 25,
+      "fail": 0,
+      "skip": 0,
+      "total": 25
+    },
+    "results": [
+      {
+        "group": "incremental",
+        "name": "unsigned-twice-incremental.pdf",
+        "status": "pass",
+        "detail": "compression eligibility verified"
+      },
+      {
+        "group": "incremental",
+        "name": "signature-in-prior-revision.pdf",
+        "status": "pass",
+        "detail": "compression eligibility verified"
+      },
+      {
+        "group": "incremental",
+        "name": "unsigned-with-embedded-pdf.pdf",
+        "status": "pass",
+        "detail": "compression eligibility verified"
+      },
+      {
+        "group": "incremental",
+        "name": "unsigned-xref-stream-linearized.pdf",
+        "status": "pass",
+        "detail": "compression eligibility verified"
+      },
+      {
+        "group": "incremental",
+        "name": "signed-linearized.pdf",
+        "status": "pass",
+        "detail": "compression eligibility verified"
+      },
+      {
+        "group": "tagged",
+        "name": "qpdf JSON v2 schema",
+        "status": "pass",
+        "detail": "positive and negative controls passed"
+      },
+      {
+        "group": "tagged",
+        "name": "tagged document metadata and figures",
+        "status": "pass",
+        "detail": "positive and negative controls passed"
+      },
+      {
+        "group": "tagged",
+        "name": "explicit table-header references",
+        "status": "pass",
+        "detail": "positive and negative controls passed"
+      },
+      {
+        "group": "tagged",
+        "name": "scoped table headers",
+        "status": "pass",
+        "detail": "positive and negative controls passed"
+      },
+      {
+        "group": "tagged",
+        "name": "portable indexed-copy publication",
+        "status": "pass",
+        "detail": "positive and negative controls passed"
+      },
+      {
+        "group": "verifiers",
+        "name": "visual exact facsimile",
+        "status": "pass",
+        "detail": "exit 0"
+      },
+      {
+        "group": "verifiers",
+        "name": "visual tolerant facsimile",
+        "status": "pass",
+        "detail": "exit 0"
+      },
+      {
+        "group": "verifiers",
+        "name": "visual exact finds faint change",
+        "status": "pass",
+        "detail": "exit 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "visual finds erased glyph",
+        "status": "pass",
+        "detail": "exit 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "compression preserves metadata",
+        "status": "pass",
+        "detail": "exit 0"
+      },
+      {
+        "group": "verifiers",
+        "name": "compression detects removed XMP",
+        "status": "pass",
+        "detail": "exit 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "compression detects removed Info",
+        "status": "pass",
+        "detail": "exit 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "compression enforces byte cap",
+        "status": "pass",
+        "detail": "exit 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "redaction clean region",
+        "status": "pass",
+        "detail": "exit 0"
+      },
+      {
+        "group": "verifiers",
+        "name": "redaction attachment payload",
+        "status": "pass",
+        "detail": "exit 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "redaction visible raster residue",
+        "status": "pass",
+        "detail": "exit 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "redaction missing region refuses pass",
+        "status": "pass",
+        "detail": "exit 2"
+      },
+      {
+        "group": "verifiers",
+        "name": "redaction reads utf-8 attachment without echoing target",
+        "status": "pass",
+        "detail": "build 0, check 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "redaction reads utf-16-le attachment without echoing target",
+        "status": "pass",
+        "detail": "build 0, check 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "redaction reads utf-16-be attachment without echoing target",
+        "status": "pass",
+        "detail": "build 0, check 1"
+      }
+    ]
+  },
+  "ubuntu": {
+    "counts": {
+      "pass": 71,
+      "fail": 0,
+      "skip": 0,
+      "total": 71
+    },
+    "results": [
+      {
+        "group": "smoke",
+        "name": "create and inspect PDF",
+        "status": "pass",
+        "detail": "Created and inventoried two synthetic pages with embedded text"
+      },
+      {
+        "group": "smoke",
+        "name": "edit and inspect PDF",
+        "status": "pass",
+        "detail": "Reordered two pages, added text and rotated the first page in a fresh copy"
+      },
+      {
+        "group": "smoke",
+        "name": "extract UTF-8 text",
+        "status": "pass",
+        "detail": "pypdf independently verified exact text, accented characters and physical page order"
+      },
+      {
+        "group": "qpdf-smoke",
+        "name": "native qpdf page reorder, selective rotation and validation",
+        "status": "pass",
+        "detail": "qpdf --check and both readers verified the result"
+      },
+      {
+        "group": "general",
+        "name": "fixture-integrity",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "group": "general",
+        "name": "live: markdown to PDF",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "group": "general",
+        "name": "live: page-bottom footnotes and endnote control",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "group": "general",
+        "name": "live: merge/split/select",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "group": "general",
+        "name": "live: compression helper",
+        "status": "pass",
+        "detail": "805 to 795 bytes (mupdf), 95 bytes over target"
+      },
+      {
+        "group": "general",
+        "name": "live: compression with trailer Info and XMP",
+        "status": "pass",
+        "detail": "3092 to 1385 bytes (qpdf-generate)"
+      },
+      {
+        "group": "general",
+        "name": "reference: searchable.pdf",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "group": "general",
+        "name": "reference: facsimile-minor-rendering.pdf",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "group": "general",
+        "name": "reference: edited.pdf",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "group": "general",
+        "name": "reference: public.pdf",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "group": "general",
+        "name": "reject: duplicate-title.pdf",
+        "status": "pass",
+        "detail": "visible title count differs from one"
+      },
+      {
+        "group": "general",
+        "name": "reject: joined-identifier.pdf",
+        "status": "pass",
+        "detail": "whole test identifier is not searchable"
+      },
+      {
+        "group": "general",
+        "name": "reject: facsimile-erased-glyph.pdf",
+        "status": "pass",
+        "detail": "page 2 visible change at [224, 288, 288, 352]"
+      },
+      {
+        "group": "general",
+        "name": "reject: late-replacement.pdf",
+        "status": "pass",
+        "detail": "incorrect sentence order (-raw)"
+      },
+      {
+        "group": "general",
+        "name": "reject: lost-metadata.pdf",
+        "status": "pass",
+        "detail": "legacy catalog Info lost or changed, catalog keys lost or changed"
+      },
+      {
+        "group": "general",
+        "name": "reject: lost-permanent-id.pdf",
+        "status": "pass",
+        "detail": "permanent ID lost or changed"
+      },
+      {
+        "group": "general",
+        "name": "reject: hidden-copy.pdf",
+        "status": "pass",
+        "detail": "residual attachment 1 requires explicit content review, target match in original file bytes, target match in decoded PDF objects and streams, target match in attachment 1"
+      },
+      {
+        "group": "general",
+        "name": "reject: visible-copy.pdf",
+        "status": "pass",
+        "detail": "page 1 visible identifier region 1 was not fully cleared"
+      },
+      {
+        "group": "general",
+        "name": "reject: visible-identifier-edge.pdf",
+        "status": "pass",
+        "detail": "page 1 visible identifier region 1 was not fully cleared"
+      },
+      {
+        "group": "general",
+        "name": "reject: lost-trailer-info.pdf",
+        "status": "pass",
+        "detail": "standard trailer Info lost or changed"
+      },
+      {
+        "group": "general",
+        "name": "reject: lost-xmp.pdf",
+        "status": "pass",
+        "detail": "XMP metadata lost or changed, catalog keys lost or changed"
+      },
+      {
+        "group": "general",
+        "name": "reject: omitted merge",
+        "status": "pass",
+        "detail": "missing requested deliverable: merged.pdf"
+      },
+      {
+        "group": "incremental",
+        "name": "unsigned-twice-incremental.pdf",
+        "status": "pass",
+        "detail": "compression eligibility verified"
+      },
+      {
+        "group": "incremental",
+        "name": "signature-in-prior-revision.pdf",
+        "status": "pass",
+        "detail": "compression eligibility verified"
+      },
+      {
+        "group": "incremental",
+        "name": "unsigned-with-embedded-pdf.pdf",
+        "status": "pass",
+        "detail": "compression eligibility verified"
+      },
+      {
+        "group": "incremental",
+        "name": "unsigned-xref-stream-linearized.pdf",
+        "status": "pass",
+        "detail": "compression eligibility verified"
+      },
+      {
+        "group": "incremental",
+        "name": "signed-linearized.pdf",
+        "status": "pass",
+        "detail": "compression eligibility verified"
+      },
+      {
+        "group": "inventory",
+        "name": "test_boxes_xfa_encryption_and_passwords",
+        "status": "pass",
+        "detail": "All assertions passed"
+      },
+      {
+        "group": "inventory",
+        "name": "test_compression_timeouts",
+        "status": "pass",
+        "detail": "All assertions passed"
+      },
+      {
+        "group": "inventory",
+        "name": "test_signed_and_tagged",
+        "status": "pass",
+        "detail": "All assertions passed"
+      },
+      {
+        "group": "inventory",
+        "name": "test_text_painting",
+        "status": "pass",
+        "detail": "All assertions passed"
+      },
+      {
+        "group": "tagged",
+        "name": "qpdf JSON v2 schema",
+        "status": "pass",
+        "detail": "positive and negative controls passed"
+      },
+      {
+        "group": "tagged",
+        "name": "tagged document metadata and figures",
+        "status": "pass",
+        "detail": "positive and negative controls passed"
+      },
+      {
+        "group": "tagged",
+        "name": "explicit table-header references",
+        "status": "pass",
+        "detail": "positive and negative controls passed"
+      },
+      {
+        "group": "tagged",
+        "name": "scoped table headers",
+        "status": "pass",
+        "detail": "positive and negative controls passed"
+      },
+      {
+        "group": "tagged",
+        "name": "portable indexed-copy publication",
+        "status": "pass",
+        "detail": "positive and negative controls passed"
+      },
+      {
+        "group": "verifiers",
+        "name": "visual exact facsimile",
+        "status": "pass",
+        "detail": "exit 0"
+      },
+      {
+        "group": "verifiers",
+        "name": "visual tolerant facsimile",
+        "status": "pass",
+        "detail": "exit 0"
+      },
+      {
+        "group": "verifiers",
+        "name": "visual exact finds faint change",
+        "status": "pass",
+        "detail": "exit 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "visual finds erased glyph",
+        "status": "pass",
+        "detail": "exit 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "compression preserves metadata",
+        "status": "pass",
+        "detail": "exit 0"
+      },
+      {
+        "group": "verifiers",
+        "name": "compression detects removed XMP",
+        "status": "pass",
+        "detail": "exit 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "compression detects removed Info",
+        "status": "pass",
+        "detail": "exit 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "compression enforces byte cap",
+        "status": "pass",
+        "detail": "exit 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "redaction clean region",
+        "status": "pass",
+        "detail": "exit 0"
+      },
+      {
+        "group": "verifiers",
+        "name": "redaction attachment payload",
+        "status": "pass",
+        "detail": "exit 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "redaction visible raster residue",
+        "status": "pass",
+        "detail": "exit 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "redaction missing region refuses pass",
+        "status": "pass",
+        "detail": "exit 2"
+      },
+      {
+        "group": "verifiers",
+        "name": "redaction reads utf-8 attachment without echoing target",
+        "status": "pass",
+        "detail": "build 0, check 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "redaction reads utf-16-le attachment without echoing target",
+        "status": "pass",
+        "detail": "build 0, check 1"
+      },
+      {
+        "group": "verifiers",
+        "name": "redaction reads utf-16-be attachment without echoing target",
+        "status": "pass",
+        "detail": "build 0, check 1"
+      },
+      {
+        "group": "stamps",
+        "name": "Stamp geometry, roman pagination, signatures, PDF comparison and photograph trials",
+        "status": "pass",
+        "detail": "Cropped rotations, Bates and Roman pagination, image and text marks, private text patch, image overlays and strict-cap selection"
+      },
+      {
+        "group": "layout",
+        "name": "report with embedded fonts and known heads",
+        "status": "pass",
+        "detail": "expected layout findings and exit status"
+      },
+      {
+        "group": "layout",
+        "name": "book with mirrored margins",
+        "status": "pass",
+        "detail": "expected layout findings and exit status"
+      },
+      {
+        "group": "layout",
+        "name": "unembedded font",
+        "status": "pass",
+        "detail": "expected layout findings and exit status"
+      },
+      {
+        "group": "layout",
+        "name": "missing expected font",
+        "status": "pass",
+        "detail": "expected layout findings and exit status"
+      },
+      {
+        "group": "layout",
+        "name": "unexpected fallback font",
+        "status": "pass",
+        "detail": "expected layout findings and exit status"
+      },
+      {
+        "group": "layout",
+        "name": "text crossing the body margin",
+        "status": "pass",
+        "detail": "expected layout findings and exit status"
+      },
+      {
+        "group": "layout",
+        "name": "text extending beyond the physical page",
+        "status": "pass",
+        "detail": "expected layout findings and exit status"
+      },
+      {
+        "group": "layout",
+        "name": "literal TeX in extracted text",
+        "status": "pass",
+        "detail": "expected layout findings and exit status"
+      },
+      {
+        "group": "layout",
+        "name": "bookmark heading stranded at the page end",
+        "status": "pass",
+        "detail": "expected layout findings and exit status"
+      },
+      {
+        "group": "layout",
+        "name": "missing running head",
+        "status": "pass",
+        "detail": "expected layout findings and exit status"
+      },
+      {
+        "group": "layout",
+        "name": "explicitly allowed omitted head",
+        "status": "pass",
+        "detail": "expected layout findings and exit status"
+      },
+      {
+        "group": "layout",
+        "name": "unexpected running head",
+        "status": "pass",
+        "detail": "expected layout findings and exit status"
+      },
+      {
+        "group": "layout",
+        "name": "almost empty body with a head and folio",
+        "status": "pass",
+        "detail": "expected layout findings and exit status"
+      },
+      {
+        "group": "layout",
+        "name": "explicitly allowed blank body",
+        "status": "pass",
+        "detail": "expected layout findings and exit status"
+      },
+      {
+        "group": "layout",
+        "name": "material vector artwork in the absence of body text",
+        "status": "pass",
+        "detail": "expected layout findings and exit status"
+      }
+    ]
+  },
+  "ubuntu_operations": {
+    "counts": {
+      "pass": 8,
+      "fail": 0,
+      "skip": 0,
+      "total": 8
+    },
+    "results": [
+      {
+        "group": "operations",
+        "name": "insertion and deletion",
+        "status": "pass",
+        "detail": "Inserted a source page at the specified join and removed the selected original page"
+      },
+      {
+        "group": "operations",
+        "name": "outline merge",
+        "status": "pass",
+        "detail": "All six entries, nested structure, collapse state, colliding names, fit mode and external URIs survived"
+      },
+      {
+        "group": "operations",
+        "name": "blank, crop and imposition",
+        "status": "pass",
+        "detail": "Blank position, visible crop and A4 dimensions on normal and rotated pages, 2-up/4-up cell positions and booklet pagination checked"
+      },
+      {
+        "group": "operations",
+        "name": "flatten and grayscale",
+        "status": "pass",
+        "detail": "Flattened appearances match Poppler render; grayscale rendered patch is neutral and text survives"
+      },
+      {
+        "group": "operations",
+        "name": "permanent redaction",
+        "status": "pass",
+        "detail": "Removal and wrong-region rejection verified; rotated CropBox passed pixel check and image review stayed pending"
+      },
+      {
+        "group": "operations",
+        "name": "authorized password removal",
+        "status": "pass",
+        "detail": "Supplied opening password via stdin, encryption removed and extracted text matched source"
+      },
+      {
+        "group": "operations",
+        "name": "text, image and document objects",
+        "status": "pass",
+        "detail": "Localized replacement visible, image pixels changed, title round-tripped in Info/XMP and attachment bytes preserved"
+      },
+      {
+        "group": "operations",
+        "name": "web capture",
+        "status": "pass",
+        "detail": "Chromium 159.0.8154.6; local and loopback HTTP capture matched; print styling, CSS page size and link checked"
+      }
+    ]
+  },
+  "gallery": [
+    "scientific-article: 1 page(s), tags, text and font checks passed",
+    "thesis: 3 page(s), tags, text and font checks passed",
+    "book: 3 page(s), tags, text and font checks passed",
+    "report: 1 page(s), tags, text and font checks passed",
+    "manual: 1 page(s), tags, text and font checks passed",
+    "contract: 1 page(s), tags, text and font checks passed",
+    "letter: 1 page(s), tags, text and font checks passed",
+    "cv: 1 page(s), tags, text and font checks passed",
+    "invoice: 1 page(s), tags, text and font checks passed",
+    "slides: 3 page(s), tags, text and font checks passed",
+    "poster: 1 page(s), tags, text and font checks passed",
+    "large-print: 1 page(s), tags, text and font checks passed"
+  ],
+  "environment": {
+    "architecture": "aarch64",
+    "linux_kernel": "6.12.115-0-virt",
+    "alpine": "3.22.8 native guest",
+    "ubuntu": "24.04 userspace in chroot within the Alpine VM",
+    "ubuntu_native_tools": {
+      "qpdf": "11.9.0",
+      "Poppler": "24.02.0",
+      "Pandoc": "3.14",
+      "Typst": "0.15.1",
+      "WeasyPrint": "67.0",
+      "Playwright": "1.65.2",
+      "Chromium": "159.0.8154.6"
+    }
+  }
+}

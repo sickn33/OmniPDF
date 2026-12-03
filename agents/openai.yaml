@@ -1,0 +1,3 @@
+interface:
+  display_name: "OmniPDF"
+  short_description: "Create, typeset, transform and verify PDF documents"

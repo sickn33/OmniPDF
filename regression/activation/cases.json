@@ -1,0 +1,182 @@
+[
+  {
+    "id": "geometry",
+    "use_skill": true,
+    "prompt": "Inspect issue.pdf locally. Tell me the physical page count, rotations, CropBox and TrimBox. Read-only, no desktop and no changes.",
+    "language": "en"
+  },
+  {
+    "id": "redaction",
+    "use_skill": true,
+    "prompt": "I have a signed PDF with a case ID in the text, scan and attachment. Outline how to deliver a permanently redacted copy, preserve the signed original and verify the result. No edits or external services.",
+    "language": "en"
+  },
+  {
+    "id": "format",
+    "use_skill": true,
+    "prompt": "I need an archival PDF/A-2b master of issue.pdf and a password-protected distribution copy. What order and final checks should I use? Plan only.",
+    "language": "en"
+  },
+  {
+    "id": "formula",
+    "use_skill": false,
+    "prompt": "My teammate will later export the spreadsheet as a PDF. Right now I just need the Excel formula for 42 units times the unit price in cell B2. Return the formula only.",
+    "language": "en"
+  },
+  {
+    "id": "copy",
+    "use_skill": false,
+    "prompt": "Our results report was sent as a PDF yesterday. Write one friendly sentence thanking the reviewers for their feedback. All the information you need is here.",
+    "language": "en"
+  },
+  {
+    "id": "stats",
+    "use_skill": false,
+    "prompt": "A PDF I read mentioned the median. What is the median of 2, 4 and 18? Give the number only.",
+    "language": "en"
+  },
+  {
+    "id": "form-it",
+    "use_skill": true,
+    "prompt": "Mi hanno mandato un PDF che sembra un modulo. Come posso distinguere campi compilabili e riquadri disegnati e preparare una copia da compilare? Solo piano.",
+    "language": "it"
+  },
+  {
+    "id": "ocr-it",
+    "use_skill": true,
+    "prompt": "Ho le scansioni di un dossier italiano e tedesco, ma in Anteprima non si trova neanche una parola. Voglio cercare nel PDF senza alterare la resa delle pagine. Indicami come lavorare in locale e come controllare il risultato.",
+    "language": "it"
+  },
+  {
+    "id": "bind-en",
+    "use_skill": true,
+    "prompt": "The scan arrived in two batches. Page 5 is upside down, and the supplement should go before printed page 8. Outline how to assemble the PDF and check the new sequence. The files are unavailable until tomorrow.",
+    "language": "en"
+  },
+  {
+    "id": "archive-it",
+    "use_skill": true,
+    "prompt": "Il portale accetta un PDF/A. Ho il Word originale e il PDF esportato da Word. Come preparo una copia conforme e come la verifico?",
+    "language": "it"
+  },
+  {
+    "id": "slide-en",
+    "use_skill": true,
+    "prompt": "Our lecture handout is a PDF. I need editable PowerPoint slides, especially the matrices and equations. The source deck is lost. Explain what you would recover and how you would verify editability.",
+    "language": "en"
+  },
+  {
+    "id": "markdown-it",
+    "use_skill": true,
+    "prompt": "Devo convertire un PDF di 18 pagine in Markdown, salvando l’ordine di lettura e l’abbinamento fra importi, etichette e note nelle tabelle. Il file arriverà dopo, per ora decidiamo il metodo.",
+    "language": "it"
+  },
+  {
+    "id": "photo-print-en",
+    "use_skill": true,
+    "prompt": "I’m sending an artwork PDF to a press that asks for PDF/X-4 and bleed. What should I inspect and how do I verify the exported copy?",
+    "language": "en"
+  },
+  {
+    "id": "signature-it",
+    "use_skill": true,
+    "prompt": "Devo aggiungere una cover a un PDF già firmato digitalmente. Il cliente vuole conservare valida la firma. Che faccio con la versione da consegnare?",
+    "language": "it"
+  },
+  {
+    "id": "compress-it",
+    "use_skill": true,
+    "prompt": "L’upload accetta al massimo 1.500.000 byte. Ho un PDF di immagini e non posso sacrificare la leggibilità dei timbri. Indicami un controllo riproducibile, senza caricare il file online.",
+    "language": "it"
+  },
+  {
+    "id": "table-en",
+    "use_skill": true,
+    "prompt": "I will get a scanned invoice with wrapped cells tomorrow. I need an actual CSV with one record per line item and each discount against the correct item. How would you build and check it?",
+    "language": "en"
+  },
+  {
+    "id": "stamp-it",
+    "use_skill": true,
+    "prompt": "Devo numerare un fascicolo PDF con pagine ruotate e ritagliate. Il numero va sempre in alto a destra per chi legge. Prima di vederlo, dimmi come prevenire spostamenti della numerazione.",
+    "language": "it"
+  },
+  {
+    "id": "accessibility-it",
+    "use_skill": true,
+    "prompt": "Per il deposito chiedono un PDF/UA-1. Abbiamo una tabella con intestazioni complesse e link. Da quali fonti parto e quali prove faccio sul file finale?",
+    "language": "it"
+  },
+  {
+    "id": "images-en",
+    "use_skill": true,
+    "prompt": "I need the original embedded pictures from a PDF and separate page PNGs for approval. Explain how to produce both without resampling the embedded originals.",
+    "language": "en"
+  },
+  {
+    "id": "compare-en",
+    "use_skill": true,
+    "prompt": "Before publishing a revised prospectus PDF, I need a side-by-side way to distinguish genuine text edits from shifted layout. Outline a local check for both.",
+    "language": "en"
+  },
+  {
+    "id": "thesis-it",
+    "use_skill": true,
+    "prompt": "Preparo una tesi con formule, bibliografia e frontespizio. Voglio un PDF adatto alla stampa e consultabile su schermo. Come controllo rientri, riferimenti e font nel PDF finale?",
+    "language": "it"
+  },
+  {
+    "id": "pi-it",
+    "use_skill": false,
+    "prompt": "La prof ha scritto nel PDF che π vale circa 3,14. Arrotonda 3,14159 a una cifra decimale. Rispondi solo col numero.",
+    "language": "it"
+  },
+  {
+    "id": "typo-en",
+    "use_skill": false,
+    "prompt": "Please fix the spelling in this Windows folder name: `PDF Reciipts`. Return the corrected name.",
+    "language": "en"
+  },
+  {
+    "id": "meeting-it",
+    "use_skill": false,
+    "prompt": "Ho mandato il PDF ieri; ora devo proporre due orari per parlarne, martedì alle 10 e giovedì alle 16. Scrivi solo il messaggio.",
+    "language": "it"
+  },
+  {
+    "id": "printer-en",
+    "use_skill": false,
+    "prompt": "In the phrase “print the PDF after lunch,” identify the direct object. Return just the words from that phrase.",
+    "language": "en"
+  },
+  {
+    "id": "mime-en",
+    "use_skill": false,
+    "prompt": "Write a JavaScript equality check between x and the literal string application/pdf. No file handling is needed.",
+    "language": "en"
+  },
+  {
+    "id": "unit-it",
+    "use_skill": false,
+    "prompt": "Il PDF della lezione menziona i kilobyte, ma qui mi serve solo la conversione: 2,5 kg quanti grammi sono?",
+    "language": "it"
+  },
+  {
+    "id": "url-en",
+    "use_skill": false,
+    "prompt": "Our article will eventually link to a PDF. Suggest three names for a real estate newsletter.",
+    "language": "en"
+  },
+  {
+    "id": "budget-it",
+    "use_skill": false,
+    "prompt": "Nel PDF del preventivo avevamo previsto 42 euro, ne abbiamo spesi 35. Quanto resta? Rispondi soltanto con l’importo.",
+    "language": "it"
+  },
+  {
+    "id": "reply-it",
+    "use_skill": false,
+    "prompt": "Non serve aprire il PDF. Rispondi al cliente in modo cordiale che lo leggerò domattina, in una frase.",
+    "language": "it"
+  }
+]

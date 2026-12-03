@@ -1,0 +1,388 @@
+"""Exercise page transforms, outline merge, redaction, web capture and local edits."""
+import argparse
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+from threading import Thread
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / 'scripts'
+
+
+def command(*args, expected=0, **kwargs):
+    run = subprocess.run([str(arg) for arg in args], capture_output=True, timeout=100, **kwargs)
+    if run.returncode != expected:
+        raise AssertionError(f'{Path(str(args[0])).name} exit {run.returncode}: '
+                             f'{(run.stderr or run.stdout)[-500:].decode(errors="replace")}')
+    return run.stdout
+
+
+def check(name, run, dependencies=()):
+    missing = [tool for tool in dependencies if not shutil.which(tool)]
+    if missing:
+        return dict(name=name, status='skip', detail='Missing ' + ', '.join(missing))
+    try:
+        detail = run()
+    except Exception as error:
+        return dict(name=name, status='fail', detail=f'{type(error).__name__}: {error}')
+    return dict(name=name, status='pass', detail=detail)
+
+
+def fresh_text(path, names):
+    with fitz.open() as document:
+        for index, name in enumerate(names):
+            page = document.new_page(width=400, height=500)
+            page.insert_text((60, 75), name, color=(0.9, 0.1, 0.2))
+            if index == 0:
+                page.insert_text((60, 455), 'FAR-MARGIN')
+        document.save(path)
+
+
+def section_titles(pdf):
+    def describe(items):
+        return [(item.title, describe(item.children), item.is_closed) for item in items]
+    with pdf.open_outline() as outline:
+        return describe(outline.root)
+
+
+def outline_test(folder):
+    one, two, final = (folder / f'{label}.pdf' for label in ('one', 'two', 'merged'))
+    for path, tag in ((one, 'ALPHA'), (two, 'BETA')):
+        base = path.with_suffix('.base.pdf')
+        fresh_text(base, [tag + '-1', tag + '-2'])
+        with pikepdf.Pdf.open(base) as pdf:
+            node = pikepdf.OutlineItem(tag, 0, 'Fit')
+            node.is_closed = True
+            same_name = pikepdf.NameTree.new(pdf)
+            same_name['shared-name'] = pikepdf.Array([pdf.pages[1].obj, pikepdf.Name.FitH, 321])
+            pdf.Root.Names = pikepdf.Dictionary(Dests=same_name.obj)
+            node.children.append(pikepdf.OutlineItem('Named child', pikepdf.String('shared-name')))
+            external = pikepdf.OutlineItem('External', action=pikepdf.Dictionary(
+                S=pikepdf.Name.URI, URI=pikepdf.String('https://example.test/')))
+            with pdf.open_outline() as outline:
+                outline.root.extend([node, external])
+            pdf.save(path)
+    command(sys.executable, SCRIPTS / 'merge_outlines.py', final, one, two)
+    command('qpdf', '--check', final)
+    with pikepdf.Pdf.open(final) as result:
+        with result.open_outline() as outline:
+            assert len(outline.root) == 4
+            for index in range(2):
+                anchor, external = outline.root[index * 2:index * 2 + 2]
+                assert anchor.title == ('ALPHA', 'BETA')[index] and anchor.is_closed
+                assert anchor.destination[0].objgen == result.pages[index * 2].obj.objgen
+                child, = anchor.children
+                assert child.title == 'Named child'
+                assert child.destination[0].objgen == result.pages[index * 2 + 1].obj.objgen
+                assert list(child.destination)[1:] == [pikepdf.Name.FitH, 321]
+                assert str(external.action.URI) == 'https://example.test/'
+    assert b'BETA-1' in command('pdftotext', '-f', '3', '-l', '3', final, '-')
+    return 'All six entries, nested structure, collapse state, colliding names, fit mode and external URIs survived'
+
+
+def selection_test(folder):
+    source, insert, combined, selected = (folder / f'{label}.pdf' for label in ('assembly', 'insert',
+                                                                              'combined', 'subset'))
+    fresh_text(source, ['KEEP-ALFA', 'DELETE-MIDDLE', 'KEEP-BETA'])
+    fresh_text(insert, ['INSERT-HERE'])
+    command('qpdf', source, '--pages', '.', '1-2', insert, '1', '.', '3', '--', combined)
+    command('qpdf', combined, '--pages', '.', '1,3-4', '--', selected)
+    command('qpdf', '--check', selected)
+    output = command('pdftotext', selected, '-').decode().split('\f')
+    assert all(anchor in page for anchor, page in zip(('KEEP-ALFA', 'INSERT-HERE', 'KEEP-BETA'), output))
+    assert len(output) == 4 and 'DELETE-MIDDLE' not in ''.join(output)
+    return 'Inserted a source page at the specified join and removed the selected original page'
+
+def page_test(folder):
+    source = folder / 'pages.pdf'
+    fresh_text(source, ['PAGE-ALFA', 'PAGE-BETA', 'PAGE-GAMMA', 'PAGE-DELTA', 'PAGE-ECHO'])
+
+    def pages(operation, *flags):
+        target = folder / (str(flags[-1]).replace(' ', '') + '.pdf')
+        command(sys.executable, SCRIPTS / 'page_ops.py', operation, source, target, *flags)
+        command('qpdf', '--check', target)
+        return fitz.open(target)
+
+    with pages('blank', '--before', '2') as result:
+        assert len(result) == 6 and not result[1].get_contents() and 'PAGE-BETA' in result[2].get_text()
+    with pages('crop', '--page', '1', '--rect', '30', '40', '350', '140') as result:
+        assert result[0].rect == fitz.Rect(0, 0, 320, 100)
+        assert result[0].mediabox == fitz.Rect(0, 0, 400, 500)
+        assert 'PAGE-ALFA' in result[0].get_text() and 'FAR-MARGIN' not in result[0].get_text()
+    for mode, count, size in (('a4', 5, (595, 842)), ('2-up', 3, (842, 595)),
+                              ('4-up', 2, (595, 842)), ('booklet', 4, (842, 595))):
+        with pages('impose', mode) as result:
+            assert len(result) == count and (result[0].rect.width, result[0].rect.height) == size
+            extracted = [page.get_text() for page in result]
+            assert sum(item.count('PAGE-') for item in extracted) == 5
+            if mode == 'booklet':
+                order = [['ALFA'], ['BETA'], ['GAMMA'], ['DELTA', 'ECHO']]
+                for page, anchors in zip(result, order):
+                    for anchor in anchors:
+                        hit, = page.search_for('PAGE-' + anchor)
+                        assert (hit.x0 < page.rect.width / 2) == (anchor in ('BETA', 'DELTA'))
+            if mode == '4-up':
+                result_hits = [result[0].search_for('PAGE-' + suffix)[0]
+                               for suffix in ('ALFA', 'BETA', 'GAMMA', 'DELTA')]
+                assert result_hits[0].y0 < result_hits[2].y0 and result_hits[0].x0 < result_hits[1].x0
+    rotated, resized, cropped = (folder / f'{label}.pdf' for label in ('rotated', 'resized', 'crop-rotated'))
+    with fitz.open() as document:
+        page = document.new_page(width=400, height=500)
+        page.insert_text((100, 120), 'ROTATED-ONE')
+        page.insert_text((100, 200), 'ROTATED-TWO')
+        page.set_cropbox(fitz.Rect(20, 30, 340, 380))
+        page.set_rotation(90)
+        document.save(rotated)
+    command(sys.executable, SCRIPTS / 'page_ops.py', 'impose', rotated, resized, 'a4')
+    command(sys.executable, SCRIPTS / 'page_ops.py', 'crop', rotated, cropped,
+            '--page', '1', '--rect', '230', '25', '300', '245')
+    with fitz.open(resized) as result:
+        first, = result[0].search_for('ROTATED-ONE')
+        second, = result[0].search_for('ROTATED-TWO')
+        assert first.x0 > second.x0 and first.y0 == second.y0 and first.width < first.height
+    with fitz.open(cropped) as result:
+        assert result[0].rect == fitz.Rect(0, 0, 70, 220) and result[0].rotation == 90
+        assert 'ROTATED-ONE' in result[0].get_text() and 'ROTATED-TWO' not in result[0].get_text()
+    return 'Blank position, visible crop and A4 dimensions on normal and rotated pages, 2-up/4-up cell positions and booklet pagination checked'
+
+
+def display_test(folder):
+    source, flat, gray = (folder / f'{label}.pdf' for label in ('widget', 'flat', 'gray'))
+    with fitz.open() as doc:
+        page = doc.new_page()
+        page.insert_text((60, 75), 'Colored glyphs', color=(1, 0, 0))
+        page.draw_rect((60, 80, 100, 120), color=(1, 0, 0), fill=(1, 0, 0))
+        widget = fitz.Widget()
+        widget.field_name = 'Quantity'
+        widget.field_type = fitz.PDF_WIDGET_TYPE_TEXT
+        widget.field_value = '42 WIDGET'
+        widget.rect = fitz.Rect(60, 150, 200, 190)
+        page.add_widget(widget)
+        page.add_freetext_annot((60, 200, 240, 240), '42 ANNOTATION')
+        doc.save(source)
+    command(sys.executable, SCRIPTS / 'page_ops.py', 'flatten', source, flat)
+    with fitz.open(flat) as doc:
+        page = doc[0]
+        assert not list(page.widgets()) and not list(page.annots())
+        assert '42 WIDGET' in page.get_text() and '42 ANNOTATION' in page.get_text()
+    for label, path in (('before', source), ('after', flat)):
+        command('pdftoppm', '-r', '72', '-singlefile', path, folder / label)
+    assert (folder / 'before.ppm').read_bytes() == (folder / 'after.ppm').read_bytes()
+    command('gs', '-sDEVICE=pdfwrite', '-dBATCH', '-dNOPAUSE', '-dSAFER',
+            '-sColorConversionStrategy=Gray', f'-sOutputFile={gray}', flat)
+    assert b'Colored glyphs' in command('pdftotext', gray, '-')
+    with fitz.open(gray) as doc:
+        pix = doc[0].get_pixmap()
+        red, green, blue = pix.pixel(80, 100)
+        assert red == green == blue and red < 255
+    return 'Flattened appearances match Poppler render; grayscale rendered patch is neutral and text survives'
+
+
+def redaction_test(folder):
+    plain, redacted, blocked = (folder / f'{label}.pdf' for label in ('private', 'clean', 'blocked'))
+    spec = {'targets': ['SECRET-729'], 'regions': [{'page': 1, 'rect': [50, 50, 200, 90], 'fill': '#000000'}]}
+    with fitz.open() as doc:
+        page = doc.new_page()
+        page.insert_text((60, 75), 'SECRET-729')
+        page.insert_text((60, 125), 'PUBLIC-413')
+        doc.set_metadata({'author': 'SECRET-729'})
+        doc.embfile_add('private.txt', b'SECRET-729')
+        doc.save(plain)
+    before = hashlib.sha256(plain.read_bytes()).digest()
+    helper = [sys.executable, SCRIPTS / 'redact_pdf.py', plain]
+    report = json.loads(command(*helper, redacted, '--spec', '-', input=json.dumps(spec).encode()))
+    assert not report['differences'] and not report['review_required']
+    assert report['regions_checked'] == 1
+    assert b'PUBLIC-413' in command('pdftotext', redacted, '-')
+    spec['regions'][0]['rect'] = [50, 215, 200, 245]
+    report = json.loads(command(*helper, blocked, '--spec', '-', input=json.dumps(spec).encode(), expected=1))
+    assert report['differences'] and not blocked.exists()
+    assert hashlib.sha256(plain.read_bytes()).digest() == before
+    raster, review = (folder / f'{label}.pdf' for label in ('redaction-image', 'redaction-review'))
+    with fitz.open() as doc:
+        page = doc.new_page(width=400, height=500)
+        page.insert_text((100, 120), 'ROTATE-SECRET-727')
+        page.insert_text((100, 200), 'PUBLIC-003')
+        image = fitz.Pixmap(fitz.csRGB, 2, 2, bytes([40, 100, 210]) * 4, False)
+        page.insert_image(fitz.Rect(220, 65, 260, 100), pixmap=image)
+        page.set_cropbox(fitz.Rect(20, 30, 340, 380))
+        page.set_rotation(90)
+        region, = page.search_for('ROTATE-SECRET-727')
+        displayed = region * page.rotation_matrix
+        coords = [int(displayed.x0) - 2, int(displayed.y0) - 2,
+                  int(displayed.x1) + 2, int(displayed.y1) + 2]
+        doc.save(raster)
+    spec = {'targets': ['ROTATE-SECRET-727'],
+            'regions': [{'page': 1, 'rect': coords, 'fill': '#000000'}]}
+    helper = [sys.executable, SCRIPTS / 'redact_pdf.py', raster, review, '--spec', '-']
+    spec_bytes = json.dumps(spec).encode()
+    report = json.loads(command(*helper, input=spec_bytes, expected=2))
+    assert not report['differences'] and report['review_required'] and not review.exists()
+    command(*helper, '--keep-review-candidate', input=spec_bytes, expected=2)
+    assert b'PUBLIC-003' in command('pdftotext', review, '-')
+    return 'Removal and wrong-region rejection verified; rotated CropBox passed pixel check and image review stayed pending'
+
+
+def password_test(folder):
+    source, locked, unlocked = (folder / f'{label}.pdf' for label in ('open', 'locked', 'unlocked'))
+    fresh_text(source, ['PASSWORD CHECK'])
+    opening, owner = 'fixture open only', 'fixture owner only'
+    passwords = json.dumps({'opening': opening, 'owner': owner}).encode()
+    command(sys.executable, SCRIPTS / 'encrypt_pdf.py', source, locked, '--passwords-stdin', input=passwords)
+    command('qpdf', '--password-file=-', '--decrypt', locked, unlocked, input=f'{opening}\n'.encode())
+    assert b'File is not encrypted' in command('qpdf', '--show-encryption', unlocked)
+    assert command('pdftotext', source, '-') == command('pdftotext', unlocked, '-')
+    return 'Supplied opening password via stdin, encryption removed and extracted text matched source'
+
+
+def editing_test(folder):
+    source, edited, featured = (folder / f'{label}.pdf' for label in ('edit', 'edited', 'featured'))
+    text_output = folder / 'text-edited.pdf'
+    image_file = folder / 'replacement.png'
+    with fitz.open() as doc:
+        page = doc.new_page()
+        page.insert_text((60, 75), 'Neighbor stays first')
+        page.insert_text((60, 115), 'OLD TOKEN', color=(0.9, 0.1, 0.2))
+        red = fitz.Pixmap(fitz.csRGB, 2, 2, bytes([255, 0, 0]) * 4, False)
+        blue = fitz.Pixmap(fitz.csRGB, 2, 2, bytes([0, 0, 255]) * 4, False)
+        page.insert_image(fitz.Rect(80, 140, 180, 240), pixmap=red)
+        blue.save(image_file)
+        doc.save(source)
+    edit = [sys.executable, SCRIPTS / 'edit_pdf.py']
+    command(*edit, 'text', source, text_output, '--page', '1',
+            '--old', 'OLD TOKEN', '--new', 'NEW TOKEN', '--font', 'helv', '--max-width', '200')
+    with fitz.open(text_output) as doc:
+        assert doc[0].get_text().splitlines() == ['Neighbor stays first', 'NEW TOKEN']
+        xref = doc[0].get_images()[0][0]
+    command(*edit, 'image', text_output, edited, '--page', '1', '--xref', xref, '--file', image_file)
+    rejected = folder / 'bad-text-order.pdf'
+    command(*edit, 'text', source, rejected, '--page', '1',
+            '--old', 'Neighbor stays first', '--new', 'Still first', '--font', 'helv', '--max-width', '200', expected=1)
+    assert not rejected.exists()
+    with fitz.open(edited) as doc:
+        assert doc[0].get_pixmap().pixel(110, 170) == (0, 0, 255)
+        assert 'NEW TOKEN' in doc[0].get_text() and 'OLD TOKEN' not in doc[0].get_text()
+    with pikepdf.Pdf.open(edited) as doc:
+        with doc.open_metadata(set_pikepdf_as_editor=False) as metadata:
+            metadata['dc:title'] = 'Release title'
+        with doc.open_outline() as outline:
+            outline.root.append(pikepdf.OutlineItem('Result', 0))
+        doc.attachments['notes.txt'] = b'attachment fixture'
+        doc.save(featured)
+    with pikepdf.Pdf.open(featured) as doc:
+        assert str(doc.docinfo['/Title']) == 'Release title'
+        with doc.open_metadata() as metadata:
+            assert metadata['dc:title'] == 'Release title'
+        assert section_titles(doc) == [('Result', [], False)]
+        assert doc.attachments['notes.txt'].get_file().read_bytes() == b'attachment fixture'
+    return 'Localized replacement visible, image pixels changed, title round-tripped in Info/XMP and attachment bytes preserved'
+
+
+def web_test(folder, env):
+    html, pdf = folder / 'test.html', folder / 'web.pdf'
+    html.write_text('''<!doctype html><meta charset="utf-8"><style>
+    @page { size: 130mm 160mm; margin: 15mm; }
+    @media print { h1 {background: rgb(255,215,0)} }
+    </style><h1>OmniPDF local print</h1>
+    <a href="https://example.test/print">Example link</a>
+    <script>setTimeout(() => {
+      const h = document.createElement('p'); h.id = 'ready'; h.textContent = 'Async content ready';
+      document.body.append(h);
+    }, 100)</script>''', encoding='utf-8')
+    data = json.loads(command('node', SCRIPTS / 'web_to_pdf.cjs', html, pdf, '--ready-selector', '#ready', env=env))
+    command('qpdf', '--check', pdf)
+    assert b'Async content ready' in command('pdftotext', pdf, '-')
+    with fitz.open(pdf) as doc:
+        assert len(doc) == 1
+        page = doc[0]
+        assert abs(page.rect.width - 130 * 72 / 25.4) < 1 and abs(page.rect.height - 160 * 72 / 25.4) < 1
+        assert 'https://example.test/print' in {link.get('uri') for link in page.get_links()}
+        rendered = page.get_pixmap()
+        assert sum(1 for left, green, blue in zip(rendered.samples[0::3], rendered.samples[1::3],
+                                                   rendered.samples[2::3])
+                   if left > 245 and 180 < green < 245 and blue < 35) > 500
+
+    class QuietHandler(SimpleHTTPRequestHandler):
+        def log_message(self, fmt, *args):
+            pass
+
+    http_pdf = folder / 'http.pdf'
+    with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=folder)) as server:
+        worker = Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            url = f'http://127.0.0.1:{server.server_port}/{html.name}'
+            command('node', SCRIPTS / 'web_to_pdf.cjs', url, http_pdf,
+                    '--ready-selector', '#ready', env=env)
+        finally:
+            server.shutdown()
+            worker.join()
+    assert command('pdftotext', pdf, '-') == command('pdftotext', http_pdf, '-')
+    result = subprocess.run(['node', str(SCRIPTS / 'web_to_pdf.cjs'), str(html), str(pdf)],
+                            env=env, capture_output=True, timeout=100)
+    assert result.returncode and b'EEXIST' in result.stderr
+    return f'Chromium {data["reader"]}; local and loopback HTTP capture matched; print styling, CSS page size and link checked'
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--json', action='store_true')
+    parser.add_argument('--python', help='Python with PyMuPDF and pikepdf')
+    parser.add_argument('--node-path', help='directory containing Playwright')
+    parser.add_argument('--chrome', help='Chrome or Chromium executable')
+    args = parser.parse_args()
+    if args.python and os.path.abspath(args.python) != os.path.abspath(sys.executable):
+        child = [args.python, str(Path(__file__))]
+        for flag, value in (('--node-path', args.node_path), ('--chrome', args.chrome)):
+            if value:
+                child.extend([flag, value])
+        if args.json:
+            child.append('--json')
+        return subprocess.call(child)
+
+    global fitz, pikepdf
+    try:
+        import pymupdf as fitz
+        import pikepdf
+    except ImportError as error:
+        rows = [dict(name='PDF editing runtime', status='skip', detail=str(error))]
+    else:
+        env = os.environ.copy()
+        if args.node_path:
+            env['NODE_PATH'] = args.node_path
+        if args.chrome:
+            env['CHROME_PATH'] = args.chrome
+        with tempfile.TemporaryDirectory(prefix='omnipdf-operations-') as name:
+            folder = Path(name)
+            rows = [
+                check('insertion and deletion', lambda: selection_test(folder), ('qpdf', 'pdftotext')),
+                check('outline merge', lambda: outline_test(folder), ('qpdf', 'pdftotext')),
+                check('blank, crop and imposition', lambda: page_test(folder), ('qpdf',)),
+                check('flatten and grayscale', lambda: display_test(folder), ('gs', 'pdftotext', 'pdftoppm')),
+                check('permanent redaction', lambda: redaction_test(folder), ('qpdf', 'pdftotext', 'pdfimages', 'pdfinfo', 'pdftoppm')),
+                check('authorized password removal', lambda: password_test(folder), ('qpdf', 'pdftotext')),
+                check('text, image and document objects', lambda: editing_test(folder)),
+            ]
+            if shutil.which('node') and subprocess.run(
+                ['node', '-e', 'require("playwright")'], capture_output=True, env=env, timeout=15
+            ).returncode == 0:
+                rows.append(check('web capture', lambda: web_test(folder, env), ('qpdf', 'pdftotext')))
+            else:
+                rows.append(dict(name='web capture', status='skip', detail='Missing Node or Playwright'))
+    if args.json:
+        print(json.dumps(rows, indent=2))
+    else:
+        for row in rows:
+            print(f'{row["status"].upper()} {row["name"]}: {row["detail"]}')
+    return 1 if any(row['status'] == 'fail' for row in rows) else 2 if any(row['status'] == 'skip' for row in rows) else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

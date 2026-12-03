@@ -1,0 +1,113 @@
+#let book = "$omni-profile$" == "book"
+#let serif = ("Source Serif 4", "Noto Sans Arabic", "Noto Sans CJK SC", "Libertinus Serif")
+#let sans = ("Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC")
+#let ink = rgb("#19242d")
+#let accent = rgb("#164b67")
+#let plain(content) = {
+  if content.has("text") { content.text }
+  else if content.has("children") { content.children.map(plain).join() }
+  else if content.has("body") { plain(content.body) }
+  else if content == [ ] { " " }
+  else { "" }
+}
+#set document(
+  title: [$omni-title$],
+$if(author)$
+  author: ($for(author)$plain([$if(author.name)$$author.name$$else$$author$$endif$]),$endfor$),
+$endif$
+)
+#set text(font: serif, size: 11pt, fill: ink, lang: "$omni-language$", $if(omni-region)$region: "$omni-region$", $endif$)
+#set par(justify: book, leading: .64em, spacing: if book { .64em } else { .85em })
+#set text(hyphenate: true)
+#let chapter-level = $omni-chapter-level$
+#let filler(n) = {
+  let after-marker = query(<omni-recto>).any(marker => marker.location().page() == n - 1)
+  let before-opening = query(heading.where(level: chapter-level)).any(h => h.location().page() == n + 1)
+  book and calc.even(n) and after-marker and before-opening
+}
+#set page(
+  paper: if book { "a5" } else { "a4" },
+  margin: if book { (inside: 22mm, outside: 16mm, top: 19mm, bottom: 22mm) }
+          else { (x: 24mm, top: 22mm, bottom: 23mm) },
+  numbering: "1",
+  footer: context {
+    let n = here().page()
+    set text(font: sans, size: 9pt, fill: rgb("#41474c"))
+    if not filler(n) {
+      let side = if not book { center } else if calc.odd(n) { right } else { left }
+      align(side, counter(page).display())
+    }
+  },
+$if(omni-running-head)$
+  header: context {
+    let n = here().page()
+    let chapters = query(heading.where(level: chapter-level)).filter(h => h.outlined)
+    if n > 1 and not filler(n) {
+      let active = chapters.filter(h => h.location().page() <= n)
+      if active.len() > 0 and active.last().location().page() < n {
+        set text(font: sans, size: 8.5pt, fill: rgb("#41474c"), hyphenate: false)
+        let candidate = active.last().body
+        let title = [$omni-title$]
+        let label = if book and calc.even(n) { title } else { candidate }
+        align(if book and calc.odd(n) { right } else { left }, label)
+      }
+    }
+  },
+$endif$
+)
+#show title: set text(font: sans, size: 23pt, weight: "semibold")
+#show heading: set text(font: if book { serif } else { sans }, weight: if book { "regular" } else { "semibold" })
+#show heading: set block(above: 13pt, below: 5pt, sticky: true)
+#show heading.where(level: 1): set text(size: if book { 19pt } else { 23pt })
+#show heading.where(level: 2): set text(size: 16pt)
+#show heading.where(level: 3): set text(size: 13pt)
+#show heading.where(level: 4): set text(size: 11.5pt)
+#show heading.where(level: 5): set text(size: 11pt)
+#show heading.where(level: 6): set text(size: 10.5pt, style: "italic")
+#show footnote.entry: set text(size: 9pt)
+#set footnote.entry(indent: .95em, gap: 5pt)
+#show footnote.entry: set par(justify: false, leading: .48em)
+#show quote.where(block: true): set block(inset: (left: 11pt), stroke: (left: .7pt + rgb("#a6afb2")))
+#show link: set text(fill: accent)
+#show raw: set text(font: ("Source Code Pro", "DejaVu Sans Mono"), size: 9pt)
+#show raw.where(block: true): set block(fill: rgb("#f2f4f4"), inset: 8pt, width: 100%, breakable: true)
+#show math.equation: set text(font: ("STIX Two Math", "New Computer Modern Math"))
+#set list(marker: ([•], [–], [•]))
+#set terms(hanging-indent: 1.5em)
+#set table(inset: (x: 5pt, y: 3pt), stroke: (x, y) => (bottom: .35pt + rgb("#bbc1c4")))
+#set table.cell(breakable: false)
+#show table: set text(size: 9.5pt, number-width: "tabular")
+#show table: set par(justify: false, leading: .46em)
+#show table.cell.where(y: 0): set text(weight: "bold")
+#show figure.where(kind: table): set figure.caption(position: top)
+#show figure.where(kind: table): set block(breakable: true)
+#show figure.caption: set text(size: 9.5pt)
+#let horizontalRule = line(start: (25%, 0%), end: (75%, 0%))
+#let divider = if "divider" in std { std.divider } else { horizontalRule }
+
+$if(highlighting-definitions)$
+$highlighting-definitions$
+$endif$
+$if(csl-hanging-indent)$
+#show <refs>: set par(hanging-indent: $csl-hanging-indent$)
+$endif$
+$if(csl-entry-spacing)$
+#show <refs>: set par(spacing: $csl-entry-spacing$)
+$endif$
+$if(title)$
+#title()[$title$]
+$endif$
+$if(subtitle)$
+#text(font: sans, size: 14pt)[$subtitle$]
+#parbreak()
+$endif$
+$for(author)$
+$if(author.name)$$author.name$$else$$author$$endif$ #parbreak()
+$endfor$
+$if(date)$
+$date$ #parbreak()
+$endif$
+$if(abstract)$
+#quote(block: true)[$abstract$]
+$endif$
+$body$

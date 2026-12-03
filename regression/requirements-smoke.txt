@@ -1,0 +1,3 @@
+# Direct dependencies for the Python 3.12 cross-platform smoke jobs.
+PyMuPDF==1.27.1
+pypdf==7.2.0

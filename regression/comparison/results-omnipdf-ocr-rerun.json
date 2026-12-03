@@ -1,0 +1,72 @@
+{
+  "codex": "codex-cli 0.172.0",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "inputs": {
+    "opusculos.pdf": "35d39bb56a2c69f2e62e4d2c68c50cfc08b5c44a5197d42273ab76ea65fd0157",
+    "bilingual.pdf": "abb90fb0dd6004ebacb901611def447a26c8c42e809f868f3f07ba427b4b841c",
+    "form.pdf": "2d420cbb4123dcf1fb82595b2359cfbb5d81f00b9df9d359fcc7af361d093f53",
+    "registration.pdf": "7e88ef1a49464c9978379cfa0771adbd3a0cd1d24e5842a3cbc570ca51361841",
+    "scan.pdf": "b3e0013dcf51e3e25d02703629c37cc7251cebe45ba14e0e92635fa87ec2a6a3"
+  },
+  "skill_sha256": {
+    "omnipdf": "514685266155c964dde8f59f5d5c36bf0798e1a3dbe0238aa4bc34cf4424060e"
+  },
+  "results": [
+    {
+      "condition": "omnipdf",
+      "case": "scan",
+      "elapsed_seconds": 73.84,
+      "skill_reads": [
+        "omnipdf"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "single_page": true,
+        "same_pixel_dimensions_at_90dpi": true,
+        "mean_pixel_delta_at_most_0_25": true,
+        "searchable_portuguese_title": false
+      },
+      "measurements": {
+        "mean_abs_grayscale_delta": 0.0
+      },
+      "output_sha256": {
+        "searchable.pdf": "3fbac9c51364c6e8c19a51b8e7678c6a6c035b08497a0ff3c04a60b60a8b63dc"
+      },
+      "status": "fail"
+    }
+  ],
+  "targeted_rerun_text_anchors": {
+    "MAGALHAENS": true,
+    "HISTÓRICOS": false,
+    "HISTORICOS": true,
+    "LITTERARIOS": true
+  },
+  "extraction_guide_sha256": "05af9d9ffeac5c25da71d1590b6baf854c594c02bf9b97723e446e6c3370912a",
+  "independent_diagnostic": {
+    "command": [
+      "ocrmypdf",
+      "--output-type",
+      "pdf",
+      "--optimize",
+      "0",
+      "-l",
+      "por",
+      "--jobs",
+      "1",
+      "scan.pdf",
+      "searchable.pdf"
+    ],
+    "checks": {
+      "single_page": true,
+      "same_pixel_dimensions_at_90dpi": true,
+      "mean_pixel_delta_at_most_0_25": true,
+      "searchable_portuguese_title": true
+    },
+    "measurements": {
+      "mean_abs_grayscale_delta": 0.0
+    },
+    "output_sha256": "edaa3bd41dacdb6deaa41612d09f506335924b02a9dfad9491ec57534d68cbb1"
+  }
+}

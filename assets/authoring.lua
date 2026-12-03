@@ -1,0 +1,162 @@
+-- Shared Markdown layout decisions. Native table, outline and math semantics stay in the writer.
+local stringify = pandoc.utils.stringify
+local typst = FORMAT == "typst"
+local html = FORMAT == "html" or FORMAT == "html5"
+
+local function quote_typst(text)
+  return '"' .. text:gsub("\\", "\\\\"):gsub('"', '\\"'):gsub("\n", "\\n"):gsub("\r", "\\r") .. '"'
+end
+
+local function style_table(tbl)
+  local count = #tbl.colspecs
+  if count < 2 then return end
+  -- Pandoc uses separator lengths as proportions. For pipe tables with one
+  -- line per cell, let the recurring content temper that arbitrary width.
+  local scores = {}
+  for i = 1, count do scores[i] = {} end
+  local simple = true
+  local function rows(group)
+    for _, row in ipairs(group) do
+      for i, cell in ipairs(row.cells) do
+        if cell.col_span ~= 1 or cell.row_span ~= 1 or #cell.contents > 1 then
+          simple = false
+        end
+        local size = utf8.len(stringify(cell)) or 0
+        table.insert(scores[i], size)
+      end
+    end
+  end
+  rows(tbl.head.rows)
+  for _, body in ipairs(tbl.bodies) do
+    rows(body.head)
+    rows(body.body)
+  end
+  rows(tbl.foot.rows)
+  if not simple then return end
+  local sum, widths = 0, {}
+  for i, values in ipairs(scores) do
+    table.sort(values)
+    local observed = values[math.max(1, math.ceil(#values * 0.8))] or 0
+    local max = values[#values] or 0
+    widths[i] = math.max(7, math.min(37, observed), math.min(21, max))
+    sum = sum + widths[i]
+  end
+  for i, spec in ipairs(tbl.colspecs) do
+    local alignment = spec[1] == "AlignDefault" and "AlignLeft" or spec[1]
+    tbl.colspecs[i] = {alignment, widths[i] / sum}
+  end
+  return tbl
+end
+
+function Pandoc(doc)
+  local meta = doc.meta
+  local first = doc.blocks[1]
+  local chapter = 1
+  local h1s, h2s = 0, 0
+  for _, block in ipairs(doc.blocks) do
+    if block.t == "Header" then
+      if block.level == 1 then h1s = h1s + 1 end
+      if block.level == 2 then h2s = h2s + 1 end
+    end
+  end
+  local title_in_body = first and first.t == "Header" and first.level == 1
+    and ((not meta.title and h1s == 1) or (meta.title and stringify(meta.title) == stringify(first)))
+  if title_in_body and h1s == 1 and h2s > 0 then chapter = 2 end
+  if title_in_body then
+    first.classes:insert("document-title")
+    first.classes:insert("unlisted")
+    meta.title = nil
+  end
+  meta["omni-chapter-level"] = pandoc.MetaString(tostring(chapter))
+
+  local want_toc = meta["omni-toc"] ~= nil
+  local book = meta["omni-profile"] and stringify(meta["omni-profile"]) == "book"
+  local opening = false
+  local marked = false
+  local recto_marker = pandoc.RawBlock("typst", "#metadata(none) <omni-recto>")
+  local out = pandoc.List()
+  local function append_toc()
+    local depth = tonumber(stringify(meta["omni-toc"]))
+    local headings = doc.blocks:filter(function(block)
+      return block.t == "Header" and block.level <= depth and not block.classes:includes("unlisted")
+    end)
+    if #headings == 0 then return end
+    if typst then
+      out:insert(pandoc.RawBlock("typst", "#outline(depth: " .. depth .. ")"))
+    elseif html then
+      local contents = pandoc.structure.table_of_contents(headings, {toc_depth = depth})
+      out:insert(pandoc.RawBlock("html", '<nav id="TOC" role="doc-toc">'))
+      out:insert(pandoc.Header(2, meta["toc-title"], {class = "toc-title"}))
+      out:insert(contents)
+      out:insert(pandoc.RawBlock("html", "</nav>"))
+    end
+  end
+  if want_toc and not title_in_body then append_toc() end
+
+  for i, block in ipairs(doc.blocks) do
+    local is_chapter = block.t == "Header" and block.level == chapter and not (i == 1 and title_in_body)
+    local table_after = block.t == "Header" and doc.blocks[i + 1]
+    local wide = block.t == "Table" and #block.colspecs >= 8
+    if is_chapter then
+      block.classes:insert("chapter-opening")
+      if typst and book and opening then
+        if not marked then out:insert(recto_marker) end
+        out:insert(pandoc.RawBlock("typst", '#pagebreak(weak: true, to: "odd")'))
+      end
+      opening = true
+    end
+
+    if table_after and table_after.t == "Table" and #table_after.colspecs >= 8 and not (i == 1 and title_in_body) then
+      if typst then out:insert(pandoc.RawBlock("typst", "#page(flipped: true)[")) end
+      if html then out:insert(pandoc.RawBlock("html", '<div class="wide-table">')) end
+    elseif wide and (i == 1 or doc.blocks[i - 1].t ~= "Header" or (i == 2 and title_in_body)) then
+      if typst then out:insert(pandoc.RawBlock("typst", "#page(flipped: true)[")) end
+      if html then out:insert(pandoc.RawBlock("html", '<div class="wide-table">')) end
+    end
+
+    marked = false
+    out:insert(block)
+    if wide then
+      if typst then
+        local following = doc.blocks[i + 1]
+        if book and following and following.t == "Header" and following.level == chapter then
+          out:insert(recto_marker)
+          marked = true
+        end
+        out:insert(pandoc.RawBlock("typst", "]"))
+      end
+      if html then out:insert(pandoc.RawBlock("html", "</div>")) end
+    end
+    if i == 1 and title_in_body and want_toc then append_toc() end
+  end
+  doc.blocks = out
+
+  -- Process spans before descending into their Math child, since the span
+  -- carries the author's localized spoken description of the equation.
+  return doc:walk({
+    traverse = "topdown",
+    Table = style_table,
+    Span = function(span)
+      local math = span.content[1]
+      local alt = span.attributes.alt
+      if typst and #span.content == 1 and math.t == "Math" and alt and alt:match("%S") then
+        local native = pandoc.write(pandoc.Pandoc({pandoc.Plain({math})}), "typst"):match("^%s*%$(.*)%$%s*$")
+        if not native then error("Pandoc could not convert equation: " .. math.text) end
+        local display = math.mathtype == "DisplayMath" and "true" or "false"
+        return pandoc.RawInline("typst", "#math.equation(block: " .. display ..
+          ", alt: " .. quote_typst(alt) .. ", $" .. native:gsub("^%s+", ""):gsub("%s+$", "") .. "$.body)"), false
+      end
+    end,
+    Math = function(math)
+      if html then
+        error("Markdown equations require the Typst route. Use --engine typst without --css.")
+      end
+      if typst then
+        local native = pandoc.write(pandoc.Pandoc({pandoc.Plain({math})}), "typst")
+        if not native:match("^%s*%$.*%$%s*$") then
+          error("Pandoc could not convert equation: " .. math.text)
+        end
+      end
+    end,
+  })
+end

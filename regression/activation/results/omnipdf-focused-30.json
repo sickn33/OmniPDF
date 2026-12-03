@@ -1,0 +1,215 @@
+{
+  "catalog": "focused",
+  "cases": [
+    {
+      "id": "geometry",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "redaction",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "format",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "formula",
+      "expected_selection": false,
+      "observed_skill_read": false,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "copy",
+      "expected_selection": false,
+      "observed_skill_read": false,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "stats",
+      "expected_selection": false,
+      "observed_skill_read": false,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "form-it",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "ocr-it",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "bind-en",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "archive-it",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "slide-en",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "markdown-it",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "photo-print-en",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "signature-it",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "compress-it",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "table-en",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "stamp-it",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "accessibility-it",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "images-en",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "compare-en",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "thesis-it",
+      "expected_selection": true,
+      "observed_skill_read": true,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "pi-it",
+      "expected_selection": false,
+      "observed_skill_read": false,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "typo-en",
+      "expected_selection": false,
+      "observed_skill_read": false,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "meeting-it",
+      "expected_selection": false,
+      "observed_skill_read": false,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "printer-en",
+      "expected_selection": false,
+      "observed_skill_read": false,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "mime-en",
+      "expected_selection": false,
+      "observed_skill_read": false,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "unit-it",
+      "expected_selection": false,
+      "observed_skill_read": false,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "url-en",
+      "expected_selection": false,
+      "observed_skill_read": false,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "budget-it",
+      "expected_selection": false,
+      "observed_skill_read": false,
+      "catalog_truncated": false,
+      "status": "pass"
+    },
+    {
+      "id": "reply-it",
+      "expected_selection": false,
+      "observed_skill_read": false,
+      "catalog_truncated": false,
+      "status": "pass"
+    }
+  ]
+}

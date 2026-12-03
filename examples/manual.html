@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Calibrate a field logger</title>
+  <link rel="stylesheet" href="gallery.css">
+</head>
+<body class="manual">
+<main>
+<header>
+<p class="eyebrow">Northbank observatory · Field guide 04</p>
+<h1>Calibrate a field logger</h1>
+<p class="lead">Complete a two-point check before returning a conductivity logger to the harbor.</p>
+</header>
+<h2>What you need</h2>
+<ul><li>Two reference baths and their labeled concentration values</li><li>A rinsed probe, charged logger and dry connection lead</li></ul>
+<h2>Run the check</h2>
+<ol class="sequence"><li>Enter the logger’s identifier in the field log and record the bath temperature.</li>
+<li>Immerse the probe in the first bath. Wait for the reading to settle, then record it.</li>
+<li>Rinse the probe, repeat the reading in the second bath and export both records.</li></ol>
+<pre><code>logger export --session NB-026 --format csv</code></pre>
+<aside class="callout"><p><strong>Verify the result</strong><br>Confirm the CSV contains two reference rows and that each row has the expected bath label. Repeat the check if a row is missing.</p></aside>
+<section class="multilingual rule">
+<h2>Probe label translations</h2>
+<p>Rinse the probe with clean water.</p>
+<p lang="ar" dir="rtl">اشطف المجس بالماء النظيف.</p>
+<p lang="zh-Hans">用清水冲洗探头。</p>
+</section>
+</main>
+</body>
+</html>

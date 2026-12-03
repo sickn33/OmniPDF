@@ -1,0 +1,210 @@
+@import url("../assets/fonts.css");
+
+@page {
+  size: A4;
+  margin: 22mm 21mm 23mm;
+  @bottom-right {
+    content: counter(page);
+    color: #435663;
+    font: 9pt "Source Sans 3";
+    font-variant-numeric: tabular-nums;
+  }
+}
+:root {
+  --ink: #162a34;
+  --secondary: #435663;
+  --rule: #a7b6ba;
+  --accent: #006960;
+  --pale: #e7f2ef;
+  --serif: "Source Serif 4", serif;
+  --sans: "Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC", sans-serif;
+  --mono: "Source Code Pro", monospace;
+}
+html { font: 11pt/1.45 var(--sans); color: var(--ink); }
+body { margin: 0; }
+h1, h2, h3 { line-height: 1.1; break-after: avoid; margin: 0 0 .45em; }
+h1 { font-size: 32pt; letter-spacing: -.025em; }
+h2 { font-size: 17pt; margin-top: 1.1em; }
+h3 { font-size: 12pt; margin-top: 1em; }
+p { margin: 0 0 .72em; }
+p, li { widows: 3; orphans: 3; }
+ul, ol { margin: .2em 0 .8em; padding-left: 1.4em; }
+li + li { margin-top: .25em; }
+a { color: #005b57; text-decoration: underline; }
+strong, b { font-weight: 700; }
+code, pre { font-family: var(--mono); }
+pre {
+  margin: .7em 0;
+  padding: .8em 1em;
+  background: #eef1f2;
+  white-space: pre-wrap;
+  break-inside: avoid;
+}
+.eyebrow {
+  color: var(--accent);
+  font-size: .85em;
+  font-weight: 700;
+  letter-spacing: .13em;
+  margin-bottom: 1em;
+  text-transform: uppercase;
+}
+.muted { color: var(--secondary); }
+.rule { border-top: 1pt solid var(--rule); padding-top: .7em; }
+.lead { font-size: 1.23em; line-height: 1.34; }
+.callout {
+  background: var(--pale);
+  border-left: 3pt solid var(--accent);
+  padding: .8em 1em;
+  break-inside: avoid;
+}
+.callout p:last-child { margin-bottom: 0; }
+table { width: 100%; border-collapse: collapse; margin: .7em 0 1.1em; }
+caption { text-align: left; font-weight: 700; padding-bottom: .35em; }
+td, th { text-align: left; vertical-align: top; padding: .4em .5em; border-bottom: .6pt solid var(--rule); }
+th { font-weight: 700; }
+thead { background: var(--pale); }
+tr { break-inside: avoid; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+@page thesis {
+  size: Letter;
+  margin: 1in;
+  @bottom-right { content: none; }
+  @bottom-center { content: counter(page); font: 10pt "Source Serif 4"; }
+}
+@page thesis-cover { size: Letter; margin: 1in; @bottom-right { content: none; } }
+.thesis { page: thesis; font: 12pt/2 var(--serif); color: #171d21; }
+.thesis h1 { font-size: 23pt; letter-spacing: 0; }
+.thesis h2 { font-size: 16pt; }
+.thesis .cover { page: thesis-cover; padding-top: 1.6in; text-align: center; }
+.thesis .cover h1 { font-size: 26pt; margin-bottom: .8in; }
+.thesis .cover p { margin-bottom: .4in; }
+.thesis .chapter { break-before: page; }
+
+@page book:right {
+  size: 6in 9in;
+  margin: 18mm 18mm 20mm 23mm;
+  @top-right { content: string(chapter); font: italic 9pt "Source Serif 4"; }
+  @bottom-right { content: counter(page); }
+}
+@page book:left {
+  size: 6in 9in;
+  margin: 18mm 23mm 20mm 18mm;
+  @top-left { content: "THE TIDE REGISTER"; font: 8pt "Source Sans 3"; }
+  @bottom-left { content: counter(page); font: 9pt "Source Sans 3"; color: #435663; }
+  @bottom-right { content: none; }
+}
+@page book:first { @top-right { content: none; } @bottom-right { content: none; } }
+.book { page: book; font: 11pt/1.44 var(--serif); color: #211e1a; }
+.book h1 { font-weight: 400; font-size: 30pt; }
+.book h2 { font-weight: 400; font-size: 23pt; string-set: chapter content(); }
+.book .title { padding-top: 42mm; }
+.book .chapter { break-before: page; }
+.book .chapter p { margin: 0; }
+.book .chapter p + p { text-indent: 1.2em; }
+.book .chapter h2 { margin: 7mm 0 7mm; }
+.book .eyebrow { font-family: var(--sans); }
+
+.report h1 { margin-bottom: .3em; }
+.report .metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 1.2em 0;
+  padding: .9em 0;
+  background: var(--pale);
+}
+.report .metrics > div { padding: .15em .9em; border-left: 1pt solid var(--rule); }
+.report .metrics > div:first-child { border-left: 0; }
+.report dt { color: var(--secondary); font-weight: 600; }
+.report dd { font-size: 25pt; line-height: 1.1; margin: .1em 0 0; color: var(--accent); }
+
+.manual h1 { font-size: 29pt; }
+.manual .sequence li { padding-left: .4em; margin: .5em 0; }
+.manual .multilingual { margin-top: 1.3em; }
+.manual .multilingual p { margin: .3em 0; }
+.manual [lang="ar"] { font-family: "Noto Sans Arabic", var(--sans); }
+.manual [lang="zh-Hans"] { font-family: "Noto Sans CJK SC", var(--sans); }
+
+.contract { font: 11.5pt/1.48 var(--serif); }
+.contract h1 { font-size: 27pt; margin-bottom: .5em; }
+.contract h2 { font: 700 14pt/1.12 var(--sans); }
+.contract .signature {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14mm;
+  margin-top: 18mm;
+  break-inside: avoid;
+}
+.contract .signature p { border-top: 1pt solid var(--rule); padding-top: 3mm; }
+.contract .eyebrow { font-family: var(--sans); }
+
+@page letter { size: A4; margin: 25mm 25mm 28mm; @bottom-right { content: none; } }
+.letter { page: letter; font: 11.5pt/1.5 var(--serif); }
+.letter h1 { font: 700 22pt/1.1 var(--sans); margin: 0 0 .6em; }
+.letter .letterhead { border-bottom: 1pt solid var(--accent); margin-bottom: 12mm; }
+.letter address { font-style: normal; margin-bottom: 9mm; }
+.letter time { display: block; margin-bottom: 9mm; }
+.letter .signoff { margin-top: 9mm; }
+
+@page cv { size: A4; margin: 18mm 19mm; @bottom-right { content: none; } }
+.cv { page: cv; font-size: 10.5pt; line-height: 1.37; }
+.cv h1 { font-size: 31pt; margin-bottom: .17em; }
+.cv h2 { color: var(--accent); font-size: 14pt; padding-bottom: 1.3mm; border-bottom: .7pt solid var(--rule); }
+.cv h3 { font-size: 11.5pt; margin-top: .8em; }
+.cv .role { display: flex; justify-content: space-between; gap: .75em; align-items: baseline; }
+.cv .role p { margin: 0; }
+.cv header { margin-bottom: 1em; }
+
+@page invoice { size: A4; margin: 19mm 20mm; @bottom-right { content: none; } }
+.invoice { page: invoice; }
+.invoice h1 { font-size: 34pt; }
+.invoice .accounts { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; margin: 1.25em 0 1.5em; }
+.invoice .accounts strong { color: var(--accent); }
+.invoice dt { font-weight: 700; }
+.invoice dd { margin: 0 0 .4em; }
+.invoice tfoot th, .invoice tfoot td { border-bottom: 0; }
+.invoice .balance { background: var(--pale); color: #06453f; font-size: 1.16em; font-weight: 700; }
+
+@page slides {
+  size: 12in 6.75in;
+  margin: 0;
+  background: #12363e;
+  @bottom-right { content: none; }
+}
+.slides { page: slides; color: #fff; font: 25pt/1.24 var(--sans); }
+.slides .slide {
+  min-height: 6.75in;
+  padding: .65in .8in;
+  box-sizing: border-box;
+  break-after: page;
+}
+.slides .slide:last-child { break-after: auto; }
+.slides h1 { font-size: 61pt; max-width: 9.5in; }
+.slides h2 { font-size: 47pt; margin: .4em 0 .55em; }
+.slides .eyebrow { color: #a4ead8; font-size: 15pt; }
+.slides .finding { margin-top: .65in; }
+.slides .big { color: #a4ead8; font-size: 96pt; line-height: .96; letter-spacing: -.06em; margin: 0 0 .2em; }
+.slides .task { border-left: 3pt solid #a4ead8; padding-left: .34in; max-width: 9in; }
+
+@page poster { size: A2; margin: 22mm; @bottom-right { content: none; } }
+.poster { page: poster; font-size: 26pt; line-height: 1.35; }
+.poster h1 { font: 700 96pt/.98 var(--sans); margin: 0 0 .3em; max-width: 940pt; }
+.poster h2 { font-size: 38pt; color: var(--accent); }
+.poster .eyebrow { font-size: 19pt; }
+.poster .lead { font-size: 33pt; max-width: 930pt; }
+.poster .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18mm; margin-top: 16mm; }
+.poster .band { margin-top: 19mm; background: #12363e; color: #fff; padding: 10mm 13mm; }
+.poster figure { margin: 1.2em 0 .8em; }
+.poster figcaption { color: var(--secondary); font-size: 21pt; }
+.poster .bar { width: var(--share); height: 11mm; background: var(--accent); margin-bottom: .7em; }
+.poster .sample { display: block; font-size: 22pt; font-weight: 700; }
+
+@page large-print {
+  size: A4;
+  margin: 23mm 25mm;
+  @bottom-right { content: counter(page); font: 16pt "Source Sans 3"; color: #171717; }
+}
+.large-print { page: large-print; font: 18pt/1.5 var(--sans); color: #171717; max-width: 151mm; }
+.large-print h1 { font-size: 31pt; margin-bottom: .6em; }
+.large-print h2 { font-size: 23pt; margin-top: 1em; }
+.large-print a { color: #171717; }

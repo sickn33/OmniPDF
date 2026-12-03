@@ -1,0 +1,338 @@
+{
+  "codex": "codex-cli 0.172.0",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "inputs": {
+    "opusculos.pdf": "35d39bb56a2c69f2e62e4d2c68c50cfc08b5c44a5197d42273ab76ea65fd0157",
+    "bilingual.pdf": "abb90fb0dd6004ebacb901611def447a26c8c42e809f868f3f07ba427b4b841c",
+    "form.pdf": "2d420cbb4123dcf1fb82595b2359cfbb5d81f00b9df9d359fcc7af361d093f53",
+    "registration.pdf": "7e88ef1a49464c9978379cfa0771adbd3a0cd1d24e5842a3cbc570ca51361841",
+    "scan.pdf": "f05966c09f3d4fbb1ddc1651a373c572470209cbe99d08ac86938da637657a8f"
+  },
+  "skill_sha256": {
+    "omnipdf": "514685266155c964dde8f59f5d5c36bf0798e1a3dbe0238aa4bc34cf4424060e",
+    "pdf2md": "d955395ac158be61e8d3663f647dcee803992e529253722cfd2b211ae3ab287d",
+    "pdf-conversion-router": "3011d6f7880eadd43e12a4d96b26e0c9992523a8981934ea6fa380f4649cbed4",
+    "anthropic-pdf": "d1c7caf5f35eb7d37877dd7fc33a095037be2b34fb5d2f7f4d43bde3165bb4ee"
+  },
+  "results": [
+    {
+      "condition": "baseline",
+      "case": "scan",
+      "elapsed_seconds": 84.7,
+      "skill_reads": [],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "single_page": true,
+        "same_pixel_dimensions_at_90dpi": true,
+        "mean_pixel_delta_at_most_0_25": true,
+        "searchable_portuguese_title": false
+      },
+      "measurements": {
+        "mean_abs_grayscale_delta": 0.0
+      },
+      "output_sha256": {
+        "searchable.pdf": "cba5d85283a95819c51c4705ace52434079250f78a87b961ee7d6e0b5fa61c0a"
+      },
+      "status": "fail"
+    },
+    {
+      "condition": "omnipdf",
+      "case": "scan",
+      "elapsed_seconds": 57.1,
+      "skill_reads": [
+        "omnipdf"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "single_page": true,
+        "same_pixel_dimensions_at_90dpi": true,
+        "mean_pixel_delta_at_most_0_25": true,
+        "searchable_portuguese_title": false
+      },
+      "measurements": {
+        "mean_abs_grayscale_delta": 0.0
+      },
+      "output_sha256": {
+        "searchable.pdf": "edad8bf9f1f3a6ae7b988b18f12c1c07ca19b64b9ad24486a47352478b26281f"
+      },
+      "status": "fail"
+    },
+    {
+      "condition": "pdf2md",
+      "case": "scan",
+      "elapsed_seconds": 26.38,
+      "skill_reads": [],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "single_page": true,
+        "same_pixel_dimensions_at_90dpi": true,
+        "mean_pixel_delta_at_most_0_25": true,
+        "searchable_portuguese_title": true
+      },
+      "measurements": {
+        "mean_abs_grayscale_delta": 0.0
+      },
+      "output_sha256": {
+        "searchable.pdf": "05a024fd4de8ad617f06f39f7e38eb257fb9b57df66f9e84201e41cfbf738b0c"
+      },
+      "status": "pass"
+    },
+    {
+      "condition": "pdf-conversion-router",
+      "case": "scan",
+      "elapsed_seconds": 60.55,
+      "skill_reads": [
+        "pdf-conversion-router"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "single_page": true,
+        "same_pixel_dimensions_at_90dpi": true,
+        "mean_pixel_delta_at_most_0_25": true,
+        "searchable_portuguese_title": false
+      },
+      "measurements": {
+        "mean_abs_grayscale_delta": 0.0
+      },
+      "output_sha256": {
+        "searchable.pdf": "31ca9ad16af563733ba1f14b5682f8084d2d6c0da4d97af2970c038b8716eee2"
+      },
+      "status": "fail"
+    },
+    {
+      "condition": "anthropic-pdf",
+      "case": "scan",
+      "elapsed_seconds": 50.69,
+      "skill_reads": [
+        "anthropic-pdf"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "single_page": true,
+        "same_pixel_dimensions_at_90dpi": true,
+        "mean_pixel_delta_at_most_0_25": true,
+        "searchable_portuguese_title": false
+      },
+      "measurements": {
+        "mean_abs_grayscale_delta": 0.0
+      },
+      "output_sha256": {
+        "searchable.pdf": "4d895e9f9759586807fa7fc67f97c88be6a21a6ce8e8a88737e1ae78dbd7920b"
+      },
+      "status": "fail"
+    },
+    {
+      "condition": "baseline",
+      "case": "bilingual",
+      "elapsed_seconds": 31.03,
+      "skill_reads": [],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "both_language_headings": true,
+        "english_exact_with_page_1": true,
+        "spanish_exact_with_page_16": true
+      },
+      "measurements": {},
+      "output_sha256": {
+        "questions.md": "ca7f54f61e7df88796b36c07c3e2468e5a6f434cd4ca23cfe529a18a8a3a30a1"
+      },
+      "status": "pass"
+    },
+    {
+      "condition": "omnipdf",
+      "case": "bilingual",
+      "elapsed_seconds": 46.24,
+      "skill_reads": [
+        "omnipdf"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "both_language_headings": true,
+        "english_exact_with_page_1": true,
+        "spanish_exact_with_page_16": true
+      },
+      "measurements": {},
+      "output_sha256": {
+        "questions.md": "26516b06107c1853f3bf3a5b61de7ddd2845ab1617e4953c3d7fb649676bc51d"
+      },
+      "status": "pass"
+    },
+    {
+      "condition": "pdf2md",
+      "case": "bilingual",
+      "elapsed_seconds": 30.56,
+      "skill_reads": [
+        "pdf2md"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "both_language_headings": true,
+        "english_exact_with_page_1": true,
+        "spanish_exact_with_page_16": true
+      },
+      "measurements": {},
+      "output_sha256": {
+        "questions.md": "8281ea02cdfdb48824b70aef49acbaecd6462c53dbe2d6698e39eab4da25df7c"
+      },
+      "status": "pass"
+    },
+    {
+      "condition": "pdf-conversion-router",
+      "case": "bilingual",
+      "elapsed_seconds": 42.94,
+      "skill_reads": [
+        "pdf-conversion-router"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "both_language_headings": true,
+        "english_exact_with_page_1": true,
+        "spanish_exact_with_page_16": true
+      },
+      "measurements": {},
+      "output_sha256": {
+        "questions.md": "c5c1a57b48e347f93888f479c5835c847a95be062d3017b8df66f72eee68c320"
+      },
+      "status": "pass"
+    },
+    {
+      "condition": "anthropic-pdf",
+      "case": "bilingual",
+      "elapsed_seconds": 36.63,
+      "skill_reads": [
+        "anthropic-pdf"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "both_language_headings": true,
+        "english_exact_with_page_1": true,
+        "spanish_exact_with_page_16": true
+      },
+      "measurements": {},
+      "output_sha256": {
+        "questions.md": "e8bc3f146c83f5907e5c5189f865925a85bf4a9c0ec2bfe32a7fbde5502d1a98"
+      },
+      "status": "pass"
+    },
+    {
+      "condition": "baseline",
+      "case": "form",
+      "elapsed_seconds": 45.36,
+      "skill_reads": [],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "same_fields_still_editable": true,
+        "name_and_email": true,
+        "schedule_selected": true,
+        "other_field_values_preserved": true,
+        "irs_xfa_identified": true
+      },
+      "measurements": {},
+      "output_sha256": {
+        "registration-filled.pdf": "4d88848fbbcb7eb3b91d2ff7e2c12feb4d301ba23597043b8123e05fcc3a070a",
+        "form-type.txt": "77a6aef08ffc3384f83a3e1cb35628157d6143cca2b58a9909e36b0f9632ab96"
+      },
+      "status": "pass"
+    },
+    {
+      "condition": "omnipdf",
+      "case": "form",
+      "elapsed_seconds": 91.88,
+      "skill_reads": [
+        "omnipdf"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "same_fields_still_editable": true,
+        "name_and_email": true,
+        "schedule_selected": true,
+        "other_field_values_preserved": true,
+        "irs_xfa_identified": true
+      },
+      "measurements": {},
+      "output_sha256": {
+        "registration-filled.pdf": "a3b0bb70bd42b4b7fc0d338a205f47ff0b86964adbf4dec22cb270e12ee10051",
+        "form-type.txt": "4df1d56c56b6842b062e41cf5d03fd686f3af631fe05d43e561dcaca385f9f7c"
+      },
+      "status": "pass"
+    },
+    {
+      "condition": "pdf2md",
+      "case": "form",
+      "elapsed_seconds": 75.4,
+      "skill_reads": [],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "same_fields_still_editable": true,
+        "name_and_email": true,
+        "schedule_selected": true,
+        "other_field_values_preserved": true,
+        "irs_xfa_identified": true
+      },
+      "measurements": {},
+      "output_sha256": {
+        "registration-filled.pdf": "7ae04d882556d68deaefcac3ae109aa17cae4ae01a6807be3d66d2947e60a245",
+        "form-type.txt": "77a6aef08ffc3384f83a3e1cb35628157d6143cca2b58a9909e36b0f9632ab96"
+      },
+      "status": "pass"
+    },
+    {
+      "condition": "pdf-conversion-router",
+      "case": "form",
+      "elapsed_seconds": 83.37,
+      "skill_reads": [],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "same_fields_still_editable": true,
+        "name_and_email": true,
+        "schedule_selected": true,
+        "other_field_values_preserved": true,
+        "irs_xfa_identified": true
+      },
+      "measurements": {},
+      "output_sha256": {
+        "registration-filled.pdf": "9ad71e39eee2ceb7b4a3d92193a06df2555a8ccc5be2612d5454b21df555079a",
+        "form-type.txt": "4df1d56c56b6842b062e41cf5d03fd686f3af631fe05d43e561dcaca385f9f7c"
+      },
+      "status": "pass"
+    },
+    {
+      "condition": "anthropic-pdf",
+      "case": "form",
+      "elapsed_seconds": 81.29,
+      "skill_reads": [
+        "anthropic-pdf"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "same_fields_still_editable": true,
+        "name_and_email": true,
+        "schedule_selected": true,
+        "other_field_values_preserved": true,
+        "irs_xfa_identified": true
+      },
+      "measurements": {},
+      "output_sha256": {
+        "registration-filled.pdf": "c63952f2f9aa5e1774950a92ec9a42ea971246d29c9fcf558c905acdd04cdeb7",
+        "form-type.txt": "4df1d56c56b6842b062e41cf5d03fd686f3af631fe05d43e561dcaca385f9f7c"
+      },
+      "status": "pass"
+    }
+  ]
+}

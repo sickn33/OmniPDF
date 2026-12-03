@@ -1,0 +1,26 @@
+{
+  "opusculos.pdf": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Opusculos_historicos_e_litterarios.pdf",
+    "sha256": "35d39bb56a2c69f2e62e4d2c68c50cfc08b5c44a5197d42273ab76ea65fd0157",
+    "source": "https://commons.wikimedia.org/wiki/File:Opusculos_historicos_e_litterarios.pdf",
+    "rights": "Public domain mechanical scan of public domain original, per Wikimedia Commons. Published in 1864. The author died in 1882. Original digitization by Biblioteca Brasiliana Guita e José Mindlin."
+  },
+  "bilingual.pdf": {
+    "url": "https://www2.census.gov/programs-surveys/decennial/2020/technical-documentation/questionnaires-and-instructions/questionnaires/2020-informational-questionnaire.pdf",
+    "sha256": "abb90fb0dd6004ebacb901611def447a26c8c42e809f868f3f07ba427b4b841c",
+    "source": "https://www.census.gov/newsroom/press-kits/2020/2020-census-mailings.html",
+    "rights": "U.S. Census Bureau federal government work, public domain in the U.S. under 17 USC §105. Blank 2020 informational bilingual questionnaire."
+  },
+  "form.pdf": {
+    "url": "https://www.irs.gov/pub/irs-prior/fw9--2024.pdf",
+    "sha256": "2d420cbb4123dcf1fb82595b2359cfbb5d81f00b9df9d359fcc7af361d093f53",
+    "source": "https://www.irs.gov/forms-pubs/about-form-w-9",
+    "rights": "Internal Revenue Service federal government work, public domain in the U.S. under 17 USC §105. Blank March 2024 revision, used only for format classification."
+  },
+  "registration.pdf": {
+    "url": "https://raw.githubusercontent.com/fynepdf/Sample-PDF-files/097d361f67bb5b3a88aa68cd347d6ca4fbdfe564/samples/sample-fillable-form.pdf",
+    "sha256": "7e88ef1a49464c9978379cfa0771adbd3a0cd1d24e5842a3cbc570ca51361841",
+    "source": "https://github.com/fynepdf/Sample-PDF-files/blob/097d361f67bb5b3a88aa68cd347d6ca4fbdfe564/LICENSE",
+    "rights": "FynePDF synthetic form. CC0 1.0 at the pinned repository revision."
+  }
+}

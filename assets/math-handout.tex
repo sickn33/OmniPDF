@@ -1,0 +1,16 @@
+% Compile with tectonic handout.tex, or use the project's LaTeX toolchain.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage{amsmath,amssymb}
+\begin{document}
+\section*{Solving a quadratic equation}
+For \(a\ne0\), set \(\Delta=b^2-4ac\). The roots of \(ax^2+bx+c=0\) are
+\begin{equation}
+  x=\frac{-b\pm\sqrt{\Delta}}{2a}. \label{eq:roots}
+\end{equation}
+For \(x^2-5x+6=0\), substitution in \eqref{eq:roots} gives
+\begin{align*}
+  \Delta &= (-5)^2-4(1)(6)=1, \\
+  x &= \frac{5\pm\sqrt{1}}{2} \in \{2,3\}.
+\end{align*}
+\end{document}

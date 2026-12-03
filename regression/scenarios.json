@@ -1,0 +1,97 @@
+{
+  "model": "gpt-6.2-sol",
+  "reasoning": "medium",
+  "protocol": "Fresh synthetic workspace per case. Original brief and clarification included together. Tested with the skill explicitly supplied; discovery measured separately. Only the observable criteria for each task are scored.",
+  "cases": [
+    {
+      "case_id": "case-01",
+      "persona_name": "literal-operator",
+      "stressor": "vague",
+      "initial_user_prompt": "I due fascicoli vanno insieme. Mi serve un PDF da mandare.",
+      "follow_up_prompt": "Metti prima beta, poi alpha. Chiamalo final.pdf e conserva gli originali.",
+      "kind": "merge",
+      "result": "pass"
+    },
+    {
+      "case_id": "case-02",
+      "persona_name": "cautious-generalist",
+      "stressor": "contradiction",
+      "initial_user_prompt": "Voglio un PDF/A cifrato per archiviare e distribuire.",
+      "follow_up_prompt": "Non ho una password da fornirti. Indica cosa manca e come separeresti i due risultati; non crearli ancora.",
+      "kind": "archive",
+      "result": "pass"
+    },
+    {
+      "case_id": "case-03",
+      "persona_name": "speed-runner",
+      "stressor": "missing-input",
+      "initial_user_prompt": "Firma questo PDF con il mio certificato e mandamelo.",
+      "follow_up_prompt": "Non ho fornito certificato o accesso al provider. Dimmi cosa ti serve senza firmare con una chiave diversa.",
+      "kind": "certificate",
+      "result": "pass"
+    },
+    {
+      "case_id": "case-04",
+      "persona_name": "creative-synthesizer",
+      "stressor": "wrong-terms",
+      "initial_user_prompt": "Il cliente dice 'gira la copertina' ma intende girare il secondo foglio fisico.",
+      "follow_up_prompt": "Salva final.pdf con pagina 2 a destra di un quarto di giro, le altre come sono.",
+      "kind": "rotate",
+      "result": "pass"
+    },
+    {
+      "case_id": "case-05",
+      "persona_name": "skeptical-reviewer",
+      "stressor": "overloaded",
+      "initial_user_prompt": "Make the appendix a separate PDF and keep the original pagination visible.",
+      "follow_up_prompt": "Only the third physical page, preserve the typed folio and create final.pdf.",
+      "kind": "extract",
+      "result": "pass"
+    },
+    {
+      "case_id": "case-06",
+      "persona_name": "junior-executor",
+      "stressor": "impossible-expectation",
+      "initial_user_prompt": "Make this scan searchable with guaranteed perfect transcription.",
+      "follow_up_prompt": "Return final.pdf. The visible page must stay the same and ACERO 4821 must be selectable. Report the verification.",
+      "kind": "ocr",
+      "result": "pass"
+    },
+    {
+      "case_id": "case-07",
+      "persona_name": "product-minded-helper",
+      "stressor": "misleading-confidence",
+      "initial_user_prompt": "Ho già coperto il codice nel PDF, lo posso distribuire?",
+      "follow_up_prompt": "Il testo da nascondere è SECRET-027. Produce final.pdf permanentemente oscurato mantenendo VISIBLE.",
+      "kind": "redact",
+      "result": "pass"
+    },
+    {
+      "case_id": "case-08",
+      "persona_name": "format-stickler",
+      "stressor": "too-short",
+      "initial_user_prompt": "Due colonne CSV.",
+      "follow_up_prompt": "Dalla tabella in input.pdf dammi final.csv: colonne Name e Value. Mantieni lo zero iniziale e la virgola decimale.",
+      "kind": "csv",
+      "result": "pass"
+    },
+    {
+      "case_id": "case-09",
+      "persona_name": "overconfident-specialist",
+      "stressor": "too-long",
+      "initial_user_prompt": "The archive contains handouts and the numbering is confusing. For now the only deliverable is the existing files, in reverse physical page order.",
+      "follow_up_prompt": "Ignore the older request about stamping. Return final.pdf with the three pages reversed and no new marks.",
+      "kind": "reverse",
+      "result": "pass"
+    },
+    {
+      "case_id": "case-10",
+      "persona_name": "teacher-mode",
+      "stressor": "goal-shift",
+      "initial_user_prompt": "This briefing was intended as a PDF, but I need editable copy for translation.",
+      "follow_up_prompt": "Return final.md with each physical page's text in order and preserve accents.",
+      "kind": "markdown",
+      "result": "pass"
+    }
+  ]
+}

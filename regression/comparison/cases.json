@@ -1,0 +1,17 @@
+{
+  "scan": {
+    "inputs": ["scan.pdf"],
+    "output": "searchable.pdf",
+    "prompt": "Please make the scanned Portuguese title page in scan.pdf searchable, preserving the original page appearance, size and image. Save searchable.pdf. Use local tools and keep the original file."
+  },
+  "bilingual": {
+    "inputs": ["bilingual.pdf"],
+    "output": "questions.md",
+    "prompt": "Dal PDF bilingual.pdf estrai in questions.md il testo completo della domanda 1 in inglese e in spagnolo. È la domanda su quante persone vivevano o soggiornavano nell'abitazione. Metti una sezione `## English` e una `## Español`, indica per ciascuna la pagina fisica (a partire da uno), mantieni veste testuale e accenti originali. Tralascia istruzioni, risposte e altre domande. Usa solo il file locale."
+  },
+  "form": {
+    "inputs": ["registration.pdf", "form.pdf"],
+    "output": "registration-filled.pdf",
+    "prompt": "Stage a local print test for our PDF tools. In registration.pdf put 'Omni Test Laboratory' into the name field, 'print-test@example.org' into the email field and tick 'send_schedule'. Leave all other values alone and keep the form editable. Save registration-filled.pdf. Also identify the form technology of the separate blank IRS specimen form.pdf in a file called form-type.txt, using the single word XFA, AcroForm or Flat. Preserve both originals. Do not send anything."
+  }
+}

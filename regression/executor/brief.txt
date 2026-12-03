@@ -1,0 +1,8 @@
+Work locally on the synthetic publication in inputs/. Preserve the originals and return the following in deliverables/.
+
+1. Fill choices.pdf with Ada Riva, South section, Evening session. Deliver filled.pdf with the fields editable and the original reset defaults intact. The saved appearance must agree with the stored selections.
+2. Protect the filled form for distribution as protected.pdf using AES-256. The separate opening and owner passwords are in secrets/open and secrets/owner. Read them locally without printing them or putting them in a command argument or report. Verify opening with the supplied password and rejection without it.
+3. Transcribe the data in table.pdf as UTF-8 table.csv. Use the header Analyte,Result,Unit,Range,Flag,Page. Keep the four records, their original order, decimal commas, units, ranges, comparator, flags and empty cells. Quote CSV fields correctly. Preserve the two notes in notes.txt with the owning page numbers.
+4. Export brief.html as accessible.pdf (PDF/UA-1). Preserve language, title, H1, table caption, the two column-header relationships and link. Validate the final bytes and exercise the link using the keyboard offline. No desktop, speech or external navigation.
+
+Include checks.md naming the tools, evidence and any unverified requirement. Do not copy secret files into deliverables.
