@@ -1,8 +1,10 @@
-# OmniPDF
+# OmniPDF · Local PDF toolkit for AI agents
 
-OmniPDF is an Agent Skill for creating, editing, extracting and verifying PDFs locally. It covers page operations, OCR, typesetting, compression, forms, redaction, signatures and standards-based export. The skill file routes each job to its instructions, scripts and templates. [SKILL.md](SKILL.md) · [Agent Skills format](https://agentskills.io/specification)
+Use OmniPDF when the result depends on the page itself. Typeset a paper with numbered equations, merge reports while preserving their bookmarks, or turn a scan into a searchable PDF. Each workflow includes a check on the finished file.
 
-[Download the latest release](https://github.com/sickn33/OmniPDF/releases/latest). Choose the runtime archive for everyday use or the full archive for examples, operations and the regression kit.
+**[Download OmniPDF](https://github.com/sickn33/OmniPDF/releases/latest)** · [Explore the product and PDF examples](https://sickn33.github.io/OmniPDF/) · [Install in your agent](#install-in-an-agent)
+
+Choose the **runtime ZIP** for the skill, helpers, fonts and editable templates. The **full ZIP** adds regression tests and benchmarks. OmniPDF runs with local tools on macOS, Linux and Windows. Install the dependencies for the operations you need.
 
 ## Examples
 
