@@ -2,6 +2,8 @@
 
 OmniPDF is an Agent Skill for creating, editing, extracting and verifying PDFs locally. It covers page operations, OCR, typesetting, compression, forms, redaction, signatures and standards-based export. The skill file routes each job to its instructions, scripts and templates. [SKILL.md](SKILL.md) · [Agent Skills format](https://agentskills.io/specification)
 
+[Download the latest release](https://github.com/sickn33/OmniPDF/releases/latest). Choose the runtime archive for everyday use or the full archive for examples, operations and the regression kit.
+
 ## Examples
 
 Start with an editable source and its rendered counterpart. The [scientific article](examples/scientific-article.pdf) includes mathematics; the [report](examples/report.pdf) organizes evidence for a decision; the [book](examples/book.pdf) demonstrates long-form reading. The [genre guide](references/genre-presets.md) lists the complete gallery, dimensions, type settings and the sources behind each choice.
@@ -77,7 +79,7 @@ Run `scripts/doctor.py` with the Python interpreter the agent will use. The defa
 |---|---|
 | macOS ARM64 | Local regression suite, genre gallery, Markdown composition and PDF/UA validation |
 | Linux ARM64 | Native Alpine checks and Ubuntu 24.04 userspace regression tests, including layout, PDF editing and rebuilding all twelve gallery entries |
-| Native Windows | PowerShell quickstart and a Windows CI job for installation, inspection, editing and extraction. Verify the run for the release you install. |
+| Native Windows | Windows Server 2025 x64 passed 14 checks across discovery, inspection, editing, text extraction, native qpdf and native Typst scientific typesetting. [Windows run](https://github.com/sickn33/OmniPDF/actions/runs/47112687160/job/144275320105) |
 | Codex | English and Italian discovery scenarios with both the installed catalog and a focused catalog |
 | OpenCode | English and Italian discovery probes with observed skill tool calls |
 | Claude Code | Version 2.1.335 registered the project skill and slash command. An authenticated inference turn remains to be verified. |

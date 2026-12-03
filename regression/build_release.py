@@ -15,7 +15,7 @@ MANIFEST = 'regression/release-files.json'
 FIXTURES = 'regression/fixtures-v2.json'
 TEXT_TYPES = {'.cjs', '.css', '.csl', '.html', '.json', '.lua', '.md', '.py',
               '.tex', '.txt', '.typ', '.typst', '.xml', '.yaml', '.yml', '.bib'}
-TEXT_NAMES = {'LICENSE', 'NOTICE', 'SHA256SUMS'}
+TEXT_NAMES = {'.gitignore', '.gitattributes', 'LICENSE', 'NOTICE', 'SHA256SUMS'}
 MARKDOWN_LINK = re.compile(r'\]\(\s*(?:<([^>\n]+)>|([^\s)]+))')
 HOST_PATH = re.compile(rb'(?i)(?:file:' rb'//(?!/absolute/path/to/)|/(?:Users|Volumes|home)/[^\s/]+/|'
                        rb'/private/var' rb'/folders/|[a-z]:[\\/]+Users[\\/]+)')

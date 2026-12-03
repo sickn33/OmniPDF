@@ -4,7 +4,7 @@
 
 - Added authored genre examples, bundled fonts, tagged composition and checks for visible page-layout defects.
 - Extended page editing, redaction, image signatures, numbering, photographic compression and comparison.
-- Added dependency diagnostics, public provenance, release packaging and broader portability and activation tests.
+- Added dependency diagnostics, public provenance, release packaging and broader portability and activation tests. The native Windows test covers qpdf page operations and incremental revisions, plus scientific typesetting with Typst.
 
 ## 1.1.0 · 2026-12-03
 

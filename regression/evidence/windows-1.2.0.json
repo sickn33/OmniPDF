@@ -1,0 +1,16 @@
+{
+  "system": "Windows Server 2025 x64",
+  "job": "https://github.com/sickn33/OmniPDF/actions/runs/47112687160/job/144275320105",
+  "qpdf": "12.4.2",
+  "typst": "0.15.1",
+  "counts": {
+    "pass": 14,
+    "fail": 0,
+    "skip": 0
+  },
+  "groups": {
+    "doctor and portable smoke": 7,
+    "qpdf and incremental revisions": 6,
+    "scientific article with Typst": 1
+  }
+}
