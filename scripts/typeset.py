@@ -93,6 +93,9 @@ def meta_text(node):
             return data if isinstance(data, str) else data[-1]
         if kind in {"Space", "SoftBreak", "LineBreak"}:
             return " "
+        if kind == "Quoted":
+            opening, closing = ("‘", "’") if data[0]["t"] == "SingleQuote" else ("“", "”")
+            return opening + meta_text(data[1]) + closing
         if kind in {"Span", "Link", "Image"}:
             return meta_text(data[1])
         return meta_text(data)

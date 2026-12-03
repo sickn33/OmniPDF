@@ -135,6 +135,7 @@
     "regression/doctor.py",
     "regression/evidence/linux-1.2.0.json",
     "regression/evidence/macos-1.2.0.json",
+    "regression/evidence/macos-1.3.0.json",
     "regression/evidence/windows-1.2.0.json",
     "regression/executor/README.md",
     "regression/executor/brief.html",

@@ -1,0 +1,681 @@
+{
+  "system": "macOS ARM64",
+  "counts": {
+    "pass": 134,
+    "fail": 0,
+    "skip": 0,
+    "total": 134
+  },
+  "results": [
+    {
+      "group": "smoke",
+      "name": "create and inspect PDF",
+      "status": "pass"
+    },
+    {
+      "group": "smoke",
+      "name": "edit and inspect PDF",
+      "status": "pass"
+    },
+    {
+      "group": "smoke",
+      "name": "extract UTF-8 text",
+      "status": "pass"
+    },
+    {
+      "group": "doctor",
+      "name": "test_failed_probe_keeps_raw_subprocess_output_private",
+      "status": "pass"
+    },
+    {
+      "group": "doctor",
+      "name": "test_handles_versionless_cli_and_missing_path",
+      "status": "pass"
+    },
+    {
+      "group": "doctor",
+      "name": "test_probe_uses_explicit_python_for_import",
+      "status": "pass"
+    },
+    {
+      "group": "doctor",
+      "name": "test_redact_lists_external_verification_tools",
+      "status": "pass"
+    },
+    {
+      "group": "doctor",
+      "name": "test_rejects_broken_java_launcher",
+      "status": "pass"
+    },
+    {
+      "group": "doctor",
+      "name": "test_selects_qpdf_override_and_applies_route_specific_minimum",
+      "status": "pass"
+    },
+    {
+      "group": "doctor",
+      "name": "test_startup_error_keeps_executable_details_private",
+      "status": "pass"
+    },
+    {
+      "group": "qpdf-smoke",
+      "name": "native qpdf page reorder, selective rotation and validation",
+      "status": "pass"
+    },
+    {
+      "group": "typst-smoke",
+      "name": "native Typst compilation and independent article inspection",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "letter / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "letter / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "thesis / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "thesis / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "scientific-article / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "scientific article with a wide table / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "scientific-article / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "letter with native math / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "matching quoted title override / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "inferred quoted title / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "matching quoted title override / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "inferred quoted title / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "report / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "book / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "manual / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "contract / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "cv / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "invoice / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "slides / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "poster / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "large-print / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "fixture-integrity",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "live: markdown to PDF",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "live: page-bottom footnotes and endnote control",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "live: merge/split/select",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "live: compression helper",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "live: compression with trailer Info and XMP",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reference: searchable.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reference: facsimile-minor-rendering.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reference: edited.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reference: public.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: duplicate-title.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: joined-identifier.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: facsimile-erased-glyph.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: late-replacement.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: lost-metadata.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: lost-permanent-id.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: hidden-copy.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: visible-copy.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: visible-identifier-edge.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: lost-trailer-info.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: lost-xmp.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: omitted merge",
+      "status": "pass"
+    },
+    {
+      "group": "incremental",
+      "name": "unsigned-twice-incremental.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "incremental",
+      "name": "signature-in-prior-revision.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "incremental",
+      "name": "unsigned-with-embedded-pdf.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "incremental",
+      "name": "unsigned-xref-stream-linearized.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "incremental",
+      "name": "signed-linearized.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "specialist",
+      "name": "editable form",
+      "status": "pass"
+    },
+    {
+      "group": "specialist",
+      "name": "signature integrity",
+      "status": "pass"
+    },
+    {
+      "group": "specialist",
+      "name": "live signature creation",
+      "status": "pass"
+    },
+    {
+      "group": "specialist",
+      "name": "encryption",
+      "status": "pass"
+    },
+    {
+      "group": "specialist",
+      "name": "PDF/A-2b profile",
+      "status": "pass"
+    },
+    {
+      "group": "specialist",
+      "name": "PDF/UA-1 profile",
+      "status": "pass"
+    },
+    {
+      "group": "specialist",
+      "name": "table extraction",
+      "status": "pass"
+    },
+    {
+      "group": "specialist",
+      "name": "check_tag_roles",
+      "status": "pass"
+    },
+    {
+      "group": "specialist",
+      "name": "check_structure_ids",
+      "status": "pass"
+    },
+    {
+      "group": "specialist",
+      "name": "check_keyboard_link",
+      "status": "pass"
+    },
+    {
+      "group": "live",
+      "name": "OCR on raster pages",
+      "status": "pass"
+    },
+    {
+      "group": "live",
+      "name": "OpenDataLoader",
+      "status": "pass"
+    },
+    {
+      "group": "live",
+      "name": "TeX equation handout",
+      "status": "pass"
+    },
+    {
+      "group": "inventory",
+      "name": "test_boxes_xfa_encryption_and_passwords",
+      "status": "pass"
+    },
+    {
+      "group": "inventory",
+      "name": "test_compression_timeouts",
+      "status": "pass"
+    },
+    {
+      "group": "inventory",
+      "name": "test_signed_and_tagged",
+      "status": "pass"
+    },
+    {
+      "group": "inventory",
+      "name": "test_text_painting",
+      "status": "pass"
+    },
+    {
+      "group": "tagged",
+      "name": "qpdf JSON v2 schema",
+      "status": "pass"
+    },
+    {
+      "group": "tagged",
+      "name": "tagged document metadata and figures",
+      "status": "pass"
+    },
+    {
+      "group": "tagged",
+      "name": "explicit table-header references",
+      "status": "pass"
+    },
+    {
+      "group": "tagged",
+      "name": "scoped table headers",
+      "status": "pass"
+    },
+    {
+      "group": "tagged",
+      "name": "portable indexed-copy publication",
+      "status": "pass"
+    },
+    {
+      "group": "stamps",
+      "name": "Stamp geometry, roman pagination, signatures, PDF comparison and photograph trials",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "visual exact facsimile",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "visual tolerant facsimile",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "visual exact finds faint change",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "visual finds erased glyph",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "compression preserves metadata",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "compression detects removed XMP",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "compression detects removed Info",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "compression enforces byte cap",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction clean region",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction attachment payload",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction visible raster residue",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction missing region refuses pass",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction reads utf-8 attachment without echoing target",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction reads utf-16-le attachment without echoing target",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction reads utf-16-be attachment without echoing target",
+      "status": "pass"
+    },
+    {
+      "group": "publication",
+      "name": "Selective photograph compression",
+      "status": "pass"
+    },
+    {
+      "group": "publication",
+      "name": "PDF/A-2b from HTML",
+      "status": "pass"
+    },
+    {
+      "group": "publication",
+      "name": "PDF/A-2b from Office",
+      "status": "pass"
+    },
+    {
+      "group": "publication",
+      "name": "PDF/A-2b from scan",
+      "status": "pass"
+    },
+    {
+      "group": "publication",
+      "name": "PDF/A-2b from existing PDF",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "insertion and deletion",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "outline merge",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "blank, crop and imposition",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "flatten and grayscale",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "permanent redaction",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "private redaction diagnostics",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "authorized password removal",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "text, image and document objects",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "web capture",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "report with embedded fonts and known heads",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "book with mirrored margins and paragraph indents",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "book using paragraph spacing",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "book with visually undifferentiated paragraphs",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "book heading set like prose",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "book heading crowded against prose",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "unembedded font",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "missing expected font",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "embedded foreign font under the default policy",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "explicit font policy allowing documented non-stock type",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "text crossing the body margin",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "text extending beyond the physical page",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "literal TeX in extracted text",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "bookmark heading stranded at the page end",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "missing running head on a chapter opener",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "top folio without a running head",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "explicitly allowed omitted head",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "unexpected running head",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "extra text alongside the expected running head",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "almost empty body with a head and folio",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "explicitly allowed blank body",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "material vector artwork in the absence of body text",
+      "status": "pass"
+    }
+  ]
+}

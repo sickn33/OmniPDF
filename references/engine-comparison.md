@@ -1,5 +1,11 @@
 # Markdown authoring engine comparison
 
+## Version 1.3.0
+
+Typst and WeasyPrint each produced a report and a book that passed veraPDF PDF/UA-1. The Typst proofs included equations with authored alternatives. The WeasyPrint proofs used the text-and-tables version of the same manuscript. All four retained 69 rows, placed the 12-column table on a landscape insert, returned subsequent text to portrait, and displayed running heads and numbered folios on content pages. The Markdown route also preserved four levels of nested lists in WeasyPrint. For native HTML, use the actual document and its styles for acceptance testing.
+
+## Version 1.2.0 and initial engine comparison
+
 The December 2026 macOS proof used Pandoc 3.14, WeasyPrint 67.0, Typst 0.15.1 and veraPDF 1.30.4. The Italian stress manuscript included nested mixed lists, a continued ordered-list paragraph, a long source line, three footnotes, a 69-row table, a 12-column table, and inline and display math. The source had heading levels 1–5. The PDF/UA-1 proof added level 6 and authored Italian alternatives for both equations.
 
 | Route | Measured result |

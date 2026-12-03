@@ -7,6 +7,11 @@ local function quote_typst(text)
   return '"' .. text:gsub("\\", "\\\\"):gsub('"', '\\"'):gsub("\n", "\\n"):gsub("\r", "\\r") .. '"'
 end
 
+local function comparable_title(value)
+  -- Markdown's smart reader may turn the same literal title into curly quotes.
+  return (stringify(value):gsub("‘", "'"):gsub("’", "'"):gsub("“", '"'):gsub("”", '"'))
+end
+
 local function style_table(tbl)
   local count = #tbl.colspecs
   if count < 2 then return end
@@ -65,7 +70,7 @@ function Pandoc(doc)
     end
   end
   local title_in_body = first and first.t == "Header" and first.level == 1
-    and ((not meta.title and h1s == 1) or (meta.title and stringify(meta.title) == stringify(first)))
+    and ((not meta.title and h1s == 1) or (meta.title and comparable_title(meta.title) == comparable_title(first)))
   if title_in_body and h1s == 1 and h2s > 0 then chapter = 2 end
   if dedicated_title and h1s == 0 and h2s > 0 then chapter = 2 end
   if dedicated_title then

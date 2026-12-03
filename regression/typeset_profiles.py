@@ -13,6 +13,7 @@ from smoke import require
 
 ROOT = Path(__file__).resolve().parents[1]
 A4 = (595.28, 841.89)
+QUOTED_TITLE = 'A "quoted" author\'s note & appendix'
 LETTER = """---
 sender: [Riverside Workshop, 36 Harbor Approach]
 recipient: [Nicola Price, Larkside Field Station]
@@ -122,6 +123,16 @@ def typeset(directory, profile, engine, source, *extra):
 def words(page):
     text = page.get_text().replace("\u200b", "").replace("\u00ad\n", "").replace("\u00ad", "")
     return " ".join(text.split())
+
+
+def quoted_title(pdf):
+    quotes = str.maketrans("‘’“”", "''\"\"")
+    require(len(pdf) == 1, "The title proof did not fit one page")
+    require(pdf.metadata["title"].translate(quotes) == QUOTED_TITLE,
+            "The PDF title lost its punctuation")
+    lines = [line.strip().translate(quotes) for line in pdf[0].get_text().splitlines()]
+    require(lines.count(QUOTED_TITLE) == 2,
+            "Expected one running head and one body title with matching punctuation")
 
 
 def geometry(pdf, width, height):
@@ -260,6 +271,12 @@ def main():
                      expected_error="requires Typst"),
             run_case(pymupdf, "letter", "weasyprint", LETTER + "\nThe value is $x$.\n",
                      description="letter with native math", expected_error="equations require the Typst route"),
+        ] + [
+            run_case(pymupdf, "report", engine, f"# {QUOTED_TITLE}\n\nBody paragraph.\n",
+                     quoted_title, ("--running-head", *extra), description=description)
+            for engine in ("typst", "weasyprint")
+            for description, extra in (("matching quoted title override", ("--title", QUOTED_TITLE)),
+                                       ("inferred quoted title", ()))
         ]
         for profile in ("report", "book", "manual", "contract", "cv", "invoice", "slides", "poster", "large-print"):
             engine = "typst" if profile in {"report", "book"} else "weasyprint"

@@ -70,16 +70,18 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $archive = Join-Path $env:RUNNER_TEMP 'poppler-win64.zip'
-          $tools = Join-Path $env:RUNNER_TEMP 'OmniPDF tools'
-          $url = 'https://github.com/oschwartz10612/poppler-windows/releases/download/v26.09.0-0/Release-26.09.0-0.zip'
-          $expected = '7a6f256a0ddf7536182246a5733331bf4677cbcc34f4663774947ad34556c8d0'
-          Invoke-WebRequest -Uri $url -OutFile $archive
-          if ((Get-FileHash -Path $archive -Algorithm SHA256).Hash -ne $expected) {
-            throw 'Unexpected Poppler archive SHA-256 digest'
+          $prefix = Join-Path $env:RUNNER_TEMP 'omnipdf-poppler'
+          $env:CONDA_PKGS_DIRS = Join-Path $env:RUNNER_TEMP 'omnipdf-conda-packages'
+          $conda = Join-Path $env:CONDA 'Scripts/conda.exe'
+          $env:PATH = "$(Join-Path $env:CONDA 'Library/bin');$env:PATH"
+          & $conda create --yes --no-default-packages --prefix $prefix --override-channels --channel conda-forge 'poppler=26.11.0=h466caf0_1'
+          if ($LASTEXITCODE -ne 0) { throw 'Conda could not install Poppler' }
+          $archive = Join-Path $env:CONDA_PKGS_DIRS 'poppler-26.11.0-h466caf0_1.conda'
+          $expected = '868d18aadb9b9488b19e2c458bdf926df56f5b8e14461cca58dce0481a8578ea'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
+            throw 'Unexpected Poppler package SHA-256 digest'
           }
-          Expand-Archive -LiteralPath $archive -DestinationPath $tools
-          $bin = Join-Path $tools 'poppler-26.09.0/Library/bin'
+          $bin = Join-Path $prefix 'Library/bin'
           & (Join-Path $bin 'pdftotext.exe') -v
           if ($LASTEXITCODE -ne 0) { throw 'Poppler failed to start' }
           Add-Content -LiteralPath $env:GITHUB_PATH -Value $bin -Encoding utf8
