@@ -1,0 +1,96 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=22mm,top=20mm,bottom=21mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,microtype,array,xcolor,titlesec,caption}
+\usepackage{placeins}
+\definecolor{ink}{HTML}{152F41}
+\definecolor{sea}{HTML}{066B70}
+
+% Use plain text in PDF metadata even when the displayed title contains math.
+\newcommand{\PaperTitle}{@@TITLE@@}
+% Leave both fields empty for anonymous review. Use plain names in metadata.
+\newcommand{\PaperAuthor}{}
+\newcommand{\PaperAuthorBlock}{\PaperAuthor}
+\newcommand{\PaperDate}{@@DATE@@}
+\usepackage[colorlinks=true,linkcolor=sea,citecolor=sea,urlcolor=sea]{hyperref}
+\hypersetup{pdflang={en},pdftitle={\PaperTitle},pdfauthor={\PaperAuthor}}
+\titleformat{\section}{\large\sffamily\bfseries\color{ink}}{\thesection.}{.5em}{}
+\titleformat{\subsection}{\normalsize\sffamily\bfseries\color{ink}}{\thesubsection.}{.5em}{}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\topfraction}{.9}
+\renewcommand{\bottomfraction}{.8}
+\renewcommand{\textfraction}{.08}
+\renewcommand{\floatpagefraction}{.8}
+\setlength{\textfloatsep}{13pt plus 2pt minus 3pt}
+\setlength{\intextsep}{9pt plus 2pt minus 2pt}
+\setlength{\floatsep}{9pt plus 2pt minus 2pt}
+\setlength{\emergencystretch}{2em}
+
+\title{\sffamily\bfseries\Large \PaperTitle
+% \\[3pt]\large @@SUBTITLE@@
+}
+% Add a verified ORCID or affiliation to \PaperAuthorBlock when requested.
+\author{\PaperAuthorBlock}
+\date{\small \PaperDate}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+@@ABSTRACT@@
+\end{abstract}
+
+\section{Introduction}
+@@INTRODUCTION@@
+% Cite prior work with \cite{source}.
+
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+    \item \textbf{@@CONTRIBUTIONLABEL@@.} @@CONTRIBUTION@@
+    % Add one item for each distinct contribution supported by the study.
+\end{enumerate}
+
+\section{@@FORMULATIONHEADING@@}\label{sec:formulation}
+@@FORMULATION@@
+% \begin{equation}\label{eq:model}
+% @@EQUATION@@
+% \end{equation}
+
+\section{@@STUDYHEADING@@}\label{sec:study}
+\subsection{@@METHODHEADING@@}
+@@METHOD@@
+\subsection{@@RESULTSHEADING@@}
+@@RESULTS@@
+
+% For measured quantities, keep units in the column headings.
+% \begin{table}[htbp]
+% \centering
+% \caption{@@TABLECAPTION@@}\label{tab:comparison}
+% \small\begin{tabular}{@{}lr@{}}\toprule
+% @@COLUMNHEADINGS@@ \\ \midrule
+% @@TABLEROWS@@
+% \bottomrule\end{tabular}
+% \end{table}
+%
+% \begin{figure}[htbp]
+% \centering
+% \includegraphics[width=.90\linewidth]{figures/comparison.pdf}
+% \caption{@@FIGURECAPTION@@}\label{fig:comparison}
+% \end{figure}
+
+\section{Scope, Limitations, and Reproducibility}
+@@LIMITATIONS@@
+
+@@REPRODUCTION@@
+
+% Place long derivations in an appendix before the closing declarations.
+% Keep declaration and reference headings unnumbered if using \appendix.
+\FloatBarrier
+\begingroup\small
+\paragraph*{AI Disclosure.}
+@@DISCLOSURE@@
+
+\begin{thebibliography}{9}\setlength{\itemsep}{2pt}
+\bibitem{source} @@REFERENCE@@
+\end{thebibliography}
+\endgroup
+\end{document}

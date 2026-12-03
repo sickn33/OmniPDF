@@ -28,7 +28,10 @@ TYPST_PROFILES = {"report", "book", "letter", "thesis", "scientific-article"}
 PAPER_SIZES = {
     "a4": ("a4", "A4", "297mm"),
     "a5": ("a5", "A5", "210mm"),
+    "a2": ("a2", "A2", "594mm"),
+    "a3": ("a3", "A3", "420mm"),
     "letter": ("us-letter", "Letter", "11in"),
+    "6x9": ("6x9", "6in 9in", "9in"),
     "legal": ("us-legal", "Legal", "14in"),
 }
 
@@ -160,7 +163,9 @@ def markdown_metadata(args, source, pandoc):
         "omni-thesis": args.profile == "thesis",
         "omni-article": article,
         "omni-invoice": args.profile == "invoice",
-        "omni-one-column": article and (args.one_column or has_wide_table(doc["blocks"])),
+        "omni-one-column": article and (args.one_column or has_wide_table(doc["blocks"], 6)),
+        "omni-ragged-right": args.ragged_right,
+        "omni-inline-slide-title": args.inline_slide_title,
     }
     for key, condition in profile_flags.items():
         meta.pop(key, None)
@@ -173,13 +178,13 @@ def markdown_metadata(args, source, pandoc):
     return json.dumps(doc, ensure_ascii=False)
 
 
-def has_wide_table(node):
+def has_wide_table(node, minimum):
     if isinstance(node, dict):
-        if node.get("t") == "Table" and len(node["c"][2]) >= 8:
+        if node.get("t") == "Table" and len(node["c"][2]) >= minimum:
             return True
-        return has_wide_table(list(node.values()))
+        return has_wide_table(list(node.values()), minimum)
     if isinstance(node, list):
-        return any(has_wide_table(item) for item in node)
+        return any(has_wide_table(item, minimum) for item in node)
     return False
 
 
@@ -221,25 +226,58 @@ def render_markdown(args, source, intermediate, engine):
     run(command, input=ast, cwd=work if engine == "typst" else source.parent)
 
 
-def paper_stylesheet(work, profile, paper):
+def profile_stylesheet(work, args):
+    profile = args.profile
+    paper = args.paper or "a2"
     _, size, height = PAPER_SIZES[paper]
-    portrait = ("", " portrait") if profile in {"book", "report"} else (f" {profile}",)
-    rules = [f"@page{name} {{ size: {size}; }}" for name in portrait]
-    wide_page = {"thesis": "thesis-wide", "large-print": "large-print-wide"}.get(profile, "wide")
-    rules.append(f"@page {wide_page} {{ size: {size} landscape; }}")
-    if profile == "thesis":
-        rules.append(f".omni-thesis {{ --thesis-paper-height: {height}; }}")
-    stylesheet = work / "paper.css"
+    rules = []
+    if profile == "poster":
+        if paper not in {"a2", "a3"}:
+            scale = {"a4": .5, "a5": .35, "letter": .5, "legal": .5, "6x9": .35}[paper]
+        else:
+            scale = .707 if paper == "a3" else 1
+        rules += [f"@page poster {{ size: {size} {args.orientation or 'portrait'}; }}",
+                  f".omni-poster {{ --poster-scale: {scale}; }}"]
+    elif args.paper:
+        portrait = ("", " portrait") if profile in {"book", "report"} else (f" {profile}",)
+        rules += [f"@page{name} {{ size: {size}; }}" for name in portrait]
+        wide_page = {"thesis": "thesis-wide", "large-print": "large-print-wide"}.get(profile, "wide")
+        wide_size = "9in 6in" if paper == "6x9" else f"{size} landscape"
+        rules.append(f"@page {wide_page} {{ size: {wide_size}; }}")
+        if profile == "thesis":
+            rules.append(f".omni-thesis {{ --thesis-paper-height: {height}; }}")
+    if args.ragged_right:
+        rules.append(".omni-book p { text-align: start; hyphens: manual; }")
+    if args.body_size:
+        rules.append(f".omni-large-print {{ --reading-size: {args.body_size}pt; }}")
+    stylesheet = work / "profile.css"
     stylesheet.write_text("\n".join(rules), encoding="utf-8")
     return stylesheet
 
 
+def render_latex(args, source, work):
+    if args.engine not in {"auto", "tectonic"}:
+        raise ValueError("A LaTeX source requires the Tectonic route.")
+    if (args.profile != "report" or args.title or args.lang or args.toc or args.bibliography
+            or args.csl or args.citeproc or args.running_head or args.paper or args.orientation
+            or args.body_size or args.ragged_right or args.inline_slide_title or args.one_column
+            or args.css or args.pdf_ua):
+        raise ValueError("Set layout, metadata, bibliography and PDF standards in the LaTeX project.")
+    run([tool("tectonic"), "-X", "compile", "--untrusted", "--outdir", work, source.name],
+        cwd=source.parent)
+    return work / source.with_suffix(".pdf").name, "tectonic"
+
+
 def render(args, source, work):
+    if source.suffix.lower() == ".tex":
+        return render_latex(args, source, work)
+    if args.engine == "tectonic":
+        raise ValueError("The Tectonic route requires a .tex source.")
     verify_bundled_fonts()
     markdown = source.suffix.lower() in MARKDOWN
     native_typst = source.suffix.lower() == ".typ"
     if not markdown and not native_typst and source.suffix.lower() not in HTML:
-        raise ValueError("Choose a Markdown, HTML or Typst source.")
+        raise ValueError("Choose a Markdown, HTML, Typst or LaTeX source.")
     supports_typst = args.profile in TYPST_PROFILES
     if markdown and args.profile == "scientific-article" and (args.engine == "weasyprint" or args.css):
         raise ValueError("The scientific-article profile requires Typst. Select --engine typst without --css.")
@@ -249,7 +287,15 @@ def render(args, source, work):
         raise ValueError("--one-column requires a Markdown scientific-article.")
     if args.paper and not markdown:
         raise ValueError("--paper requires Markdown. Set page dimensions in the native source.")
-    if args.paper and args.profile in {"slides", "poster"}:
+    if args.orientation and (not markdown or args.profile != "poster"):
+        raise ValueError("--orientation is available for Markdown posters.")
+    if args.body_size and (not markdown or args.profile != "large-print"):
+        raise ValueError("--body-size is available for Markdown large-print.")
+    if args.ragged_right and (not markdown or args.profile != "book"):
+        raise ValueError("--ragged-right is available for Markdown books.")
+    if args.inline_slide_title and (not markdown or args.profile != "slides"):
+        raise ValueError("--inline-slide-title is available for Markdown slides.")
+    if args.paper and args.profile == "slides":
         raise ValueError(f"The {args.profile} profile has a fixed page size.")
     typst = typst_available() if (args.engine != "weasyprint" and supports_typst and not args.css
                                   and (markdown or native_typst)) else None
@@ -291,8 +337,8 @@ def render(args, source, work):
             command += ["--stylesheet", ASSETS / "book.css"]
         elif args.profile != "report":
             command += ["--stylesheet", ASSETS / "typeset-profiles.css"]
-        if args.paper:
-            command += ["--stylesheet", paper_stylesheet(work, args.profile, args.paper)]
+        if args.paper or args.orientation or args.ragged_right or args.body_size:
+            command += ["--stylesheet", profile_stylesheet(work, args)]
         if args.running_head:
             command += ["--stylesheet", ASSETS / "running-head.css"]
         if args.css:
@@ -306,7 +352,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--engine", choices=("auto", "typst", "weasyprint"), default="auto")
+    parser.add_argument("--engine", choices=("auto", "typst", "weasyprint", "tectonic"), default="auto")
     parser.add_argument("--profile", choices=PROFILES, default="report",
                         help="Set the layout for a Markdown manuscript")
     parser.add_argument("--lang")
@@ -317,6 +363,16 @@ def main():
     parser.add_argument("--one-column", action="store_true", help="Use one body column for a scientific article")
     parser.add_argument("--paper", type=str.lower, choices=PAPER_SIZES,
                         help="Override the paper size for a Markdown print profile")
+    parser.add_argument("--orientation", choices=("portrait", "landscape"),
+                        help="Set Markdown poster orientation")
+    parser.add_argument("--ragged-right", action="store_true",
+                        help="Set a book with even word spacing and a ragged edge")
+    parser.add_argument("--body-size", type=int, choices=range(18, 33), metavar="18..32",
+                        help="Minimum body and table type in a large-print edition, in points")
+    parser.add_argument("--inline-slide-title", action="store_true",
+                        help="Put the title on the first Markdown slide with its content")
+    parser.add_argument("--expect-pages", type=int, metavar="N",
+                        help="Use qpdf to verify the final page count before publishing")
     parser.add_argument("--pdf-ua", action="store_true",
                         help="Request PDF/UA-1 and fail unless veraPDF passes the final bytes")
     parser.add_argument("--validator", help="Path to veraPDF (defaults to OMNIPDF_VERAPDF or PATH)")
@@ -334,9 +390,17 @@ def main():
             raise ValueError(f"Output already exists: {output}")
         if args.validator and not args.pdf_ua:
             raise ValueError("--validator is used with --pdf-ua.")
+        if args.expect_pages is not None and args.expect_pages < 1:
+            raise ValueError("--expect-pages must be a positive integer.")
+        qpdf = tool("qpdf") if args.expect_pages is not None else None
         validator = (args.validator or tool("verapdf")) if args.pdf_ua else None
         with tempfile.TemporaryDirectory(prefix=".omnipdf-", dir=output.parent) as directory:
             candidate, engine = render(args, source, Path(directory))
+            if qpdf:
+                page_count = int(run([qpdf, "--show-npages", candidate], capture_output=True).stdout)
+                if page_count != args.expect_pages:
+                    raise ValueError(f"Expected {args.expect_pages} page(s), rendered {page_count}. "
+                                     "Adjust the source grouping, images or page geometry.")
             if validator:
                 verify_ua(candidate, validator)
             publish_new(candidate, output)

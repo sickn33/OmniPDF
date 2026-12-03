@@ -379,7 +379,7 @@ def run_case(pymupdf, profile, engine, source, inspect=None, extra=(), *,
              description=None, expected_error=None):
     label = description or profile
     row = {"name": f"{label} / {engine}"}
-    tools = ("pandoc", engine)
+    tools = ("pandoc", engine, "qpdf") if "--expect-pages" in extra else ("pandoc", engine)
     missing = [exe for exe in tools if not shutil.which(os.environ.get("OMNIPDF_" + exe.upper(), exe))]
     if missing and not (profile == "scientific-article" and engine == "weasyprint"):
         return {**row, "status": "skip", "detail": f"Missing executables: {', '.join(missing)}"}
@@ -387,6 +387,12 @@ def run_case(pymupdf, profile, engine, source, inspect=None, extra=(), *,
         with tempfile.TemporaryDirectory(prefix="omnipdf profiles é ") as temp:
             directory = Path(temp)
             (directory / "references.bib").write_text(BIBLIOGRAPHY, encoding="utf-8")
+            (directory / "plot.svg").write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600">'
+                '<path d="M25 250L300 40L575 250H520V560H80V250Z" fill="#137572"/>'
+                '<rect x="250" y="350" width="100" height="210" fill="#ecf1f0"/></svg>',
+                encoding="utf-8",
+            )
             output, result = typeset(directory, profile, engine, source, *extra)
             if expected_error:
                 require(result.returncode == 1 and not output.exists(),
@@ -403,6 +409,138 @@ def run_case(pymupdf, profile, engine, source, inspect=None, extra=(), *,
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         return {**row, "status": "fail", "detail": str(error)}
     return {"detail": "Published output preserves source content and profile layout", **row, "status": "pass"}
+
+
+SLIDE_DECK = """---
+title: Close the rehearsal
+---
+
+# Decision
+
+Choose a two-week pilot. Keep the 17:20 collection run.
+
+# Evidence
+
+:::: {.slide-evidence}
+![Pitched roof and a door.](plot.svg)
+
+::: {.takeaway}
+The observed count fell from 14 to 7.
+:::
+::::
+
+# Who starts when
+
+**6 April**
+
+Intake lead: log requests. Desk manager: notify dispatch.
+
+# Keep or revise
+
+**At least 96% complete kits.**
+"""
+PAGE_START = """# First sheet
+
+The decision goes here.
+
+::: {.page-start}
+## Second sheet
+
+The evidence goes here.
+:::
+"""
+
+
+def deck_sequence(pdf):
+    geometry(pdf, 864, 486)
+    require(len(pdf) == 4, "Expected four slides")
+    for page, marker in zip(pdf, ("Decision", "Evidence", "Who starts when", "Keep or revise")):
+        require(marker in words(page), f"Missing slide heading: {marker}")
+    require("Close the rehearsal" in words(pdf[0]), "Deck title lost")
+    require("14 to 7" in words(pdf[1]), "Evidence interpretation spilled")
+    figure_caption = pdf[1].search_for("Pitched roof and a door.")[0]
+    interpretation = pdf[1].search_for("The observed count")[0]
+    require(interpretation.x0 > figure_caption.x1 and interpretation.y0 < figure_caption.y0,
+            "The slide evidence and takeaway did not render side by side")
+    require("At least 96% complete kits." in words(pdf[3]), "Projected threshold lost")
+
+
+def page_start(pdf):
+    require(len(pdf) == 2, "Explicit page start did not yield two sheets")
+    require("decision goes here" in words(pdf[0]) and "evidence goes here" in words(pdf[1]),
+            "Explicit page start lost or moved source text")
+
+
+DENSE_ARTICLE = """---
+title: Calibration lookup
+---
+
+# Evidence
+
+| Site | Low | Mid | High | Median | Count |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Oak | 34 | 48 | 60 | 50 | 16 |
+| Elm | 27 | 43 | 59 | 40 | 26 |
+| Ash | 25 | 47 | 61 | 41 | 30 |
+
+Inspect the calibration range before comparing samples.
+"""
+LANDSCAPE_POSTER = """# The station reading
+
+::: {.poster-logistics}
+April 16 at the South Gate
+:::
+
+The paired campaign used twelve sites.
+
+::: {.poster-evidence}
+![Regional plot.](plot.svg)
+
+| Site | Count |
+| ---- | ----: |
+| Fern | 12 |
+| Alder | 22 |
+:::
+
+
+::: {.takeaway}
+The shaded site was cooler at both times.
+:::
+"""
+
+
+def banded_article(pdf):
+    geometry(pdf, *A4)
+    require(len(pdf) == 1, "A six-column evidence table should fit on a single portrait page")
+    page = pdf[0]
+    for label in ("Oak", "Elm", "Ash"):
+        require(page.search_for(label), f"Missing article table label {label}")
+    row = page.search_for("Elm")[0]
+    row_fills = [draw for draw in page.get_drawings()
+                 if draw["fill"] and draw["rect"].y0 <= (row.y0 + row.y1) / 2 <= draw["rect"].y1]
+    require(any(draw["fill"][0] < .99 for draw in row_fills),
+            "The dense article table lost alternating shading")
+
+
+def landscape_poster(pdf):
+    geometry(pdf, 1190.55, 841.89)
+    require(len(pdf) == 1, "The A3 landscape poster split across pages")
+    page = pdf[0]
+    logistics = page.search_for("April 16 at the South Gate")[0]
+    takeaway = page.search_for("The shaded site was cooler at both times.")[0]
+    require(logistics.y1 < takeaway.y0, "Poster reading order changed")
+    plot = page.search_for("Regional plot.")[0]
+    table_header = page.search_for("Count")[0]
+    require(table_header.x0 > plot.x1 and table_header.y0 < plot.y0 < takeaway.y0,
+            "Poster did not place the evidence figure beside the table above its finding")
+    require(any(draw["fill"] and draw["rect"].width > page.rect.width * .8
+                and draw["rect"].y0 < takeaway.y0 < draw["rect"].y1 for draw in page.get_drawings()),
+            "Poster takeaway lost its full-width band")
+
+
+def reader_type_size(pdf):
+    span = matching_span(pdf[0], "Retain the printed ticket.")
+    require(abs(span["size"] - 22) < .15, "Large-print body size did not follow --body-size")
 
 
 def wide_report_case(pymupdf):
@@ -471,7 +609,58 @@ def main():
             engine = "typst" if profile in {"report", "book"} else "weasyprint"
             rows.append(run_case(pymupdf, profile, engine, GENERAL,
                                  lambda pdf, genre=profile: layout(pdf, genre)))
-        rows.append(run_case(pymupdf, "poster", "weasyprint", POSTER, poster))
+        rows.extend([
+            run_case(pymupdf, "report", engine, PAGE_START, page_start, ("--expect-pages", "2"),
+                     description="Explicit page start and accepted page count")
+            for engine in ("typst", "weasyprint")
+        ])
+        rows.extend([
+            run_case(pymupdf, profile, engine, PAGE_START.replace(".page-start", "." + marker),
+                     page_start, ("--expect-pages", "2"),
+                     description=f"Explicit {profile} page group")
+            for profile, engine, marker in (
+                ("report", "typst", "decision-evidence"),
+                ("report", "weasyprint", "decision-evidence"),
+                ("contract", "weasyprint", "contract-execution"),
+                ("cv", "weasyprint", "cv-publications"),
+            )
+        ])
+        two_reading_sheets = """# Collection instructions
+
+::: {.reading-sheet}
+## First visit
+
+The decision goes here.
+:::
+
+::: {.reading-sheet}
+## Second visit
+
+The evidence goes here.
+:::
+"""
+        rows.append(run_case(pymupdf, "large-print", "weasyprint", two_reading_sheets,
+                             page_start, ("--expect-pages", "2", "--body-size", "22"),
+                             description="Explicit large-print sheets at 22 points"))
+        rows.extend([
+            run_case(pymupdf, "slides", "weasyprint", SLIDE_DECK, deck_sequence,
+                     ("--inline-slide-title", "--expect-pages", "4"),
+                     description="Four slides with an inline title and tall figure"),
+            run_case(pymupdf, "slides", "weasyprint", SLIDE_DECK,
+                     extra=("--inline-slide-title", "--expect-pages", "3"),
+                     expected_error="Expected 3 page(s), rendered 4",
+                     description="Slide count mismatch rejects publication"),
+            run_case(pymupdf, "book", "typst", GENERAL, lambda pdf: geometry(pdf, 432, 648),
+                     ("--paper", "6x9"), description="Six by nine inch book trim"),
+            run_case(pymupdf, "poster", "weasyprint", POSTER, poster),
+            run_case(pymupdf, "scientific-article", "typst", DENSE_ARTICLE, banded_article,
+                     description="Six-column portrait evidence table with alternating shading"),
+            run_case(pymupdf, "poster", "weasyprint", LANDSCAPE_POSTER, landscape_poster,
+                     ("--paper", "a3", "--orientation", "landscape"),
+                     description="A3 landscape poster with full-width takeaway"),
+            run_case(pymupdf, "large-print", "weasyprint", "# Ticket receipt\n\nRetain the printed ticket.",
+                     reader_type_size, ("--body-size", "22"), description="22 point large-print body"),
+        ])
     if args.json:
         print(json.dumps(rows, indent=2))
     else:

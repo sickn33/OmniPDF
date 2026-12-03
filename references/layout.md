@@ -15,6 +15,8 @@ Choose the reader, medium and controlling specification before choosing a font. 
 
 For publisher, literary submission, marketing, strategy, legal and other genre-specific sources, consult the [editorial guide](editorial-guides.md).
 
+Use the [LaTeX preprint template and checks](scientific-preprints.md) for a single-column scientific paper.
+
 ## Equations in any document genre
 
 1. **Choose editable mathematics.** Use LaTeX for stacked fractions, extensible radicals, matrices, cases and aligned derivations. Short inline expressions can stay in a native source. For editable Office deliverables use native equation objects or convert LaTeX to OMML and reopen the result in Office. For the web use MathML or pre-rendered TeX and retain its source.
@@ -83,7 +85,7 @@ node scripts/web_to_pdf.cjs local-report.html report-local.pdf
 qpdf --check report.pdf
 ```
 
-The helper needs Node, Playwright and either its managed Chromium or a local Chrome installation. Use `CHROME_PATH` to select an alternate executable. It prints in a fresh browser context with print media, document fonts, backgrounds and CSS page sizes. Choose an application-specific ready selector when content is inserted asynchronously. Local HTML loads with HTTP(S) requests blocked. Use a permitted live HTTP(S) URL when remote assets or scripts are required. The helper uses a fresh browser session. For authenticated content, use the authorized interactive browser export route. Inspect visible text, charts, page breaks and links in the PDF.
+The helper needs Node, Playwright and either its managed Chromium or a local Chrome installation. Use `CHROME_PATH` to select an alternate executable. It prints in a fresh browser context with print media, document fonts, backgrounds and CSS page sizes. It requests tagged PDF and an outline. Inspect the resulting structure in the final PDF when accessibility is required. Choose an application-specific ready selector when content is inserted asynchronously. Local HTML loads with HTTP(S) requests blocked. Use a permitted live HTTP(S) URL when remote assets or scripts are required. The helper uses a fresh browser session. For authenticated content, use the authorized interactive browser export route. Inspect visible text, charts, page breaks and links in the PDF.
 
 ## Mixed-script proof
 

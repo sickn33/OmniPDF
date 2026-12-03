@@ -26,9 +26,9 @@ def executable(name):
     return target
 
 
-def invoke(*args, cwd=None):
+def invoke(*args, cwd=None, env=None):
     process = subprocess.run([str(x) for x in args], cwd=cwd, capture_output=True,
-                             env={**os.environ, 'LC_ALL': 'C'}, timeout=120)
+                             env={**os.environ, 'LC_ALL': 'C', **(env or {})}, timeout=120)
     if process.returncode:
         output = b'\n'.join(part[-800:] for part in (process.stdout, process.stderr) if part)
         output = output.decode('utf-8', errors='replace').strip()
@@ -125,8 +125,7 @@ def math_properties(text):
     require('√' in normalized and '{2,3}' in normalized, 'radical or root pair missing')
 
 
-def test_tex(work, args):
-    text = executable(args.pdftotext)
+def tex_engine(args):
     if args.tex:
         engine = executable(args.tex)
     else:
@@ -137,19 +136,30 @@ def test_tex(work, args):
     stem = Path(engine).stem.lower()
     if stem not in ('tectonic', 'xelatex', 'lualatex', 'pdflatex'):
         raise ValueError(f'unsupported TeX engine {stem}')
+    return engine, stem
+
+
+def compile_tex(engine, stem, source):
+    if stem == 'tectonic':
+        invoke(engine, '-X', 'compile', '--only-cached', '--untrusted', source.name, cwd=source.parent)
+    else:
+        for _ in range(2):
+            invoke(engine, '-no-shell-escape', '-interaction=nonstopmode',
+                   '-halt-on-error', source.name, cwd=source.parent)
+    return source.with_suffix('.pdf')
+
+
+def test_tex(work, args):
+    text = executable(args.pdftotext)
+    engine, stem = tex_engine(args)
     source = (SKILL / 'assets/math-handout.tex').read_text(encoding='utf-8')
     results = []
     for case, content in [('original', source), ('changed', source.replace(r'\{2,3\}', r'\{2,8\}'))]:
         directory = work / case
         directory.mkdir()
         (directory / 'handout.tex').write_text(content, encoding='utf-8')
-        if stem == 'tectonic':
-            invoke(engine, '-X', 'compile', '--only-cached', '--untrusted', 'handout.tex', cwd=directory)
-        else:
-            for _ in range(2):
-                invoke(engine, '-no-shell-escape', '-interaction=nonstopmode',
-                       '-halt-on-error', 'handout.tex', cwd=directory)
-        result = invoke(text, '-enc', 'UTF-8', '-layout', directory / 'handout.pdf', '-').decode('utf-8')
+        pdf = compile_tex(engine, stem, directory / 'handout.tex')
+        result = invoke(text, '-enc', 'UTF-8', '-layout', pdf, '-').decode('utf-8')
         results.append(result)
     math_properties(results[0])
     try:
@@ -161,6 +171,60 @@ def test_tex(work, args):
     return f'{stem} compiled the handout twice; heading, resolved reference, radical and changed roots checked'
 
 
+def test_preprint(work, args):
+    engine, stem = tex_engine(args)
+    text = executable(args.pdftotext)
+    template = (SKILL / 'assets/scientific-preprint.tex').read_text(encoding='utf-8')
+    fields = {
+        'TITLE': 'A synthetic calibration study',
+        'DATE': '3 December 2026',
+        'ABSTRACT': 'Synthetic observations demonstrate an exact residual for one calibration rule.',
+        'INTRODUCTION': r'The calculation below follows the synthetic specification in \cite{source}.',
+        'CONTRIBUTIONLABEL': 'An explicit calculation',
+        'CONTRIBUTION': 'The source records every number needed to check the result.',
+        'FORMULATIONHEADING': 'Signal model',
+        'FORMULATION': r'\begin{equation}\label{eq:error} e=x-r.\end{equation}',
+        'STUDYHEADING': 'Synthetic study',
+        'METHODHEADING': 'Method',
+        'METHOD': 'Use a measured value of 4 and a reference of 3.',
+        'RESULTSHEADING': 'Result',
+        'RESULTS': r'Substitution in \eqref{eq:error} gives an error of 1 in the unit of measurement.',
+        'LIMITATIONS': 'This synthetic example checks an elementary calculation.',
+        'REPRODUCTION': 'Subtract 3 from 4 using integer arithmetic.',
+        'DISCLOSURE': 'The example uses synthetic data.',
+        'REFERENCE': 'Synthetic source specification.',
+    }
+    manuscript = re.sub(r'@@([A-Z_]+)@@', lambda marker: fields.get(marker[1], marker[0]), template)
+    def render_case(name, content):
+        source = work / f'{name}.tex'
+        source.write_text(content, encoding='utf-8')
+        if stem != 'tectonic':
+            return compile_tex(engine, stem, source)
+        pdf = work / f'{name}.pdf'
+        invoke(sys.executable, SKILL / 'scripts/typeset.py', source, pdf, '--expect-pages', '1',
+               env={'OMNIPDF_TECTONIC': engine})
+        return pdf
+
+    pdf = render_case('preprint', manuscript)
+    checker = SKILL / 'scripts/check_layout.py'
+    command = [sys.executable, str(checker), str(pdf), '--profile', 'latex-preprint', '--anonymous', '--strict']
+    invoke(*command)
+    selectable = invoke(text, '-enc', 'UTF-8', '-layout', pdf, '-').decode('utf-8')
+    require('??' not in selectable and 'Substitution in (1)' in selectable,
+            'Equation reference is unresolved')
+    normalized = " ".join(unicodedata.normalize("NFKC", selectable).split())
+    require('[1] Synthetic source specification.' in normalized, 'Numbered reference is missing')
+
+    negative = manuscript.replace(fields['REPRODUCTION'], '@@REPRODUCTION@@')
+    negative = negative.replace(r'\newcommand{\PaperAuthor}{}', r'\newcommand{\PaperAuthor}{Synthetic author}')
+    command[2] = str(render_case('preprint-negative', negative))
+    result = subprocess.run([*command, '--json'], capture_output=True, timeout=60, encoding='utf-8')
+    findings = {entry['code'] for entry in json.loads(result.stdout)['findings']}
+    require(result.returncode == 1 and {'preprint-author-metadata', 'preprint-unfilled-field'} <= findings,
+            'Preprint check accepted an author or an unfilled field in the anonymous copy')
+    return f'{stem} compiled the anonymous LaTeX template and rejected metadata and placeholder defects'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--json', action='store_true')
@@ -170,7 +234,7 @@ def main():
     args = parser.parse_args()
     rows = []
     for name, function in [('OCR on raster pages', test_ocr), ('OpenDataLoader', test_dataloader),
-                           ('TeX equation handout', test_tex)]:
+                           ('TeX equation handout', test_tex), ('LaTeX scientific preprint', test_preprint)]:
         try:
             with tempfile.TemporaryDirectory(prefix='omnipdf-live-') as tmp:
                 detail = function(Path(tmp), args)

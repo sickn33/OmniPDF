@@ -19,7 +19,7 @@ Use CPython **3.11 or newer** as the supported baseline for the helpers. Python 
 | OCRmyPDF, Tesseract | OCRmyPDF plus one supported rasterization backend and the required Tesseract language data. Use the tested versions for the facsimile regression. | OCRmyPDF 17.14.2 and Tesseract 5.5.4 |
 | OpenDataLoader PDF | Python 3.10+ and Java 11+ from upstream. Check that the CLI exposes the flags used in the extraction recipe. | OpenDataLoader PDF 2.5.24 locally installed |
 | veraPDF | Java installation and a CLI that supports the exact required profile. Use 1.30.4 to reproduce the PDF/A-2b and PDF/UA-1 checks. | 1.30.4 with OpenJDK 27.0.1.1 |
-| Node.js, Playwright and Chrome | Node.js supported by the installed Playwright release and an available Chromium browser. Keyboard verification needs a build with the PDF viewer. | Node.js 26.13.1, Playwright 1.62.1 and Chrome 158.0.8127.89 |
+| Node.js, Playwright and Chrome | Node.js supported by the installed Playwright release and an available Chromium browser. Tagged web export and outline options require Playwright 1.42 or newer. Keyboard verification needs a build with the PDF viewer. | Node.js 26.13.1, Playwright 1.62.1 and Chrome 158.0.8127.89 |
 | Other optional routes | `img2pdf`, `tectonic` or compatible TeX installation, `soffice`, and `pyhanko` as applicable. | img2pdf 0.6.3, Tectonic 0.17.0, LibreOffice 26.8.1.1 and pyHanko 0.38.2 (CLI 0.6.0) |
 
 Versions in the right column describe the local tooling, with workflow results reported separately by the regression suite. Install newer compatible builds when the platform or upstream security updates require them. For tools with no published minimum for the exact route, the named feature and regression are the compatibility checks.

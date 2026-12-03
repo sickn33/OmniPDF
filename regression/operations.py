@@ -343,6 +343,8 @@ def web_test(folder, env):
     assert b'Async content ready' in command('pdftotext', pdf, '-')
     with fitz.open(pdf) as doc:
         assert len(doc) == 1
+        assert doc.xref_get_key(doc.pdf_catalog(), "StructTreeRoot")[0] == "xref"
+        assert any(entry[1] == "OmniPDF local print" and entry[2] == 1 for entry in doc.get_toc())
         page = doc[0]
         assert abs(page.rect.width - 130 * 72 / 25.4) < 1 and abs(page.rect.height - 160 * 72 / 25.4) < 1
         assert 'https://example.test/print' in {link.get('uri') for link in page.get_links()}

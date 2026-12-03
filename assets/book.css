@@ -29,3 +29,5 @@ p + p { text-indent: 1.15em; }
 .verse { white-space: pre-wrap; text-align: start; text-indent: 0; }
 .footnote { float: footnote; font-size: 9pt; }
 .footnote p { text-align: start; }
+/* Avoid long gaps around punctuation and prevent stacked hyphens in narrow measures. */
+p { hyphenate-limit-chars: 6 3 3; hyphenate-limit-zone: 6%; }

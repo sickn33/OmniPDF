@@ -1,9 +1,9 @@
 ---
 name: omnipdf
 metadata:
-  version: "1.3.2"
+  version: "1.4.0"
 license: MIT
-description: Create and typeset PDFs, merge, split, extract, reorder, rotate or delete pages, fill forms, watermark, stamp, sign, redact, encrypt, compress, compare and convert PDFs, scans, images, tables and Markdown. Use for PDF layout, OCR, PDF/A and accessible PDF/UA. In italiano, usa per impaginare, unire, dividere, estrarre, riordinare, ruotare, eliminare o numerare pagine, compilare, firmare, oscurare, comprimere o convertire PDF e rendere ricercabili le scansioni.
+description: Create and typeset PDFs, merge, split, extract, reorder, rotate or delete pages, fill forms, watermark, stamp, sign, redact, encrypt, compress, compare and convert PDFs, scans, images, tables and Markdown. Use for PDF layout, scientific LaTeX preprints, OCR, PDF/A and accessible PDF/UA. In italiano, usa per impaginare, unire, dividere, estrarre, riordinare, ruotare, eliminare o numerare pagine, compilare, firmare, oscurare, comprimere o convertire PDF e rendere ricercabili le scansioni.
 ---
 
 # OmniPDF
@@ -15,6 +15,7 @@ Choose the output by its intended use. A searchable facsimile preserves page app
 | When the task is… | Open this guide |
 |---|---|
 | Writing, typesetting equations in any genre, exporting Office files, Markdown or a web page | [Authoring and typography](references/layout.md) and the [editable genre presets](references/genre-presets.md) |
+| Preparing a scientific preprint or compiling LaTeX with equations, figures and citations | [Scientific preprints in LaTeX](references/scientific-preprints.md) |
 | Typesetting a manuscript as a letter, thesis, scientific article or another named genre | [Markdown authoring profiles](references/typeset-profiles.md) |
 | Selecting a writing structure, publication convention or submission standard by genre | [Editorial guides by genre and destination](references/editorial-guides.md) |
 | Converting PDF to Markdown, DOCX, editable PowerPoint (PPTX), HTML, JSON, CSV or searchable text, including OCR | [Extraction and reconstruction](references/extraction.md) |
@@ -30,6 +31,8 @@ Choose the output by its intended use. A searchable facsimile preserves page app
 | Reviewing typographic defects, margins, embedded fonts, running heads or sparse pages | [Layout checks](references/layout-checks.md) |
 | Finding a tested command or identifying losses for an editing task | [Operation status](references/operation-status.md) |
 | Finding a tool, choosing a Python interpreter or recovering from a missing dependency | [Dependencies by operation](references/dependencies.md) |
+
+For a new PDF, read the matching authoring profile before choosing a renderer. Use its conventions as defaults and adapt to the intended reading task. Before delivery, render the complete PDF and verify the actual table, chart, instructions, or action the reader must find. Inspect at final size and check that all original values and associations survived.
 
 The full distribution includes the maintenance kit. Run `python3 regression/suite.py` after changing the skill or its toolchain.
 

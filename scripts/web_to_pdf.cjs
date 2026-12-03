@@ -36,7 +36,13 @@ async function main() {
     if (response && !response.ok()) throw new Error(`Navigation returned HTTP ${response.status()}`);
     if (options.length) await page.locator(options[1]).first().waitFor({ state: 'attached', timeout: 30000 });
     await page.waitForFunction(() => document.fonts.status === 'loaded', undefined, { timeout: 15000 });
-    const bytes = await page.pdf({ printBackground: true, preferCSSPageSize: true, format: 'A4' });
+    const bytes = await page.pdf({
+      printBackground: true,
+      preferCSSPageSize: true,
+      format: 'A4',
+      tagged: true,
+      outline: true,
+    });
     const file = await fs.open(output, 'wx');
     try {
       await file.writeFile(bytes);

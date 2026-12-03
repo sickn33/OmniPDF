@@ -80,3 +80,17 @@ nav#TOC a { text-decoration: none; }
 q:lang(it) { quotes: "«" "»" "“" "”"; }
 q:lang(fr) { quotes: "« " " »" "“" "”"; }
 q:lang(de) { quotes: "„" "“" "‚" "‘"; }
+
+/* Author-supplied evidence and emphasis. Keep these wrappers in reading order. */
+.omni-markdown tbody tr:nth-child(even) { background: #f2f6f7; }
+.omni-markdown thead th { background: #e3edf1; }
+.omni-markdown .evidence { margin: .9em 0; }
+.omni-markdown .evidence > :is(p, figure, table):last-child { margin-bottom: 0; }
+.omni-markdown .takeaway { break-inside: avoid; padding: .6em .8em; background: #e7f2ef; }
+.omni-markdown .takeaway > :last-child { margin-bottom: 0; }
+.omni-markdown .keeping-together { break-inside: avoid; }
+.omni-markdown .page-start { break-before: page; }
+
+.omni-report .decision-evidence { break-before: page; }
+.omni-report .decision-evidence > :first-child { margin-top: 0; }
+.omni-report .decision-evidence .takeaway { margin-top: .75em; }

@@ -12,7 +12,7 @@ Choose the **runtime ZIP** for the skill, helpers, fonts and editable templates.
 
 Start with an editable source and its rendered counterpart. The [scientific article](examples/scientific-article.pdf) includes mathematics; the [report](examples/report.pdf) organizes evidence for a decision; the [book](examples/book.pdf) demonstrates long-form reading. The [genre guide](references/genre-presets.md) lists the complete gallery, dimensions, type settings and the sources behind each choice.
 
-For your own Markdown manuscript, pass a genre to the authoring command. For example, `python scripts/typeset.py article.md article.pdf --profile scientific-article` sets up an article with native equations. Use `--profile letter` for correspondence or `--profile thesis` for a title page and chapters. [Authoring profiles](references/typeset-profiles.md)
+For your own Markdown manuscript, pass a genre to the authoring command. For example, `python scripts/typeset.py article.md article.pdf --profile scientific-article` sets up an article with native equations. Use `--profile letter` for correspondence or `--profile thesis` for a title page and chapters. [Authoring profiles](references/typeset-profiles.md) For LaTeX papers, use the [anonymous scientific preprint template](references/scientific-preprints.md) or compile your existing `.tex` source with Tectonic.
 
 Try one of these requests with your document.
 

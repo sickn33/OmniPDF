@@ -14,20 +14,20 @@ The manuscript supplies the content. Use Markdown headings, links, lists, tables
 | --- | --- | --- |
 | `letter` | Typst or WeasyPrint | Single-column A4 letter. When supplied, the sender and recipient appear in separate blocks, with an inset and a vertical rule marking the recipient. The date precedes the subject from `title`. Supply `closing` and `signature` after the body through front matter or write the sign-off directly in the manuscript. The first sheet has no folio. |
 | `thesis` | Typst or WeasyPrint | US Letter by default with 1 in margins, visibly separated paragraphs and chapter openings on new pages. The title page has no running head or folio. Optional `degree`, `department`, `institution`, `author` and `date` appear on the title page. An optional `abstract` precedes the linked contents from `--toc`. |
-| `scientific-article` | Typst | A4 with a full-width title block and optional `affiliation`, `abstract` and `keywords`. Body columns flow in reading order. Use `--one-column` for a larger measure. A table with at least eight columns also triggers single-column flow so the table can occupy its own landscape page. Numbered display equations use the bundled math font. |
+| `scientific-article` | Typst | A4 with a full-width title block and optional `affiliation`, `abstract` and `keywords`. Body columns flow in reading order. Use `--one-column` for a larger measure. A table with six or more columns triggers single-column flow. At eight or more columns, a top-level table gets a landscape page. Tables retain semantic headers and use alternating shading. Numbered display equations use the bundled math font. |
 | `report` | Typst or WeasyPrint | A4 report with regular hierarchy and folios. This is the default profile. |
 | `book` | Typst or WeasyPrint | A5 pages with facing margins, outer folios and later chapters on recto. |
 | `manual` | WeasyPrint | A4 task document. Use ordered lists for procedures and a fenced Div with class `callout` for a supplied note. |
 | `contract` | WeasyPrint | A4 document with compact clause headings. Number clauses in the source and put related signatures in a fenced Div with class `signature-block`. |
 | `cv` | WeasyPrint | A compact single-column A4 profile. Use headings for sections and a fenced Div with class `role` to group a role, dates and achievements. |
 | `invoice` | WeasyPrint | A4 with a prominent identifier from `title`, tabular numerals and optional `seller` and `bill-to` address lines. Supply a right-aligned amount column in your table and place your stated total inside a fenced Div with class `invoice-total`. |
-| `slides` | WeasyPrint | 12 × 6.75 in widescreen pages. `title` and optional `subtitle` form the opening. Use top-level section headings for slide breaks and proof every oversized section for continuation pages. |
+| `slides` | WeasyPrint | 12 × 6.75 in widescreen pages. `title` and optional `subtitle` form the opening. Use top-level section headings for slide breaks. Use `--inline-slide-title` when the title belongs on the first content slide. Bound the evidence figures and check the requested count. |
 | `poster` | WeasyPrint | A2 with large type. Use a fenced Div with class `poster-columns` to set a short group of sections in two columns. Check the final page count against the display requirements. |
 | `large-print` | WeasyPrint | A4 with 18 pt body text, underlined links and a shorter measure. Confirm the reader's preferred text size and proof tables and figures at that size. |
 
 `--engine auto` selects a supported renderer. For letter, thesis, report and book it uses Typst 0.15 or newer when available and WeasyPrint otherwise. Use `--engine weasyprint` to use an additional CSS stylesheet with these profiles. The scientific-article profile requires Typst. For a native HTML or Typst source, define the layout and metadata in that source and call the corresponding engine. The [example gallery](genre-presets.md) has editable native sources for each genre.
 
-Use `--paper a4`, `--paper a5`, `--paper letter` or `--paper legal` to change the paper size for a Markdown print profile. Landscape table pages use the same paper size. The widescreen slide and A2 poster profiles have fixed dimensions.
+Use `--paper a4`, `--paper a5`, `--paper letter`, `--paper legal` or `--paper 6x9` to set the paper size for a Markdown print profile. Use `6x9` for six-by-nine-inch trim. Landscape table pages use the same paper size. The slides profile has fixed widescreen dimensions. Use `--paper a3` or `--paper a2` and `--orientation landscape` for a poster. Its default is A2 portrait.
 
 Provide letter and invoice address lines and multiple affiliation or keyword entries as YAML lists. For instance, front matter for a letter may contain the following fields. Keep each value that contains YAML punctuation quoted.
 
@@ -51,3 +51,54 @@ signature:
 For academic manuscripts, use native headings for chapters or sections, `bibliography` for reference files and `csl` for a required citation style. Set `lang` in YAML or pass `--lang` to set the manuscript language and localize the abstract label, for example `--lang it` for “Riassunto”. Relative bibliography and CSL paths resolve from the manuscript when the files exist there. Use Markdown math and [authored equation descriptions](layout.md#equations-in-any-document-genre). A short two-column article can finish in its left column. For a venue-specific layout or manually balanced columns, edit a native source with the venue's formatting instructions.
 
 Match the recipient's page sizes and submission requirements before publication. Use `--pdf-ua` when delivering PDF/UA-1 and validate the final artifact with the [release checks](assurance.md#pdfua-1-release-checks).
+
+
+## Proof the reader’s task
+
+| Profile | What to set and verify on the rendered pages |
+| --- | --- |
+| Scientific article | Preserve supplied venue requirements. Use a short measure for text-only sections and enough width to read each table row across. Keep the table, units, caption and its interpretation together when feasible. Put a long or wide figure on a full-width page or use the single-column route. Check equations, numeric alignment, the boundary between references and appendices, and every cell in the densest table. |
+| Poster | Start event posters with a single scan path for what, when and where. Use a full-width `poster-logistics` Div for a weather decision, access or similar instructions. In a research poster, place the chart and supporting values before a full-width `takeaway` containing the finding and its limits. Set it outside `poster-columns`. Place a short figure and table together inside `poster-evidence` to display the two side by side, with the figure first in the source. Proof the exported paper size, the single-page requirement and the reading order. |
+| Thesis | Give chapter groups visible separation in the contents and exercise the links. Inspect the results and any field dictionary by following a single row across the page. Verify title-page metadata, actual folios and the institution's required format. |
+| Book | Inspect the narrowest prose page for distracting word gaps or stacked hyphens. Try `--ragged-right` when the printer or brief permits and compare sample pages of sustained reading. Preserve the source order of author, subtitle and other title-page text. Proof contents against printed folios. |
+| Report | Put the decision and its conditions first. Follow it with the relevant evidence and explanation in reading order. Keep the interpretation on the same page as the evidence it cites when feasible. Use explicit baselines and comparison labels in sensitivity tables, for example use the source's change label on each sensitivity row. |
+| Contract | Use space between clauses to make cross-references findable. Keep acceptance dates and fees in the same row as the corresponding deliverable. Proof the page with both signature blocks and check adequate room for handwriting. |
+| Letter | Check the complete sheet. Make the date, address blocks and subject distinct, retain enclosure details, and leave usable room to sign. |
+| CV | Align dates so readers can compare chronology across entries. In WeasyPrint, group a single paragraph with two spans inside an `entry-heading` Div. Put the role in the first span and its date in an `entry-date` span. Retain the logical order of role then date in the source and verify text extraction. |
+| Invoice | Right-align values, repeat item headers after page breaks, and repeat the invoice identifier and currency wherever a detached page needs them. Use `invoice-total` for the payable total and inspect it beside the remittance details. |
+| Slides | Give dates and unchanged service conditions a separate `slide-context` band when they compete with roles or steps. Put a figure and a `takeaway` Div inside `slide-evidence` to set the chart and its interpretation side by side. Emphasize the entire threshold phrase, including “at least” or “at most”. Proof all slides at presentation size. |
+| Large print | Set `--body-size 22` for a 22 pt minimum when requested. Keep one text column. Group supplied address, hours or callback details in a `key-details` Div or use discrete labeled paragraphs. Adjust pagination around stages and verify the actual body type and leading. |
+
+Use fenced Divs for short, explicitly grouped content. A `takeaway` Div creates a shaded emphasis block in either renderer. A `keeping-together` Div holds a small group together in either renderer. Keep long tables and sections breakable. For decisions requiring exact pagination, a custom trim size or a venue template, use a native source, proof the actual pages and retain the same source facts.
+
+
+## Match fixed page requirements
+
+```sh
+python3 scripts/typeset.py deck.md deck.pdf --profile slides --inline-slide-title --expect-pages 4
+python3 scripts/typeset.py poster.md poster.pdf --profile poster --paper a2 --orientation landscape --expect-pages 1
+python3 scripts/typeset.py stories.md stories.pdf --profile book --paper 6x9 --toc
+```
+
+With `--expect-pages`, qpdf counts the candidate immediately before publication. A mismatch leaves the destination empty. Without this option, continuation pages are allowed. For free-flowing profiles, use a top-level fenced Div with class `page-start` to mark a source group that must start a fresh sheet. Check the boundary with extracted text on both pages.
+
+| What you see | Correction and proof |
+| --- | --- |
+| A blank or extra slide | Decide if the title needs its own slide. If it shares the first content frame, use `--inline-slide-title`. Reduce the figure height or split the brief into explicit frames. Check every heading is on the intended page and the evidence still reads at projection size. |
+| Poster finding starts on a second sheet | Set the real orientation and use a side-by-side evidence block when width permits. Put the finding and limits directly below it. Export with `--expect-pages 1` and inspect the whole poster first, then the numbers and labels. |
+| A wide scientific table is hard to follow | Check numeric alignment, row shading and associations at print size. Use a portrait single column when the table fits that width. Use the landscape insert when more width is required. |
+| A prescribed final page or section starts early | Mark the boundary in the source with `page-start`. Compare the first and last relevant text anchors on the affected pages. |
+| The brief needs custom composition | Keep a native Typst or HTML source and render it through OmniPDF. Use the same page-count and visual checks. Record the actual engine and command when evaluating the renderer. |
+
+Render the exported pages for layout approval. Use Poppler or the [inspection workflow](verification.md) to compare physical size, text hierarchy, line flow and figure or table readability. Text extraction serves a separate content check. A one-page PDF can still present its content poorly.
+
+### Section boundaries by profile
+
+Wrap the affected source blocks in top-level fenced Divs. Use an ordinary free-flowing source where the brief lets the document paginate naturally. Apply the exact page count and verify which content is on each page when the brief specifies a handoff.
+
+| Div class | Use |
+| --- | --- |
+| `decision-evidence` | Start the evidence on a new report page. Keep the table, its interpretation and the follow-up trigger in this source group. Inside it, use a short `takeaway` for the implication or the trigger. Works with both renderers. |
+| `contract-execution` | Start the matrix and execution details on a new contract sheet. Use an individual `signature-block` for each party so its label and writable lines move together. |
+| `cv-publications` | Start publications on a fresh CV sheet. Put the citations in a nested `references` Div for hanging indents and keep later funding and service sections in the same page group when required. |
+| `reading-sheet` | Group each intended large-print sheet. Use consecutive sibling Divs for the sheets. Preserve the requested type size. If a sheet overflows, shorten a permitted line or adjust the page plan with the reader's requirements in mind. |

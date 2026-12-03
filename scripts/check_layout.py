@@ -17,6 +17,9 @@ MM = 72 / 25.4
 PAPER_SIZES = {
     "a4": (210 * MM, 297 * MM),
     "a5": (148 * MM, 210 * MM),
+    "a2": (420 * MM, 594 * MM),
+    "a3": (297 * MM, 420 * MM),
+    "6x9": (432, 648),
     "letter": (612, 792),
     "legal": (612, 1008),
 }
@@ -30,6 +33,7 @@ PROFILES = {
     "letter": (PAPER_SIZES["a4"], (25 * MM, 25 * MM, 28 * MM, 25 * MM)),
     "thesis": (PAPER_SIZES["letter"], (72, 72, 72, 72)),
     "scientific-article": (PAPER_SIZES["a4"], (20 * MM, 18 * MM, 20 * MM, 18 * MM)),
+    "latex-preprint": (PAPER_SIZES["a4"], (20 * MM, 22 * MM, 21 * MM, 22 * MM)),
     "manual": (PAPER_SIZES["a4"], (22 * MM, 21 * MM, 23 * MM, 21 * MM)),
     "contract": (PAPER_SIZES["a4"], (22 * MM, 21 * MM, 23 * MM, 21 * MM)),
     "cv": (PAPER_SIZES["a4"], (18 * MM, 19 * MM, 18 * MM, 19 * MM)),
@@ -42,7 +46,10 @@ GALLERY_FRAMES = {
     "report": (PAPER_SIZES["a4"], (22 * MM, 21 * MM, 23 * MM, 21 * MM)),
     "book": ((432, 648), (18 * MM, 18 * MM, 20 * MM, 23 * MM)),
 }
-FIXED_PAPER = {"slides", "poster"}
+FIXED_PAPER = {"slides", "latex-preprint"}
+DISPLAY_PROFILES = {"slides", "poster"}
+PREPRINT_FONT = re.compile(r"(?:lm(?:roman|sans|mono|math)|latinmodern|msam|msbm|eufm)")
+TEMPLATE_FIELD = re.compile(r"@@[A-Z_]+@@")
 FONT_COLUMNS = re.compile(
     r"(.+?)\s+((?:CID )?(?:Type [013]C?|TrueType)(?: \(OT\))?|unknown)\s+"
     r"(.+?)\s+(yes|no)\s+(yes|no)\s+(yes|no)\s+(\d+)\s+(\d+)\s*$", re.I
@@ -183,7 +190,7 @@ def page_frame(args, trim, number, is_weasyprint):
         size = size[::-1]
         # WeasyPrint's wide page inherits the base print frame except where
         # the named page defines its own margins (book and thesis).
-        if is_weasyprint and profile not in {"book", "thesis"}:
+        if is_weasyprint and profile not in {"book", "thesis", "poster", "large-print"}:
             margins = REPORT_MARGINS
     top, right, bottom, left = margins
     if profile == "book" and number % 2 == 0:
@@ -302,6 +309,40 @@ def book_distinction(body, bookmarks, typical_size, frame, number, add):
             break
 
 
+def check_preprint(pdf, document, args, add):
+    metadata = document.metadata
+    title = metadata.get("title") or ""
+    if not title.strip() or TEMPLATE_FIELD.search(title):
+        add("preprint-title-metadata", "Set a resolved plain-text title in PDF metadata.", severity="error")
+    author = (metadata.get("author") or "").strip()
+    if TEMPLATE_FIELD.search(author) or (args.anonymous and author):
+        add("preprint-author-metadata", "Unexpected author metadata in this export.", severity="error")
+    heading = False
+    for number, page in enumerate(document, start=1):
+        content = page.get_text("dict", flags=pdf.TEXTFLAGS_TEXT)
+        spans = [span for block in content["blocks"] for line in block.get("lines", ())
+                 for span in line["spans"] if span["text"].strip()]
+        if not spans:
+            add("preprint-no-text", "Expected selectable manuscript text.", page=number, severity="error")
+        if TEMPLATE_FIELD.search("".join(span["text"] for span in spans)):
+            add("preprint-unfilled-field", "Unfilled LaTeX template marker.", page=number, severity="error")
+        bold = [span for span in spans if span["flags"] & pdf.TEXT_FONT_BOLD]
+        if number == 1:
+            if not any("sans" in font_key(span["font"]) and abs(span["size"] - 14.35) < .3
+                       and span["color"] == 0 for span in bold):
+                add("preprint-title-style", "Expected a bold, black 14.35 pt sans-serif title.", page=1)
+            if not any(normalize(span["text"]) == args.abstract_label
+                       and abs(span["size"] - 9) < .3
+                       and abs((span["bbox"][0] + span["bbox"][2] - page.rect.width) / 2) < 3
+                       for span in bold):
+                add("preprint-abstract", "Expected a centered, bold 9 pt abstract heading.", page=1)
+        heading |= any("sans" in font_key(span["font"]) and abs(span["size"] - 12) < .3
+                       and span["color"] == 0x152F41
+                       and abs(span["bbox"][0] - 22 * MM) < 2 for span in bold)
+    if not heading:
+        add("preprint-section-style", "Expected a dark 12 pt sans-serif section heading on the 22 mm margin.")
+
+
 def inspect(pdf, args, heads):
     # Font ascender/descender boxes can extend past a frame even where the
     # actual glyphs fit. Ask MuPDF for its tighter per-span geometry.
@@ -321,7 +362,8 @@ def inspect(pdf, args, heads):
         if not font["embedded"]:
             add("font-unembedded", font["name"], severity="error")
         recognized = (any(name.casefold() in font["name"].casefold() for name in args.allow_font)
-                      if args.allow_font else font_key(font["name"]) in allowed)
+                      if args.allow_font else font_key(font["name"]) in allowed
+                      or (args.profile == "latex-preprint" and PREPRINT_FONT.match(font_key(font["name"]))))
         if not recognized:
             add("font-unexpected", font["name"], severity="error")
     for name in args.expect_font:
@@ -331,6 +373,8 @@ def inspect(pdf, args, heads):
     with pdf.open(args.pdf) as document:
         if not document.is_pdf or document.needs_pass or not len(document):
             raise ValueError("An unlocked PDF with at least one page is required.")
+        if args.profile == "latex-preprint":
+            check_preprint(pdf, document, args, add)
         specified = set(heads) | set(args.allow_blank) | set(args.allow_missing_head)
         if specified - set(range(1, len(document) + 1)):
             raise ValueError(f"Page numbers must be between 1 and {len(document)}.")
@@ -431,7 +475,7 @@ def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, 
     running_head_expected = number in heads or (args.running_head and not frontispiece)
     for line in lines:
         furniture = line.area != "body" and (
-            args.profile not in FIXED_PAPER or (line.area == "head" and running_head_expected)
+            args.profile not in DISPLAY_PROFILES or (line.area == "head" and running_head_expected)
         )
         if outside(line.bounds, trim, args.tolerance):
             over_trim.append(line)
@@ -494,9 +538,15 @@ def main():
                         help="Require an inventory name containing TEXT, case-insensitive")
     parser.add_argument("--allow-font", action="append", default=[], metavar="TEXT",
                         help="Replace the bundled-font allowlist with supplied name substrings")
+    parser.add_argument("--abstract-label", default="Abstract",
+                        help="Expected abstract heading in the LaTeX preprint")
+    parser.add_argument("--anonymous", action="store_true",
+                        help="Require empty PDF author metadata in the LaTeX preprint")
     parser.add_argument("--strict", action="store_true", help="Fail on review warnings as well as errors")
     parser.add_argument("--json", action="store_true", help="Emit a machine-readable report")
     args = parser.parse_args()
+    if args.profile != "latex-preprint" and (args.anonymous or args.abstract_label != "Abstract"):
+        parser.error("--anonymous and --abstract-label apply to the LaTeX preprint.")
     if args.paper and args.profile in FIXED_PAPER:
         parser.error(f"The {args.profile} profile has a fixed paper size.")
     if any(not math.isfinite(number) or number < 0 for number in [args.tolerance, *(args.margins or [])]):

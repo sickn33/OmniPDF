@@ -125,12 +125,14 @@
 }
 .omni-slides {
   page: slides;
+  --slide-accent: #a4ead8;
+  --slide-panel: #245663;
   color: white;
   font: 25pt/1.24 "Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC", sans-serif;
 }
-.omni-slides .title { font-size: 61pt; }
-.omni-slides .chapter-opening { font-size: 47pt; break-before: page; margin-top: 0; }
-.omni-slides h1, .omni-slides h2, .omni-slides h3, .omni-slides a { color: #a4ead8; }
+.omni-slides .title { font-size: 61pt; margin-bottom: .25em; }
+.omni-slides .chapter-opening { font-size: 37pt; break-before: page; margin: 0 0 .35em; }
+.omni-slides h1, .omni-slides h2, .omni-slides h3, .omni-slides a { color: var(--slide-accent); }
 .omni-slides th, .omni-slides td { border-color: #a4ead8; }
 .omni-slides table, .omni-slides .footnote, .omni-slides figcaption { font-size: .75em; }
 .omni-slides pre { background: #174751; }
@@ -139,15 +141,9 @@
 @page poster { size: A2; margin: 22mm; @bottom-center { content: none; } }
 .omni-poster {
   page: poster;
+  --poster-accent: #006960;
   font: 26pt/1.35 "Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC", sans-serif;
 }
-.omni-poster .title, .omni-poster .document-title { font-size: 72pt; color: #006960; }
-.omni-poster h1 { font-size: 44pt; }
-.omni-poster h2 { font-size: 38pt; }
-.omni-poster h3 { font-size: 34pt; }
-.omni-poster h4 { font-size: 32pt; }
-.omni-poster h5 { font-size: 30pt; }
-.omni-poster h6 { font-size: 28pt; }
 .omni-poster :is(h2, h3, h4, h5, h6) { margin-top: .75em; }
 .omni-poster table, .omni-poster .footnote, .omni-poster figcaption { font-size: .8em; }
 .omni-poster .poster-columns { columns: 2; column-gap: 18mm; }
@@ -178,3 +174,84 @@
 .omni-large-print figcaption { font-size: 18pt; }
 .omni-large-print p { margin-bottom: .9em; }
 .omni-large-print a { color: inherit; text-decoration: underline; }
+
+.omni-thesis #TOC > ul > li + li { margin-top: .45em; }
+.omni-contract h2 { margin-top: 1.45em; }
+.omni-contract .signature-block > :first-child { break-after: avoid; }
+.omni-cv .entry-heading > p { display: flex; justify-content: space-between; gap: .75em; }
+.omni-cv .entry-date { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.omni-cv .references { line-height: 1.48; }
+.omni-invoice .invoice-total { background: #e7f2ef; padding: .45em .6em; }
+.omni-invoice .invoice-total p { margin: 0; }
+.omni-slides .takeaway { color: #fff; background: var(--slide-panel); }
+.omni-slides tbody tr:nth-child(even) { background: #1b424c; }
+.omni-slides thead th { background: #245663; }
+.omni-slides .slide-context { font-size: .79em; border-top: 1pt solid #79a7a5; padding-top: .5em; }
+.omni-poster { font-size: calc(26pt * var(--poster-scale, 1)); hyphens: manual; }
+.omni-poster .title, .omni-poster .document-title { font-size: 2.77em; color: var(--poster-accent); }
+.omni-poster h1 { font-size: 1.69em; }
+.omni-poster h2 { font-size: 1.46em; }
+.omni-poster h3 { font-size: 1.31em; }
+.omni-poster h4 { font-size: 1.23em; }
+.omni-poster h5 { font-size: 1.15em; }
+.omni-poster h6 { font-size: 1.08em; }
+.omni-poster .poster-columns > :is(section, div) { break-inside: avoid; }
+.omni-poster .poster-logistics {
+  border-top: 1pt solid #527477;
+  border-bottom: 1pt solid #527477;
+  padding: .5em 0;
+  margin: .6em 0;
+  break-inside: avoid;
+}
+.omni-poster .poster-logistics > :last-child { margin-bottom: 0; }
+.omni-poster .takeaway { border-top: 2pt solid var(--poster-accent); }
+.omni-large-print { font-size: var(--reading-size, 18pt); line-height: 1.55; hyphens: manual; }
+.omni-large-print h1, .omni-large-print h2 { font-size: 1.29em; }
+.omni-large-print h3, .omni-large-print h4 { font-size: 1.16em; }
+.omni-large-print h5, .omni-large-print h6, .omni-large-print table,
+.omni-large-print pre, .omni-large-print code, .omni-large-print .footnote,
+.omni-large-print figcaption { font-size: var(--reading-size, 18pt); }
+.omni-large-print .key-details { border-top: 1pt solid #171717; border-bottom: 1pt solid #171717; padding: .4em 0; break-inside: avoid; }
+
+/* Fixed-format profiles share type, evidence and emphasis scales. */
+.omni-slides.inline-slide-title .title { font-size: 43pt; }
+.omni-slides .first-slide { break-before: auto; font-size: 28pt; }
+.omni-slides figure { margin: .45em 0; }
+.omni-slides figure img { max-height: 2.85in; width: auto; }
+.omni-poster h1, .omni-poster h2 { margin-bottom: .45em; }
+.omni-poster figure { margin: .55em 0; }
+.omni-poster figure img { max-height: calc(405pt * var(--poster-scale, 1)); width: auto; }
+.omni-poster .poster-evidence { display: flex; align-items: flex-start; gap: 2%; }
+.omni-poster .poster-evidence > figure { flex: none; width: 58%; min-width: 0; margin-top: 0; }
+.omni-poster .poster-evidence > .poster-data { flex: none; width: 40%; min-width: 0; }
+.omni-slides .slide-evidence {
+  display: flex;
+  align-items: flex-start;
+  gap: .75em;
+}
+.omni-slides .slide-evidence > figure { flex: 2; min-width: 0; margin-top: 0; }
+.omni-slides .slide-evidence > .takeaway { flex: 1; min-width: 0; }
+.omni-poster .takeaway { color: white; background: #193d3b; }
+.omni-poster .takeaway > :is(h1, h2, h3) { color: inherit; margin-top: 0; }
+.omni-poster .takeaway a { color: #b6f2e7; }
+.omni-poster .takeaway strong { font-size: 1.18em; }
+
+.omni-contract .contract-execution,
+.omni-cv .cv-publications,
+.omni-large-print .reading-sheet + .reading-sheet { break-before: page; }
+.omni-contract .contract-execution > :first-child,
+.omni-cv .cv-publications > :first-child,
+.omni-large-print .reading-sheet > :first-child { margin-top: 0; }
+.omni-contract .signature-block > p { margin: .65em 0; }
+.omni-contract .signature-block > h2 { margin-top: .9em; }
+.omni-cv .cv-publications .references > p {
+  padding-left: 1em;
+  text-indent: -1em;
+  break-inside: avoid;
+}
+[dir="rtl"] .omni-cv .cv-publications .references > p {
+  padding-left: 0;
+  padding-right: 1em;
+}
+.omni-large-print .reading-sheet > :is(h1, h2, h3) { margin-top: .7em; }
+.omni-large-print .reading-sheet > :first-child { margin-top: 0; }

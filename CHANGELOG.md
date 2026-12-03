@@ -1,5 +1,12 @@
 # OmniPDF release history
 
+## 1.4.0 · 2026-12-03
+
+- Added an anonymous single-column LaTeX scientific preprint template, a Tectonic authoring route and preflight checks for the rendered PDF.
+- Added exact page-count checks, editable layout groups for slide and poster evidence, and a 6 × 9 in book trim.
+- Added explicit page groups for report evidence, contract execution, publications and large-print reading sheets.
+- Improved scientific table legibility and added tags and bookmarks to browser-generated PDFs.
+
 ## 1.3.2 · 2026-12-03
 
 - The thesis preflight accepts the title page without a running head. Subsequent pages and explicit page-specific heading assertions are still checked.

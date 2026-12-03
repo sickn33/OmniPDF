@@ -96,6 +96,20 @@ function Pandoc(doc)
     meta["omni-running-title"] = pandoc.MetaInlines({pandoc.RawInline("html", escaped)})
   end
 
+  -- These source groups express page boundaries independently of the heading text.
+  local new_sheet = {
+    report = "decision-evidence",
+    contract = "contract-execution",
+    cv = "cv-publications",
+    ["large-print"] = "reading-sheet",
+  }
+  local function begins_sheet(block)
+    if block.t ~= "Div" then return false end
+    local section_class = new_sheet[profile]
+    return block.classes:includes("page-start")
+      or (section_class and block.classes:includes(section_class))
+  end
+
   local want_toc = meta["omni-toc"] ~= nil
   local book = profile == "book"
   local opening = false
@@ -126,6 +140,9 @@ function Pandoc(doc)
     local wide = block.t == "Table" and #block.colspecs >= 8
     if is_chapter then
       block.classes:insert("chapter-opening")
+      if html and profile == "slides" and not opening and meta["omni-inline-slide-title"] then
+        block.classes:insert("first-slide")
+      end
       if typst and book and opening then
         if not marked then out:insert(recto_marker) end
         out:insert(pandoc.RawBlock("typst", '#pagebreak(weak: true, to: "odd")'))
@@ -145,6 +162,9 @@ function Pandoc(doc)
     end
 
     marked = false
+    if typst and begins_sheet(block) then
+      out:insert(pandoc.RawBlock("typst", "#pagebreak(weak: true)"))
+    end
     out:insert(block)
     if wide then
       if typst then
@@ -166,6 +186,25 @@ function Pandoc(doc)
   return doc:walk({
     traverse = "topdown",
     Table = style_table,
+    Div = function(div)
+      if html and profile == "poster" and div.classes:includes("poster-evidence") then
+        div.content = div.content:map(function(block)
+          if block.t == "Table" then
+            return pandoc.Div({block}, {class = "poster-data"})
+          end
+          return block
+        end)
+        return div
+      end
+      if typst and (div.classes:includes("takeaway") or div.classes:includes("keeping-together")) then
+        local opening = div.classes:includes("takeaway") and "#takeaway-block()[" or "#block(breakable: false)["
+        local blocks = pandoc.List({pandoc.RawBlock("typst", opening)})
+        blocks:extend(div.content)
+        blocks:insert(pandoc.RawBlock("typst", "]"))
+        div.content = blocks
+        return div
+      end
+    end,
     Span = function(span)
       local math = span.content[1]
       local alt = span.attributes.alt
