@@ -1,0 +1,32 @@
+{
+  "system": "Windows Server 2025 x64",
+  "job": "https://github.com/sickn33/OmniPDF/actions/runs/47120417498/job/144302618691",
+  "commit": "0cdf0558f3320fa14fada58670e3bd7800b933de",
+  "python": "3.12.10",
+  "qpdf": "12.4.2",
+  "typst": "0.15.1",
+  "poppler": "26.11.0",
+  "counts": {
+    "pass": 64,
+    "fail": 0,
+    "skip": 0
+  },
+  "groups": {
+    "doctor": 7,
+    "smoke": 3,
+    "qpdf-smoke": 1,
+    "incremental": 5,
+    "typst-smoke": 1,
+    "inventory": 4,
+    "tagged": 5,
+    "verifiers": 15,
+    "stamps": 1,
+    "layout": 22
+  },
+  "additional_stamp_compatibility": {
+    "poppler": "26.09.0",
+    "pass": 1,
+    "fail": 0,
+    "skip": 0
+  }
+}

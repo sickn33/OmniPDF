@@ -78,7 +78,7 @@ Exit status is **0** for a complete pass, **1** for any failure (including a mis
 
 ## Platform verification and comparisons
 
-The [Linux 1.2.0 run](evidence/linux-1.2.0.json) records the Alpine aarch64 and Ubuntu 24.04 aarch64 results, including the gallery rebuilt with native PDF tools. The [Windows 1.2.0 run](evidence/windows-1.2.0.json) records the basic portable, qpdf and Typst checks.
+The [Linux 1.2.0 run](evidence/linux-1.2.0.json) records the Alpine aarch64 and Ubuntu 24.04 aarch64 results, including the gallery rebuilt with native PDF tools. The [Windows 1.3.0 run](evidence/windows-1.3.0.json) passed all 64 checks and also passed the stamp group with the earlier Poppler 26.09 build.
 
 The [GitHub Actions workflow](../.github/workflows/portable-smoke.yml) installs checksum-pinned Windows builds of qpdf, Typst and Poppler. Its Windows groups cover page operations and incremental updates, scientific article compilation, inventory including encrypted PDFs, tag roles and table headers, structural and visual acceptance checks, stamps and photo compression, and layout. The job fails if a selected group reports a skipped check. Live OCR and structured extraction, specialist validation, browser capture, the end-to-end report and publication workflows, and the gallery rebuild require separate Windows verification.
 
