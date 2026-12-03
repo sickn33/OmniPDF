@@ -194,8 +194,8 @@ def stamp(args):
         raise ValueError('Supply both --x and --y as finite nonnegative coordinates')
     if not math.isfinite(args.rotation) or not math.isfinite(args.opacity) or not 0 < args.opacity <= 1:
         raise ValueError('Use a finite rotation and an opacity greater than 0 and at most 1')
-    if (args.skip_cover or args.number_style) and not args.paginate:
-        raise ValueError('--skip-cover and --number-style require --paginate')
+    if (args.skip_cover or args.number_style or args.page_label is not None) and not args.paginate:
+        raise ValueError('--skip-cover, --number-style and --page-label require --paginate')
     if args.color and (args.stamp_pdf or image or not re.fullmatch(r'#[\dA-Fa-f]{6}', args.color, re.ASCII)):
         raise ValueError('--color requires text and a color in #RRGGBB format')
     color = tuple(int((args.color or '#000000')[i:i+2], 16) / 255 for i in (1, 3, 5))
@@ -230,7 +230,11 @@ def stamp(args):
                     raise ValueError('Page numbering must start at 1 or higher')
                 style = {'roman': roman, 'roman-lower': lambda n: roman(n).lower()}.get(args.number_style, str)
                 total = style(numbers[-1])
-                labels = (f'Pagina {style(number)} di {total}' for number in numbers)
+                template = args.page_label if args.page_label is not None else 'Page {page} of {total}'
+                if '{page}' not in template:
+                    raise ValueError('--page-label must contain {page}')
+                labels = (template.replace('{page}', style(number)).replace('{total}', total)
+                          for number in numbers)
             else:
                 labels = (f'{args.bates_prefix}{number:0{args.digits}d}' for number in numbers)
             artwork = text_artwork(document, labels, args.font_size, args.font_file, color)
@@ -282,7 +286,8 @@ def main():
     mode.add_argument('--stamp-pdf', type=Path, help='static single-page artwork')
     mode.add_argument('--stamp-image', type=Path, help='static PNG or JPEG artwork')
     mode.add_argument('--signature-image', type=Path, help='handwritten signature appearance on one page')
-    mode.add_argument('--paginate', action='store_true', help='visible Pagina X di Y pagination')
+    mode.add_argument('--paginate', action='store_true', help='visible Page X of Y pagination')
+    parser.add_argument('--page-label', help='custom pagination text with {page} and optional {total}')
     parser.add_argument('--start', type=int, default=1)
     parser.add_argument('--digits', type=int, default=6)
     parser.add_argument('--pages', help='physical pages, e.g. 2-5,8; numbered in document order')

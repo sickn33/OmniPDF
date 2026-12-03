@@ -1,6 +1,6 @@
 # OmniPDF brand and editorial guide
 
-Use **OmniPDF** as the product name and **a local PDF toolkit for AI agents** as its short description. Use lowercase `omnipdf` for install paths and skill invocation. Write public product copy in English; keep examples in the language of the source document when that language affects the task.
+Use **OmniPDF** as the product name and **a local PDF toolkit for AI agents** as its short description. Use lowercase `omnipdf` for install paths and skill invocation. Write product copy, sample requests, documentation and gallery content in English. Preserve source-language text in multilingual tests and in documents users ask OmniPDF to process.
 
 ## Audience and promise
 

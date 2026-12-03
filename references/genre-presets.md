@@ -29,7 +29,7 @@ The 11 HTML samples share [gallery.css](../examples/gallery.css) and use relativ
 | Thesis | US Letter with 1 in all sides | 12 pt Source Serif 4, 2× | 26 pt cover title, 23 pt chapter titles, 16 pt subheads. Centered 10 pt folios after the cover. |
 | Book | 6 × 9 in with 23 mm inside, 18 mm outside/top and 20 mm bottom | 11 pt Source Serif 4, 1.44× | 30 pt title, 23 pt chapter heads, 1.2 em paragraph indents after each opening paragraph. Book title at upper left, current chapter at upper right, outer folios. |
 | Report | A4 with 22 mm top, 21 mm sides and 23 mm bottom | 11 pt Source Sans 3, 1.45× | 32 pt title, 17 pt heads, 9 pt outer footer. Three-column metric strip and table with rounded percentage and supporting counts. |
-| Manual | A4 with 22 mm top, 21 mm sides and 23 mm bottom | 11 pt Source Sans 3, 1.45× | 29 pt title, 17 pt heads, Source Code Pro command example, 9 pt outer footer. Arabic and Simplified Chinese use explicitly selected Noto families. |
+| Manual | A4 with 22 mm top, 21 mm sides and 23 mm bottom | 11 pt Source Sans 3, 1.45× | 29 pt title, 17 pt heads, Source Code Pro command example, 9 pt outer footer. |
 | Contract | A4 with 22 mm top, 21 mm sides and 23 mm bottom | 11.5 pt Source Serif 4, 1.48× | 27 pt title, 14 pt Source Sans 3 numbered clause headings, 9 pt outer footer. Paired signature lines with a 14 mm gutter. |
 | Letter | A4 with 25 mm top/sides and 28 mm bottom | 11.5 pt Source Serif 4, 1.5× | 22 pt Source Sans 3 subject, left-aligned text, grouped address and date, unnumbered first sheet. |
 | CV | A4 with 18 mm top/bottom and 19 mm sides | 10.5 pt Source Sans 3, 1.37× | 31 pt name, 14 pt section headings, 11.5 pt roles. Single reading column with dates aligned to the right. |

@@ -102,8 +102,8 @@ def exercise(work):
     paginate = work/'roman.pdf'
     stamp(paginate, '--paginate', '--number-style', 'roman', '--skip-cover', '--position', 'bottom-center')
     labels = run('pdftotext', '-cropbox', '-layout', paginate, '-').stdout.decode().split('\f')
-    if [v.strip() for v in labels] != ['', 'Pagina I di IV', 'Pagina II di IV',
-                                      'Pagina III di IV', 'Pagina IV di IV', '']:
+    if [v.strip() for v in labels] != ['', 'Page I of IV', 'Page II of IV',
+                                      'Page III of IV', 'Page IV of IV', '']:
         raise ValueError(f'Roman pagination or unnumbered cover differs: {labels}')
 
     image_stamps(work, src, stamp)
@@ -178,8 +178,8 @@ def compare_artifacts(work, source, candidate):
                       '--diff-file', text_diff, expected=1)
     changed = json.loads(text_result.stdout)['changed_pages']
     if ([row['page'] for row in changed] != [2, 3, 4, 5]
-            or b'Pagina I di IV' in text_result.stdout
-            or not any(line.startswith('+') and line[1:].strip() == 'Pagina I di IV'
+            or b'Page I of IV' in text_result.stdout
+            or not any(line.startswith('+') and line[1:].strip() == 'Page I of IV'
                        for line in text_diff.read_text(encoding='utf-8').splitlines())):
         raise ValueError('Text comparison changed-page report or private patch differs')
     run(sys.executable, VERIFY, 'text', candidate, candidate, '--raw')

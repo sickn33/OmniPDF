@@ -1,5 +1,9 @@
 # OmniPDF release history
 
+## 1.2.1 · 2026-12-03
+
+- Standardized product copy, examples, the field manual and default page numbering in English. Custom page labels support other document languages.
+
 ## 1.2.0 · 2026-12-03
 
 - Added authored genre examples, bundled fonts, tagged composition and checks for visible page-layout defects.

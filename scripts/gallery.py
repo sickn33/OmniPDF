@@ -27,8 +27,8 @@ PRESETS = {
     "book": ("html", 3, (432, 648), (SERIF, SANS),
              ("The Tide Register", "The first mark", "The keeper’s key")),
     "report": ("html", 1, A4, (SANS,), ("22 / 24",)),
-    "manual": ("html", 1, A4, (SANS, "sourcecodepro", "notosansarabic", "notosanscjksc"),
-               ("用清水冲洗探头。",)),
+    "manual": ("html", 1, A4, (SANS, "sourcecodepro"),
+               ("Rinse the probe with clean water.",)),
     "contract": ("html", 1, A4, (SERIF, SANS), ("For Harbor Study Cooperative",)),
     "letter": ("html", 1, A4, (SERIF, SANS), ("Equipment collection on 3 November",)),
     "cv": ("html", 1, A4, (SANS,), ("Technical skills",)),
@@ -82,7 +82,7 @@ def audit(pdf, preset):
             raise ValueError(f"{pdf.name} page {index}: missing {marker!r}")
         if "\ufffd" in text:
             raise ValueError(f"{pdf.name} page {index}: extraction replacement character")
-    if pdf.stem == "manual" and not all(s in extraction for s in ("اشطف", "المجس", "النظيف")):
+    if pdf.stem == "multilingual-manual" and not all(s in extraction for s in ("اشطف", "المجس", "النظيف")):
         raise ValueError(f"{pdf.name}: Arabic text did not survive extraction")
 
     inventory = run(["pdffonts", str(pdf)]).splitlines()[2:]
@@ -145,6 +145,12 @@ def main():
                     if fresh != stored:
                         raise ValueError(f"{pdf.name}: text differs between stored PDF and fresh build")
                 print(f"{name}: {preset[1]} page(s), tags, text and font checks passed")
+            multilingual = ROOT / "regression" / "multilingual-manual.html"
+            if args.check and "manual" in selected and multilingual.is_file():
+                proof = Path(work) / "multilingual-manual.pdf"
+                run(["weasyprint", "--pdf-tags", str(multilingual), str(proof)], env=env)
+                audit(proof, ("html", 1, A4, (SANS, "notosansarabic", "notosanscjksc"),
+                              ("用清水冲洗探头。",)))
             if not args.check:
                 for name in selected:
                     filename = f"{name}.pdf"

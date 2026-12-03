@@ -36,8 +36,8 @@ For publisher, literary submission, marketing, strategy, legal and other genre-s
 Run from the skill directory. The authoring command creates a new file and writes PDF tags by default. It uses Pandoc 3.14 and prefers Typst 0.15 or later for Markdown. Use WeasyPrint for static HTML or a custom CSS stylesheet. When Typst is unavailable, Markdown without equations can use WeasyPrint. See the [measured comparison](engine-comparison.md).
 
 ```sh
-python3 scripts/typeset.py notes.md report.pdf --lang it --toc --running-head
-python3 scripts/typeset.py manuscript.md book.pdf --profile book --lang it --running-head
+python3 scripts/typeset.py notes.md report.pdf --lang en --toc --running-head
+python3 scripts/typeset.py manuscript.md book.pdf --profile book --lang en --running-head
 python3 scripts/typeset.py report.html report.pdf --engine weasyprint --css overrides.css
 python3 scripts/typeset.py paper.md paper.pdf --bibliography sources.bib --csl journal.csl
 ```
@@ -48,13 +48,13 @@ python3 scripts/typeset.py paper.md paper.pdf --bibliography sources.bib --csl j
 - **Mathematics.** Markdown TeX expressions become native Typst equations. For CSS-based HTML, supply pre-rendered math, such as SVG with alternative text. For a PDF/UA-1 export, supply a localized spoken description of each equation and real descriptions of figures.
 
 ```markdown
-[$E=mc^2$]{alt="L’energia è uguale alla massa per la velocità della luce al quadrato."}
+[$E=mc^2$]{alt="Energy equals mass times the speed of light squared."}
 
-[$$\frac{a}{b}$$]{alt="a diviso b"}
+[$$\frac{a}{b}$$]{alt="a divided by b"}
 ```
 
 ```sh
-python3 scripts/typeset.py accessible.md accessible.pdf --lang it --toc --pdf-ua
+python3 scripts/typeset.py accessible.md accessible.pdf --lang en --toc --pdf-ua
 python3 scripts/check_tag_roles.py accessible.pdf --document --require H1
 python3 scripts/check_structure_ids.py accessible.pdf
 ```

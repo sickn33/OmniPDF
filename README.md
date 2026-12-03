@@ -12,11 +12,11 @@ Choose the **runtime ZIP** for the skill, helpers, fonts and editable templates.
 
 Start with an editable source and its rendered counterpart. The [scientific article](examples/scientific-article.pdf) includes mathematics; the [report](examples/report.pdf) organizes evidence for a decision; the [book](examples/book.pdf) demonstrates long-form reading. The [genre guide](references/genre-presets.md) lists the complete gallery, dimensions, type settings and the sources behind each choice.
 
-Try a request in the language of your document.
+Try one of these requests with your document.
 
-- “Impagina questa relazione in italiano con note a piè di pagina, formule e una tabella di dodici colonne. Fammi vedere il PDF e verifica che l’ultima colonna sia leggibile.”
+- “Typeset this report with footnotes, equations and a twelve-column table. Show me the PDF and check that the last column is readable.”
 - “Merge these three PDFs in this order and preserve the bookmarks from each document.”
-- “Applica la mia firma in PNG sulla pagina 3 e lascia intatto l’originale.”
+- “Place my signature image on page 3 and keep the original file.”
 - “Compare these revisions. Return a text diff and images showing where each page changed.”
 
 ## Install in an agent
