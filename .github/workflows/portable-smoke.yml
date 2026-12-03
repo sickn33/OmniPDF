@@ -95,6 +95,24 @@ jobs:
         env:
           OMNIPDF_STAMP_DIAGNOSTICS: ${{ runner.temp }}/omnipdf-stamp-diagnostics
         run: python regression/suite.py --group inventory --group tagged --group verifiers --group stamps --group layout --json
+      - name: Check stamps with the earlier native Windows Poppler
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'poppler-26.09.0-win64.zip'
+          $tools = Join-Path $env:RUNNER_TEMP 'omnipdf-legacy-poppler'
+          $url = 'https://github.com/oschwartz10612/poppler-windows/releases/download/v26.09.0-0/Release-26.09.0-0.zip'
+          $expected = '7a6f256a0ddf7536182246a5733331bf4677cbcc34f4663774947ad34556c8d0'
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
+            throw 'Unexpected earlier Poppler archive SHA-256 digest'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $tools
+          $bin = Join-Path $tools 'poppler-26.09.0/Library/bin'
+          $env:PATH = "$bin;$env:PATH"
+          & (Join-Path $bin 'pdftotext.exe') -v
+          if ($LASTEXITCODE -ne 0) { throw 'Earlier Poppler failed to start' }
+          python regression/suite.py --group stamps --json
       - name: Retain synthetic Windows stamp diagnostics on failure
         if: failure() && runner.os == 'Windows'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

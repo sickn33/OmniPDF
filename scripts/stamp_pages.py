@@ -216,6 +216,25 @@ def tagged_signature(document, page, alt):
     return figure
 
 
+def empty_inline_contents(stream):
+    return (isinstance(stream, pdf.Stream)
+            and stream.get('/Length') == 0
+            and set(stream.keys()) <= {'/Length', '/Filter'}
+            and stream.get('/Filter') in (None, pdf.Name.FlateDecode)
+            and not stream.read_raw_bytes())
+
+
+def remove_empty_contents(page):
+    # Some readers stop at a zero-length Flate stream and never reach the stamp.
+    contents = page.obj.get('/Contents')
+    if isinstance(contents, pdf.Array):
+        kept = [stream for stream in contents if not empty_inline_contents(stream)]
+        if len(kept) != len(contents):
+            page.obj.Contents = pdf.Array(kept)
+    elif empty_inline_contents(contents):
+        del page.obj['/Contents']
+
+
 def place(page, artwork, opacity_state, args, figure=None):
     form, (left, bottom, right, top) = artwork
     width, height, frame = visible_transform(page)
@@ -255,6 +274,7 @@ def place(page, artwork, opacity_state, args, figure=None):
         xs, ys = zip(*corners)
         figure.A = pdf.Dictionary(O=pdf.Name.Layout, BBox=pdf.Array([min(xs), min(ys), max(xs), max(ys)]))
         operators = f'/Figure << /MCID {figure.K} >> BDC\n'.encode() + operators + b'\nEMC'
+    remove_empty_contents(page)
     page.contents_add(b'q\n', prepend=True)
     page.contents_add(b'\nQ\n' + operators + b'\n')
 
@@ -355,7 +375,8 @@ def stamp(args):
 
         # Finish and reopen the derivative before publishing it to a fresh destination.
         with tempfile.TemporaryFile() as staging:
-            document.save(staging, min_version='1.4' if image or opacity_state is not None else '')
+            document.save(staging, min_version='1.4' if image or opacity_state is not None else '',
+                          compress_streams=False, stream_decode_level=pdf.StreamDecodeLevel.none)
             staging.seek(0)
             with pdf.open(staging) as reopened:
                 if len(reopened.pages) != len(document.pages):

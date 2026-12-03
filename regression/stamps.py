@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zlib
 
 HELPER = Path(__file__).resolve().parents[1] / 'scripts/stamp_pages.py'
 VERIFY = HELPER.with_name('verify_pdf.py')
@@ -94,6 +95,9 @@ def exercise(work):
     for label, flags in [('text', ['--text', 'DRAFT']), ('art', ['--stamp-pdf', art, '--width', '76'])]:
         output = work/f'{label}.pdf'
         stamp(output, *flags, '--position', 'top-left')
+        with pdf.open(output) as stamped:
+            if any(not stream.read_raw_bytes() for page in stamped.pages for stream in page.Contents):
+                raise ValueError('Stamp writing left an empty stream between page drawing operations')
         golden = rendered(output, 1)
         box = golden.getbbox()
         if not box or not (17 <= box[0] <= 22 and 17 <= box[1] <= 72 and box[2] <= 96):
@@ -141,9 +145,40 @@ def exercise(work):
                                       'Page III of IV', 'Page IV of IV', '']:
         raise ValueError(f'Roman pagination or unnumbered cover differs: {labels}')
 
+    mixed_page_contents(work)
     image_stamps(work, src, stamp)
     compare_artifacts(work, src, paginate)
     photo_trials(work)
+
+
+def mixed_page_contents(work):
+    import pikepdf as pdf
+
+    source, output = work/'mixed-streams.pdf', work/'mixed-stamped.pdf'
+    compressed_empty = zlib.compress(b'')
+    with pdf.new() as document:
+        page = document.add_blank_page()
+        empty_flate = document.make_stream(b'')
+        empty_flate.Filter = pdf.Name.FlateDecode
+        other_filter = document.make_stream(b'')
+        other_filter.Filter = pdf.Array([pdf.Name.ASCIIHexDecode])
+        encoded = document.make_stream(compressed_empty)
+        encoded.Filter = pdf.Name.FlateDecode
+        page.Contents = pdf.Array([document.make_stream(b''), document.make_stream(b'0 g\n'),
+                                   empty_flate, other_filter, encoded, document.make_stream(b'1 w\n')])
+        document.save(source, compress_streams=False, stream_decode_level=pdf.StreamDecodeLevel.none)
+    run(sys.executable, HELPER, source, output, '--text', 'DRAFT')
+    with pdf.open(output) as stamped:
+        contents = list(stamped.pages[0].Contents)
+        if len(contents) != 6:
+            raise ValueError('Stamp writing removed or retained unexpected content streams')
+        first, complex_stream, encoded, last = contents[1:-1]
+        filters = complex_stream.get('/Filter')
+        if (first.read_bytes() != b'0 g\n' or last.read_bytes() != b'1 w\n'
+                or not isinstance(filters, pdf.Array) or list(filters) != [pdf.Name.ASCIIHexDecode]
+                or complex_stream.read_raw_bytes() != b''
+                or encoded.Filter != pdf.Name.FlateDecode or encoded.read_raw_bytes() != compressed_empty):
+            raise ValueError('Stamp writing changed retained page streams or their order')
 
 
 def image_stamps(work, source, stamp):

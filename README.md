@@ -83,8 +83,9 @@ Run `scripts/doctor.py` with the Python interpreter the agent will use. The defa
 
 | Environment | Exercised on this release |
 |---|---|
-| macOS ARM64 | Local regression suite, genre gallery, Markdown composition and PDF/UA validation |
-| Linux ARM64 | Native Alpine checks and Ubuntu 24.04 userspace regression tests, including layout, PDF editing and rebuilding all twelve gallery entries |
+| macOS ARM64 | 134 regression checks passed, including Markdown composition, permanent redaction, OCR, signing and PDF/UA validation. The twelve gallery entries also passed their layout checks. [macOS results](https://github.com/sickn33/OmniPDF/blob/v1.3.0/regression/evidence/macos-1.3.0.json) |
+| Ubuntu 24.04 x64 | 106 regression checks passed. The job also rebuilt all twelve gallery entries and verified archive reproducibility. [Linux run](https://github.com/sickn33/OmniPDF/actions/runs/47119723917/job/144300192868) |
+| Linux ARM64 (1.2.0) | Native Alpine checks and Ubuntu 24.04 userspace regression tests, including layout, PDF editing and rebuilding all twelve gallery entries |
 | Native Windows | Windows Server 2025 x64 passed 14 checks across discovery, inspection, editing, text extraction, native qpdf and native Typst scientific typesetting. [Windows run](https://github.com/sickn33/OmniPDF/actions/runs/47112687160/job/144275320105) |
 | Codex | English and Italian discovery scenarios with both the installed catalog and a focused catalog |
 | OpenCode | English and Italian discovery probes with observed skill tool calls |
