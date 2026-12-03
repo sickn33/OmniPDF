@@ -48,7 +48,6 @@ async function main() {
   try {
     const context = await browser.newContext({ offline: true, viewport: { width: 1280, height: 720 } });
     const page = await context.newPage();
-    const cdp = await context.newCDPSession(page);
     const isExternalNavigation = request => request.isNavigationRequest() &&
       /^https?:/.test(request.url()) && request.frame() === page.mainFrame();
     let prematureNavigation = false;
@@ -72,6 +71,8 @@ async function main() {
       page.keyboard.press('Enter'),
     ]);
     // The attempted destination, including any fragment, survives in offline history.
+    // The viewer process may detach during navigation to the offline destination.
+    const cdp = await context.newCDPSession(page);
     const history = await cdp.send('Page.getNavigationHistory');
     const entry = history.entries[history.currentIndex];
     if (entry?.transitionType !== 'link') throw new Error('Chromium did not record a link transition');
