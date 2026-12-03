@@ -17,7 +17,7 @@ from publish_pdf import publish_new
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 LABELS = {"it": "Indice", "fr": "Table des matières", "de": "Inhaltsverzeichnis",
           "es": "Índice", "pt": "Sumário", "ar": "المحتويات", "zh": "目录"}
-ABSTRACT_LABELS = {"it": "Abstract", "fr": "Résumé", "de": "Zusammenfassung",
+ABSTRACT_LABELS = {"it": "Riassunto", "fr": "Résumé", "de": "Zusammenfassung",
                    "es": "Resumen", "pt": "Resumo", "ar": "الملخص", "zh": "摘要"}
 MARKDOWN = {".md", ".markdown", ".mdown", ".mkd"}
 HTML = {".html", ".htm"}
@@ -25,6 +25,12 @@ LANGUAGE = re.compile(r"([a-zA-Z]{2,3})(?:-([a-zA-Z]{2}|\d{3}|[a-zA-Z]{4}))?(?:-
 PROFILES = ("report", "book", "letter", "thesis", "scientific-article", "manual",
             "contract", "cv", "invoice", "slides", "poster", "large-print")
 TYPST_PROFILES = {"report", "book", "letter", "thesis", "scientific-article"}
+PAPER_SIZES = {
+    "a4": ("a4", "A4", "297mm"),
+    "a5": ("a5", "A5", "210mm"),
+    "letter": ("us-letter", "Letter", "11in"),
+    "legal": ("us-legal", "Legal", "14in"),
+}
 
 
 def verify_bundled_fonts():
@@ -131,6 +137,7 @@ def markdown_metadata(args, source, pandoc):
             if reference and local.is_file():
                 value.update(t="MetaString", c=str(local.resolve()))
     article = args.profile == "scientific-article"
+    meta.pop("omni-paper", None)
     for key, value in {
         "lang": language,
         "pagetitle": title,
@@ -138,6 +145,7 @@ def markdown_metadata(args, source, pandoc):
         "toc-title": LABELS.get(primary.lower(), "Contents"),
         "dir": "rtl" if primary.lower() in {"ar", "fa", "he", "ur"} else None,
         "omni-profile": args.profile,
+        "omni-paper": PAPER_SIZES[args.paper][0] if args.paper else None,
         "omni-fallback-title": source.stem,
         "omni-abstract-label": ABSTRACT_LABELS.get(primary.lower(), "Abstract"),
         "omni-language": primary.lower(),
@@ -213,6 +221,19 @@ def render_markdown(args, source, intermediate, engine):
     run(command, input=ast, cwd=work if engine == "typst" else source.parent)
 
 
+def paper_stylesheet(work, profile, paper):
+    _, size, height = PAPER_SIZES[paper]
+    portrait = ("", " portrait") if profile in {"book", "report"} else (f" {profile}",)
+    rules = [f"@page{name} {{ size: {size}; }}" for name in portrait]
+    wide_page = {"thesis": "thesis-wide", "large-print": "large-print-wide"}.get(profile, "wide")
+    rules.append(f"@page {wide_page} {{ size: {size} landscape; }}")
+    if profile == "thesis":
+        rules.append(f".omni-thesis {{ --thesis-paper-height: {height}; }}")
+    stylesheet = work / "paper.css"
+    stylesheet.write_text("\n".join(rules), encoding="utf-8")
+    return stylesheet
+
+
 def render(args, source, work):
     verify_bundled_fonts()
     markdown = source.suffix.lower() in MARKDOWN
@@ -226,6 +247,10 @@ def render(args, source, work):
         raise ValueError(f"The {args.profile} profile accepts Markdown. Set layout in native HTML or Typst sources.")
     if args.one_column and (not markdown or args.profile != "scientific-article"):
         raise ValueError("--one-column requires a Markdown scientific-article.")
+    if args.paper and not markdown:
+        raise ValueError("--paper requires Markdown. Set page dimensions in the native source.")
+    if args.paper and args.profile in {"slides", "poster"}:
+        raise ValueError(f"The {args.profile} profile has a fixed page size.")
     typst = typst_available() if (args.engine != "weasyprint" and supports_typst and not args.css
                                   and (markdown or native_typst)) else None
     engine = args.engine
@@ -266,6 +291,8 @@ def render(args, source, work):
             command += ["--stylesheet", ASSETS / "book.css"]
         elif args.profile != "report":
             command += ["--stylesheet", ASSETS / "typeset-profiles.css"]
+        if args.paper:
+            command += ["--stylesheet", paper_stylesheet(work, args.profile, args.paper)]
         if args.running_head:
             command += ["--stylesheet", ASSETS / "running-head.css"]
         if args.css:
@@ -288,6 +315,8 @@ def main():
     parser.add_argument("--toc-depth", type=int, choices=range(1, 7), default=6)
     parser.add_argument("--running-head", action="store_true")
     parser.add_argument("--one-column", action="store_true", help="Use one body column for a scientific article")
+    parser.add_argument("--paper", type=str.lower, choices=PAPER_SIZES,
+                        help="Override the paper size for a Markdown print profile")
     parser.add_argument("--pdf-ua", action="store_true",
                         help="Request PDF/UA-1 and fail unless veraPDF passes the final bytes")
     parser.add_argument("--validator", help="Path to veraPDF (defaults to OMNIPDF_VERAPDF or PATH)")

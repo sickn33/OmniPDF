@@ -4,7 +4,7 @@ Run from the skill directory. Give `typeset.py` your manuscript and a fresh outp
 
 ```sh
 python3 scripts/typeset.py letter.md letter.pdf --profile letter
-python3 scripts/typeset.py dissertation.md dissertation.pdf --profile thesis --toc
+python3 scripts/typeset.py dissertation.md dissertation.pdf --profile thesis --paper a4 --toc
 python3 scripts/typeset.py manuscript.md manuscript.pdf --profile scientific-article
 ```
 
@@ -13,7 +13,7 @@ The manuscript supplies the content. Use Markdown headings, links, lists, tables
 | Profile | Engine | What the profile applies |
 | --- | --- | --- |
 | `letter` | Typst or WeasyPrint | Single-column A4 letter. Optional `sender` and `recipient` lines and `date` precede the subject from `title`. Supply `closing` and `signature` after the body through front matter or write the sign-off directly in the manuscript. The first sheet has no folio. |
-| `thesis` | Typst or WeasyPrint | US Letter with 1 in margins, spaced body prose, an unnumbered title page and chapter openings on new pages. Optional `degree`, `department`, `institution`, `author` and `date` appear on the title page. An optional `abstract` precedes the linked contents from `--toc`. |
+| `thesis` | Typst or WeasyPrint | US Letter by default with 1 in margins, visibly separated paragraphs and chapter openings on new pages. The title page has no running head or folio. Optional `degree`, `department`, `institution`, `author` and `date` appear on the title page. An optional `abstract` precedes the linked contents from `--toc`. |
 | `scientific-article` | Typst | A4 with a full-width title block and optional `affiliation`, `abstract` and `keywords`. Body columns flow in reading order. Use `--one-column` for a larger measure. A table with at least eight columns also triggers single-column flow so the table can occupy its own landscape page. Numbered display equations use the bundled math font. |
 | `report` | Typst or WeasyPrint | A4 report with regular hierarchy and folios. This is the default profile. |
 | `book` | Typst or WeasyPrint | A5 pages with facing margins, outer folios and later chapters on recto. |
@@ -26,6 +26,8 @@ The manuscript supplies the content. Use Markdown headings, links, lists, tables
 | `large-print` | WeasyPrint | A4 with 18 pt body text, underlined links and a shorter measure. Confirm the reader's preferred text size and proof tables and figures at that size. |
 
 `--engine auto` selects a supported renderer. For letter, thesis, report and book it uses Typst 0.15 or newer when available and WeasyPrint otherwise. Use `--engine weasyprint` to use an additional CSS stylesheet with these profiles. The scientific-article profile requires Typst. For a native HTML or Typst source, define the layout and metadata in that source and call the corresponding engine. The [example gallery](genre-presets.md) has editable native sources for each genre.
+
+Use `--paper a4`, `--paper a5`, `--paper letter` or `--paper legal` to change the paper size for a Markdown print profile. Landscape table pages use the same paper size. The widescreen slide and A2 poster profiles have fixed dimensions.
 
 Provide letter and invoice address lines and multiple affiliation or keyword entries as YAML lists. For instance, front matter for a letter may contain the following fields. Keep each value that contains YAML punctuation quoted.
 
@@ -46,6 +48,6 @@ signature:
 ---
 ```
 
-For academic manuscripts, use native headings for chapters or sections, `bibliography` for reference files and `csl` for a required citation style. Relative bibliography and CSL paths resolve from the manuscript when the files exist there. Use Markdown math and [authored equation descriptions](layout.md#equations-in-any-document-genre). A short two-column article can finish in its left column. For a venue-specific layout or manually balanced columns, edit a native source with the venue's formatting instructions.
+For academic manuscripts, use native headings for chapters or sections, `bibliography` for reference files and `csl` for a required citation style. Set `lang` in YAML or pass `--lang` to set the manuscript language and localize the abstract label, for example `--lang it` for “Riassunto”. Relative bibliography and CSL paths resolve from the manuscript when the files exist there. Use Markdown math and [authored equation descriptions](layout.md#equations-in-any-document-genre). A short two-column article can finish in its left column. For a venue-specific layout or manually balanced columns, edit a native source with the venue's formatting instructions.
 
 Match the recipient's page sizes and submission requirements before publication. Use `--pdf-ua` when delivering PDF/UA-1 and validate the final artifact with the [release checks](assurance.md#pdfua-1-release-checks).

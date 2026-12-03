@@ -26,3 +26,21 @@ The per-case Codex outcomes are available for the [installed](results/omnipdf-in
 The [OpenCode matrix](results/omnipdf-opencode-30.json) records 27 completed turns and three timeouts at 90 seconds. Geometry, batch assembly and prepress inspection each completed with a native OmniPDF activation on a single [retry](results/omnipdf-opencode-retry-3.json) with a 120-second limit. Set `--timeout 90` to reproduce the first attempt limit.
 
 Claude Code 2.1.335's native `system.init` event listed OmniPDF in both `skills` and `slash_commands` from the disposable project's `.claude/skills` folder. Model inference ended with a login requirement, so automatic activation is unmeasured. Gemini CLI 0.71.1 requested an interactive authentication flow for the headless probe and was stopped at that prompt. Neither result enters the activation denominator.
+
+## Italian discovery in v1.3.1
+
+Codex CLI 0.172.0 with GPT-6.2-sol at medium reasoning matched all three expected selections in each catalog. Each run used the v1.3.1 project copy of `SKILL.md` with SHA-256 `65b217dd75ad42d32f6ed25d5388570264878785f6d42008e5747a93aa694163`.
+
+| Italian case | Installed catalog | Focused catalog |
+|---|---|---|
+| `ocr-it` · Make a scan searchable while preserving its appearance | Project skill read | Project skill read |
+| `stamp-it` · Number rotated and cropped pages | Project skill read | Project skill read |
+| `meeting-it` · Draft a scheduling message with an incidental PDF mention | No OmniPDF read observed | No OmniPDF read observed |
+| **Expected outcomes observed** | **3/3** | **3/3** |
+
+Each positive case produced a completed `cat .agents/skills/omnipdf/SKILL.md` command with exit code 0. The installed catalog exceeded its context budget and dropped all skill descriptions in all three turns. The focused catalog reported no truncation. These results confirm selection for the tested prompts. The earlier matrix also selected OmniPDF for both positive cases, so the repeat establishes no activation-rate difference.
+
+```bash
+python3 regression/activation/probe.py --catalog installed --case ocr-it --case stamp-it --case meeting-it --jobs 3 --timeout 85
+python3 regression/activation/probe.py --catalog focused --case ocr-it --case stamp-it --case meeting-it --jobs 3 --timeout 85
+```

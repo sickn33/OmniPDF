@@ -1,4 +1,5 @@
 #let book = "$omni-profile$" == "book"
+#let thesis = "$omni-profile$" == "thesis"
 #let serif = ("Source Serif 4", "Noto Sans Arabic", "Noto Sans CJK SC", "Libertinus Serif")
 #let sans = ("Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC")
 #let ink = rgb("#19242d")
@@ -31,7 +32,7 @@ $endif$
   book and calc.even(n) and after-marker and before-opening
 }
 #set page(
-  paper: if book { "a5" } else { "a4" },
+  paper: $if(omni-paper)$"$omni-paper$"$else$if book { "a5" } else if thesis { "us-letter" } else { "a4" }$endif$,
   margin: if book { (inside: 22mm, outside: 16mm, top: 19mm, bottom: 22mm) }
           else { (x: 24mm, top: 22mm, bottom: 23mm) },
   numbering: "1",
@@ -47,7 +48,7 @@ $if(omni-running-head)$
   header: context {
     let n = here().page()
     let chapters = query(heading.where(level: chapter-level)).filter(h => h.outlined)
-    if not filler(n) {
+    if not filler(n) and not (thesis and n == 1) {
       let opening = chapters.find(h => h.location().page() == n)
       let previous = chapters.filter(h => h.location().page() < n).last(default: none)
       let active = if opening != none { opening } else { previous }
@@ -118,7 +119,8 @@ $endif$
       groups.push(chunk)
       groups.join(sym.zws)
     }
-    cell.body
+    // Keep the native cell so the table applies its inset and alignment.
+    cell
   })
   body
 })
@@ -130,17 +132,21 @@ $if(omni-letter)$
 #show title: set text(size: 22pt)
 $endif$
 $if(omni-thesis)$
-#set page(paper: "us-letter", margin: 1in)
+#set page(margin: 1in)
 #set text(size: 12pt)
-#set par(justify: false, leading: 1.18em, spacing: 1.05em)
+#set par(justify: false, leading: 1.18em, spacing: 1.72em)
 #show title: set text(font: serif, size: 26pt, weight: "bold")
+#show heading: set block(above: 26pt, below: 12pt)
+#show heading.where(level: chapter-level): set block(above: 28pt, below: 16pt)
 #show heading.where(level: chapter-level): set text(font: serif, size: 23pt)
 $endif$
 $if(omni-article)$
 #set page(margin: (x: 18mm, y: 20mm))
 #set text(size: 10pt)
-#set par(justify: true, leading: .55em, spacing: .66em)
+#set par(justify: true, leading: .55em, spacing: 1.16em)
 #show title: set text(font: serif, size: 26pt, weight: "bold")
+#show heading: set block(above: 16pt, below: 8pt)
+#show heading.where(level: 1): set block(above: 19pt, below: 9pt)
 #show heading.where(level: 1): set text(size: 15pt)
 #show heading.where(level: 2): set text(size: 13pt)
 #show heading.where(level: 3): set text(size: 11pt)
@@ -187,6 +193,7 @@ $endif$
 $endif$
 $if(omni-thesis)$
 #align(center)[
+#set par(leading: .52em, spacing: 1.05em)
 #v(1fr)
 $endif$
 $if(title)$

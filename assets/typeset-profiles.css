@@ -10,22 +10,33 @@
 .letter-signature { break-inside: avoid; }
 
 @page thesis { size: Letter; margin: 1in; }
-@page thesis:first { @bottom-center { content: none; } }
+@page thesis:first {
+  @top-left { content: none; }
+  @bottom-center { content: none; }
+}
 @page thesis-wide { size: Letter landscape; margin: 1in; }
 .omni-thesis { page: thesis; font-size: 12pt; line-height: 2; }
 .omni-thesis .wide-table { page: thesis-wide; }
 .omni-thesis #title-block-header {
   display: flex;
-  min-height: 8.8in;
+  min-height: calc(var(--thesis-paper-height, 11in) - 2.2in);
+  line-height: 1.45;
   flex-direction: column;
   justify-content: center;
   text-align: center;
   break-after: page;
 }
 .omni-thesis .title { font: bold 26pt/1.2 "Source Serif 4", serif; }
+.omni-thesis h2, .omni-thesis h3, .omni-thesis h4, .omni-thesis h5, .omni-thesis h6 {
+  margin-bottom: .65em;
+}
+.omni-thesis .chapter-opening, .omni-thesis .thesis-abstract-title { margin-bottom: 16pt; }
+.omni-thesis p { margin-bottom: .85em; }
+.omni-thesis #title-block-header p { margin-bottom: .65em; }
 .omni-thesis .chapter-opening,
 .thesis-abstract-title { font: bold 23pt/1.2 "Source Serif 4", serif; }
 .omni-thesis .chapter-opening { break-before: page; margin-top: 0; }
+.omni-thesis .thesis-abstract-title { margin-top: 0; }
 .thesis-abstract { break-after: page; }
 .omni-thesis #TOC { margin-top: 0; }
 .omni-thesis #TOC li { line-height: 1.45; }
@@ -108,9 +119,16 @@
   font: 26pt/1.35 "Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC", sans-serif;
 }
 .omni-poster .title, .omni-poster .document-title { font-size: 72pt; color: #006960; }
-.omni-poster .chapter-opening { font-size: 35pt; }
+.omni-poster h1 { font-size: 44pt; }
+.omni-poster h2 { font-size: 38pt; }
+.omni-poster h3 { font-size: 34pt; }
+.omni-poster h4 { font-size: 32pt; }
+.omni-poster h5 { font-size: 30pt; }
+.omni-poster h6 { font-size: 28pt; }
+.omni-poster :is(h2, h3, h4, h5, h6) { margin-top: .75em; }
 .omni-poster table, .omni-poster .footnote, .omni-poster figcaption { font-size: .8em; }
 .omni-poster .poster-columns { columns: 2; column-gap: 18mm; }
+.omni-poster .poster-columns :is(ul, ol, li) { break-inside: avoid; }
 .omni-poster .wide-table { page: poster; }
 
 @page large-print {

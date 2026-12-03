@@ -1,5 +1,12 @@
 # OmniPDF release history
 
+## 1.3.1 · 2026-12-03
+
+- Restored row padding and column alignment in landscape Typst tables. Added a 13-column report regression and a layout finding for overlapping rows.
+- Improved paragraph and heading spacing in theses and scientific articles. Thesis title pages omit running heads and folios. Italian abstracts use “Riassunto”.
+- Added a paper-size option for Markdown print layouts and layout checks for all twelve profiles. Poster headings now exceed body size and short numbered lists stay together.
+- Restored Italian discovery terms and added Italian page labels. Published Linux regression evidence for 1.3.0 and enabled Linux evidence downloads in CI.
+
 ## 1.3.0 · 2026-12-03
 
 - Improved book paragraph and heading spacing, long-table column allocation, running heads and the return to portrait after a wide table. The layout checker now flags unbundled fonts by default.

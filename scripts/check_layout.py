@@ -14,10 +14,35 @@ import unicodedata
 
 
 MM = 72 / 25.4
-# Top, right, bottom, left, in the order used by CSS.
-REPORT = (22 * MM, 24 * MM, 23 * MM, 24 * MM)
-BOOK_RECTO = (19 * MM, 16 * MM, 22 * MM, 22 * MM)
-BOOK_VERSO = (19 * MM, 22 * MM, 22 * MM, 16 * MM)
+PAPER_SIZES = {
+    "a4": (210 * MM, 297 * MM),
+    "a5": (148 * MM, 210 * MM),
+    "letter": (612, 792),
+    "legal": (612, 1008),
+}
+# Displayed trim and top, right, bottom, left body margins, in points.
+# These mirror assets/print.css, assets/book.css, assets/typeset-profiles.css
+# and assets/omnipdf.typst. The native examples have two distinct frames.
+REPORT_MARGINS = (22 * MM, 24 * MM, 23 * MM, 24 * MM)
+PROFILES = {
+    "report": (PAPER_SIZES["a4"], REPORT_MARGINS),
+    "book": (PAPER_SIZES["a5"], (19 * MM, 16 * MM, 22 * MM, 22 * MM)),
+    "letter": (PAPER_SIZES["a4"], (25 * MM, 25 * MM, 28 * MM, 25 * MM)),
+    "thesis": (PAPER_SIZES["letter"], (72, 72, 72, 72)),
+    "scientific-article": (PAPER_SIZES["a4"], (20 * MM, 18 * MM, 20 * MM, 18 * MM)),
+    "manual": (PAPER_SIZES["a4"], (22 * MM, 21 * MM, 23 * MM, 21 * MM)),
+    "contract": (PAPER_SIZES["a4"], (22 * MM, 21 * MM, 23 * MM, 21 * MM)),
+    "cv": (PAPER_SIZES["a4"], (18 * MM, 19 * MM, 18 * MM, 19 * MM)),
+    "invoice": (PAPER_SIZES["a4"], (19 * MM, 20 * MM, 19 * MM, 20 * MM)),
+    "slides": ((864, 486), (46.8, 57.6, 46.8, 57.6)),
+    "poster": ((420 * MM, 594 * MM), (22 * MM,) * 4),
+    "large-print": (PAPER_SIZES["a4"], (23 * MM, 25 * MM, 23 * MM, 25 * MM)),
+}
+GALLERY_FRAMES = {
+    "report": (PAPER_SIZES["a4"], (22 * MM, 21 * MM, 23 * MM, 21 * MM)),
+    "book": ((432, 648), (18 * MM, 18 * MM, 20 * MM, 23 * MM)),
+}
+FIXED_PAPER = {"slides", "poster"}
 FONT_COLUMNS = re.compile(
     r"(.+?)\s+((?:CID )?(?:Type [013]C?|TrueType)(?: \(OT\))?|unknown)\s+"
     r"(.+?)\s+(yes|no)\s+(yes|no)\s+(yes|no)\s+(\d+)\s+(\d+)\s*$", re.I
@@ -147,9 +172,30 @@ def outside(box, frame, tolerance, *, horizontal_only=False):
                 and (box.y0 < frame.y0 - tolerance or box.y1 > frame.y1 + tolerance)))
 
 
-def sparse_page(pdf, page, body, frame):
+def page_frame(args, trim, number, is_weasyprint):
+    profile = args.profile
+    size, margins = (
+        GALLERY_FRAMES.get(profile, PROFILES[profile]) if args.gallery else PROFILES[profile]
+    )
+    if args.paper:
+        size = PAPER_SIZES[args.paper]
+    if trim.width > trim.height and not args.gallery and profile not in FIXED_PAPER:
+        size = size[::-1]
+        # WeasyPrint's wide page inherits the base print frame except where
+        # the named page defines its own margins (book and thesis).
+        if is_weasyprint and profile not in {"book", "thesis"}:
+            margins = REPORT_MARGINS
+    top, right, bottom, left = margins
+    if profile == "book" and number % 2 == 0:
+        right, left = left, right
+    return size, args.margins or (top, right, bottom, left)
+
+
+def sparse_page(pdf, page, body, frame, profile):
     # This avoids rendering ordinary text-heavy pages and gives figures and paths
     # a chance to count as content when there is little or no extractable text.
+    if profile == "slides" and body:
+        return False
     if len({round(line.center_y / 4) for line in body}) > 5:
         return False
     if sum(len(line.text) for line in body) > 320:
@@ -159,10 +205,13 @@ def sparse_page(pdf, page, body, frame):
     window = (frame * pdf.Matrix(scale, scale)).irect & raster.irect
     # Trim the physical image to the body frame so furniture does not count.
     samples = raster.samples
+    # The stock slide background fills the page. A blank dark slide must not
+    # count its background as content. The top trim supplies the base tone.
+    background = median(samples[:raster.width]) if profile == "slides" else 255
     ink_rows = []
     for row in range(window.y0, window.y1):
         start = (row - raster.y) * raster.stride + window.x0 - raster.x
-        if sum(sample < 228 for sample in samples[start:start + window.width]) > 1:
+        if sum(abs(sample - background) > 27 for sample in samples[start:start + window.width]) > 1:
             ink_rows.append(row)
     if len(ink_rows) <= window.height * 0.07:
         return True
@@ -173,11 +222,14 @@ def reading_order(line):
     return line.center_y, line.bounds.x0
 
 
-def heading_candidates(body, bookmarks, typical_size):
+def heading_candidates(body, bookmarks, typical_size, profile):
+    # Totals, key figures and display headlines can be prominent without
+    # introducing any following content in an invoice or slide.
+    use_type_size = profile not in {"invoice", "slides"} and typical_size is not None
     for line in body:
         if line.text in bookmarks:
             yield line
-        elif typical_size and len(line.text) <= 120 and (
+        elif use_type_size and len(line.text) <= 120 and (
             line.size >= typical_size * 1.24 or (line.bold and line.size >= typical_size * 1.12)
         ):
             yield line
@@ -286,11 +338,18 @@ def inspect(pdf, args, heads):
 
         sizes = Counter()
         prose_sizes = Counter()
+        is_weasyprint = document.metadata.get("producer", "").startswith("WeasyPrint")
         for number, page in enumerate(document, start=1):
-            margins = args.margins or (REPORT if args.profile == "report"
-                                       else BOOK_RECTO if number % 2 else BOOK_VERSO)
-            top, right, bottom, left = margins
             trim = page.rect
+            (width, height), margins = page_frame(args, trim, number, is_weasyprint)
+            if (not args.margins or args.paper) and (
+                abs(trim.width - width) > 1 or abs(trim.height - height) > 1
+            ):
+                add("page-size-unexpected",
+                    f"Expected {width:.1f} × {height:.1f} pt, found "
+                    f"{trim.width:.1f} × {trim.height:.1f} pt.",
+                    page=number)
+            top, right, bottom, left = margins
             frame = pdf.Rect(left, top, trim.width - right, trim.height - bottom)
             if frame.is_empty:
                 raise ValueError(f"Margins leave no body area on page {number}.")
@@ -307,7 +366,7 @@ def inspect(pdf, args, heads):
 
         typical_size = (prose_sizes or sizes).most_common(1)[0][0] if sizes else None
         for number, (body, images, frame) in enumerate(summaries, start=1):
-            for heading in heading_candidates(body, bookmarks[number], typical_size):
+            for heading in heading_candidates(body, bookmarks[number], typical_size, args.profile):
                 followers = [line.bounds for line in body if line is not heading]
                 if not has_follower(heading, followers + images):
                     add("heading-isolated", heading.text, page=number)
@@ -316,6 +375,50 @@ def inspect(pdf, args, heads):
                 book_distinction(body, bookmarks[number], typical_size, frame, number, add)
 
     return dict(pdf=str(args.pdf), pages=len(summaries), fonts=fonts, findings=findings)
+
+
+def table_rule_collision(pdf, page, frame):
+    """Find a ruled row boundary that cuts through text in multiple columns."""
+    accurate = getattr(pdf, "TEXT_ACCURATE_BBOXES", 0)
+    if not accurate:
+        return None
+
+    rotation = page.rotation_matrix
+    rules = defaultdict(set)
+    for path in page.get_cdrawings():
+        if path["type"] != "s" or not 0 < path["width"] <= 1.5:
+            continue
+        for item in path["items"]:
+            if item[0] != "l":
+                continue
+            start, end = (pdf.Point(point) * rotation for point in item[1:])
+            if abs(start.y - end.y) >= .1 or not frame.y0 <= start.y <= frame.y1:
+                continue
+            left, right = sorted((start.x, end.x))
+            if right - left >= frame.width * .35:
+                rules[round(left, 1), round(right, 1)].add(round(start.y, 1))
+
+    # A single underline or callout divider is not a pattern of table rules.
+    candidates = [(left, right, y) for (left, right), rows in rules.items()
+                  if len(rows) >= 3 for y in sorted(rows)]
+    if not candidates:
+        return None
+
+    flags = (pdf.TEXTFLAGS_RAWDICT & ~pdf.TEXT_PRESERVE_IMAGES) | accurate
+    glyphs = []
+    for block in page.get_text("rawdict", flags=flags)["blocks"]:
+        for line in block.get("lines", ()):
+            for span in line["spans"]:
+                if span.get("alpha", 255):
+                    glyphs.extend(pdf.Rect(char["bbox"]) * rotation for char in span["chars"]
+                                  if char["c"].isalnum())
+
+    for left, right, y in candidates:
+        hits = [box.x0 for box in glyphs if left <= box.x0 and box.x1 <= right
+                and box.y0 + .5 < y < box.y1 - .5]
+        if hits and max(hits) - min(hits) >= .15 * (right - left):
+            return y
+    return None
 
 
 def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, add):
@@ -335,12 +438,16 @@ def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, 
                 page=number, severity=severity)
     if not args.allow_bleed and any(outside(box, frame, args.tolerance) for box in images):
         add("image-in-margin", "At least one image box crosses the body margins.", page=number)
+    collision = table_rule_collision(pdf, page, frame) if body else None
+    if collision is not None:
+        add("table-text-overlap",
+            f"A horizontal table rule crosses visible text near y={collision:.1f} pt.", page=number)
 
     for line in lines:
         if raw_math(line.text):
             add("raw-tex", line.text[:140], page=number)
             break
-    if number not in args.allow_blank and sparse_page(pdf, page, body, frame):
+    if number not in args.allow_blank and sparse_page(pdf, page, body, frame, args.profile):
         add("page-sparse", "Very little visible material in the body area.", page=number)
 
     header = [line.text for line in lines if line.area == "head"
@@ -358,7 +465,12 @@ def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pdf", type=Path)
-    parser.add_argument("--profile", choices=("report", "book"), default="report")
+    parser.add_argument("--profile", choices=PROFILES, default="report")
+    paper = parser.add_mutually_exclusive_group()
+    paper.add_argument("--paper", type=str.lower, choices=PAPER_SIZES,
+                       help="Expected paper for a Markdown profile")
+    paper.add_argument("--gallery", action="store_true",
+                       help="Use the native example trim and body frame")
     parser.add_argument("--margins", type=float, nargs=4, metavar=("TOP", "RIGHT", "BOTTOM", "LEFT"),
                         help="Override all body margins in PDF points")
     parser.add_argument("--tolerance", type=float, default=3, help="Overflow tolerance in PDF points")
@@ -376,6 +488,8 @@ def main():
     parser.add_argument("--strict", action="store_true", help="Fail on review warnings as well as errors")
     parser.add_argument("--json", action="store_true", help="Emit a machine-readable report")
     args = parser.parse_args()
+    if args.paper and args.profile in FIXED_PAPER:
+        parser.error(f"The {args.profile} profile has a fixed paper size.")
     if any(not math.isfinite(number) or number < 0 for number in [args.tolerance, *(args.margins or [])]):
         parser.error("Margins and tolerance must be finite and nonnegative.")
     if any(not text.strip() for text in args.expect_font + args.allow_font):

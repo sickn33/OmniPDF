@@ -10,6 +10,7 @@ import tempfile
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "check_layout.py"
 FONTS = SCRIPT.parents[1] / "assets" / "fonts"
+EXAMPLES = SCRIPT.parents[1] / "examples"
 BODY = (
     "This paragraph exercises the width of the normal text frame.",
     "Each line uses the embedded body font supplied by PyMuPDF.",
@@ -80,9 +81,31 @@ def add_defect(pdf, page, left, defect):
         page.insert_text((450, 250), "This line enters the margin", fontname="body")
     elif defect == "text-outside-page":
         page.insert_text((530, 250), "This line extends outside the page", fontname="body")
+    elif defect in {"table-text-overlap", "table-text-clear"}:
+        offset = -3 if defect == "table-text-overlap" else 4
+        for index in range(3):
+            y = 250 + index * 15
+            for x, label in ((left + 5, "Part"), (left + 115, "Quantity"),
+                             (left + 235, "Amount"), (left + 350, "Status")):
+                page.insert_text((x, y), label, fontname="body", fontsize=9.5)
+            page.draw_line((left, y + offset), (left + 410, y + offset), width=.35)
 
 
-def check(path, expected, *args):
+def make_profile_pdf(pdf, path, width, height, left):
+    with pdf.open() as document:
+        page = document.new_page(width=width, height=height)
+        page.insert_font(fontname="body", fontfile=FONTS / "SourceSerif4-Regular.otf")
+        if left is None:
+            page.draw_rect(page.rect, color=None, fill=(0.07, 0.21, 0.24))
+            page.insert_text((width / 2, height - 20), "1", fontname="body", fontsize=9,
+                             color=(1, 1, 1))
+        else:
+            for row, line in enumerate((*BODY, "End of the layout control.")):
+                page.insert_text((left, 130 + row * 16), line, fontname="body", fontsize=11)
+        document.save(path)
+
+
+def check(path, expected, *args, pages=2):
     cmd = [sys.executable, str(SCRIPT), str(path), "--json", "--strict", *args]
     proc = subprocess.run(cmd, capture_output=True, encoding="utf-8", timeout=60)
     want = int(bool(expected))
@@ -92,7 +115,7 @@ def check(path, expected, *args):
     actual = {(item["code"], item["page"]) for item in report["findings"]}
     if actual != expected:
         raise AssertionError(f"Expected {expected}, found {actual}")
-    if report["pages"] != 2 or not report["fonts"]:
+    if report["pages"] != pages or not report["fonts"]:
         raise AssertionError("Expected page count and font inventory.")
 
 
@@ -145,6 +168,27 @@ def main():
         ("almost empty body with a head and folio", "page-sparse", {("page-sparse", 2)}, ()),
         ("explicitly allowed blank body", "page-sparse", set(), ("--allow-blank", "2")),
         ("material vector artwork in the absence of body text", "art-only", set(), ()),
+        ("horizontal table rules crossing visible text", "table-text-overlap",
+         {("table-text-overlap", 2)}, ()),
+        ("horizontal table rules with clear row padding", "table-text-clear", set(), ()),
+    ]
+    profile_tests = [
+        ("poster body inside the 22 mm margin", "poster", (1190.55, 1683.78, 63), set(), ()),
+        ("poster content crossing the body margin", "poster", (1190.55, 1683.78, 53),
+         {("text-in-margin", 1)}, ()),
+        ("slide text outside its inset", "slides", (864, 486, 48), {("text-in-margin", 1)}, ()),
+        ("slide with background and folio only", "slides", (864, 486, None),
+         {("page-sparse", 1)}, ()),
+        ("letter uses its deeper margin", "letter", (595.28, 841.89, 62),
+         {("text-in-margin", 1)}, ()),
+        ("letter text crossing the physical page", "letter", (595.28, 841.89, -12),
+         {("text-outside-page", 1)}, ()),
+        ("incorrect trim for a stock letter", "letter", (612, 792, 72),
+         {("page-size-unexpected", 1)}, ()),
+        ("explicit paper for a customized letter", "letter", (612, 792, 72),
+         set(), ("--paper", "Letter")),
+        ("custom margins and trim", "letter", (612, 792, 62),
+         set(), ("--margins", "60", "60", "60", "60")),
     ]
     if pdf is None or not shutil.which("pdffonts"):
         record("layout checks", "skip", "PyMuPDF and Poppler pdffonts are required")
@@ -160,6 +204,29 @@ def main():
                     record(name, "fail", str(error))
                 else:
                     record(name, "pass", "expected layout findings and exit status")
+            for index, (name, profile, geometry, expected, options) in enumerate(profile_tests):
+                path = Path(directory) / f"profile-{index}.pdf"
+                try:
+                    make_profile_pdf(pdf, path, *geometry)
+                    check(path, expected, "--profile", profile, *options, pages=1)
+                except (AssertionError, OSError, RuntimeError, subprocess.SubprocessError) as error:
+                    record(name, "fail", str(error))
+                else:
+                    record(name, "pass", "expected profile layout findings and exit status")
+            gallery = {
+                "report": 1, "book": 3, "letter": 1, "thesis": 3, "scientific-article": 1,
+                "manual": 1, "contract": 1, "cv": 1, "invoice": 1, "slides": 3,
+                "poster": 1, "large-print": 1,
+            }
+            for profile, pages in gallery.items():
+                name = f"native {profile} example"
+                try:
+                    check(EXAMPLES / f"{profile}.pdf", set(), "--profile", profile, "--gallery",
+                          pages=pages)
+                except (AssertionError, OSError, RuntimeError, subprocess.SubprocessError) as error:
+                    record(name, "fail", str(error))
+                else:
+                    record(name, "pass", "no layout findings in strict mode")
     if args.json:
         print(json.dumps(results, indent=2))
     if any(row["status"] == "fail" for row in results):

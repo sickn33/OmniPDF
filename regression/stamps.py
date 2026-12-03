@@ -145,6 +145,21 @@ def exercise(work):
                                       'Page III of IV', 'Page IV of IV', '']:
         raise ValueError(f'Roman pagination or unnumbered cover differs: {labels}')
 
+    for locale, options, expected in (
+            ('en', (), ['Page 3 of 4', 'Page 4 of 4']),
+            ('it', (), ['Pagina 3 di 4', 'Pagina 4 di 4']),
+            ('it', ('--page-label', 'Foglio {page}'), ['Foglio 3', 'Foglio 4'])):
+        output = work/f'pagination-{locale}-{len(options)}.pdf'
+        stamp(output, '--paginate', '--lang', locale, '--pages', '2,4', '--start', '3', *options)
+        labels = run('pdftotext', '-cropbox', '-layout', output, '-').stdout.decode().split('\f')
+        if [label.strip() for label in labels] != ['', expected[0], '', expected[1], '', '']:
+            raise ValueError(f'Localized pagination or explicit label differs: {labels}')
+
+    unused = work/'invalid-pagination-language.pdf'
+    reason = stamp(unused, '--text', 'DRAFT', '--lang', 'it', expected=1).stderr
+    if b'--lang require --paginate' not in reason or unused.exists():
+        raise ValueError('The pagination language was accepted in text stamp mode')
+
     mixed_page_contents(work)
     image_stamps(work, src, stamp)
     compare_artifacts(work, src, paginate)
