@@ -83,10 +83,10 @@ Run `scripts/doctor.py` with the Python interpreter the agent will use. The defa
 
 | Environment | Exercised on this release |
 |---|---|
-| macOS ARM64 | 166 regression checks passed, including OCR, signing, profile validation and typesetting. [macOS results](https://github.com/sickn33/OmniPDF/blob/v1.3.1/regression/evidence/macos-1.3.1.json) |
-| Ubuntu 24.04 x64 | 138 regression checks passed. CI also rebuilt twelve gallery entries and compared release archive checksums. [Linux results](https://github.com/sickn33/OmniPDF/blob/v1.3.1/regression/evidence/linux-1.3.1.json) |
+| macOS ARM64 | 170 regression checks passed, including OCR, signing, profile validation and typesetting. [macOS results](https://github.com/sickn33/OmniPDF/blob/v1.3.2/regression/evidence/macos-1.3.2.json) |
+| Ubuntu 24.04 x64 | 142 regression checks passed. CI also rebuilt twelve gallery entries and compared release archive checksums. [Linux results](https://github.com/sickn33/OmniPDF/blob/v1.3.2/regression/evidence/linux-1.3.2.json) |
 | Linux ARM64 (1.2.0) | Native Alpine checks and Ubuntu 24.04 userspace regression tests, including layout, PDF editing and rebuilding all twelve gallery entries |
-| Native Windows | Windows Server 2025 x64 passed 90 selected checks, including the 13-column Typst report. The stamp group also passed with Poppler 26.09. [Windows results](https://github.com/sickn33/OmniPDF/blob/v1.3.1/regression/evidence/windows-1.3.1.json) |
+| Native Windows | Windows Server 2025 x64 passed 94 selected checks, including the 13-column Typst report. The stamp group also passed with Poppler 26.09. [Windows results](https://github.com/sickn33/OmniPDF/blob/v1.3.2/regression/evidence/windows-1.3.2.json) |
 | Codex | English and Italian discovery scenarios with both the installed catalog and a focused catalog |
 | OpenCode | English and Italian discovery probes with observed skill tool calls |
 | Claude Code | Version 2.1.335 registered the project skill and slash command. An authenticated inference turn remains to be verified. |
