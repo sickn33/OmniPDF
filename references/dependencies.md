@@ -9,13 +9,13 @@ Use CPython **3.11 or newer** as the supported baseline for the helpers. Python 
 | Dependency | Minimum or feature required | Version exercised |
 |---|---|---|
 | CPython and PyMuPDF | CPython 3.11 and PyMuPDF 1.24.4+ with the `pymupdf` import for inspection. Use the exercised PyMuPDF version when working with newer layout, page-edit and redaction helpers. | 3.11.9 with PyMuPDF 1.24.4 for inspection and 1.27.1 for the local suite |
-| pypdf | Optional independent extraction in the smoke regression, with `PdfReader` and `PdfWriter`. | 3.17.4 and 6.5.0 |
+| pypdf | Optional independent extraction in the smoke regression, with `PdfReader` and `PdfWriter`. | 7.2.0 for the release suite. Older readers can insert spurious spaces in scientific text extraction. |
 | qpdf | 11.0+ for the JSON v2 workflows. 11.7+ for protected AES-256 input in `encrypt_pdf.py`. | 12.4.2 |
 | Poppler | Build containing the named utilities. Compare images and text with the same Poppler build for both sides. | 26.11.0 |
 | pikepdf | 10.1+ for this release's form helper, including `ExtendedAppearanceStreamGenerator`. Use the same tested baseline for the other pikepdf helpers. | 10.1.0 |
 | Pillow and ReportLab | Optional for photo compression and text stamps respectively. Use the tested versions when reproducing the regression. | Pillow 12.1.0 and ReportLab 4.4.7 |
 | Pandoc and Typst | Use Pandoc 3.14 as the baseline for the Markdown front end. Typst 0.15+ for the Typst route. | Pandoc 3.14 and Typst 0.15.1 |
-| WeasyPrint | Use 67.0 as the typesetting baseline. Profile output requires the corresponding `--pdf-variant` and downstream validation. | 67.0 |
+| WeasyPrint | Install WeasyPrint 70.0 or a maintained later version. Profile output requires the corresponding `--pdf-variant` and downstream validation. | 67.0 for the historical engine comparison; 70.0 for the release gallery |
 | OCRmyPDF, Tesseract | OCRmyPDF plus one supported rasterization backend and the required Tesseract language data. Use the tested versions for the facsimile regression. | OCRmyPDF 17.14.2 and Tesseract 5.5.4 |
 | OpenDataLoader PDF | Python 3.10+ and Java 11+ from upstream. Check that the CLI exposes the flags used in the extraction recipe. | OpenDataLoader PDF 2.5.24 locally installed |
 | veraPDF | Java installation and a CLI that supports the exact required profile. Use 1.30.4 to reproduce the PDF/A-2b and PDF/UA-1 checks. | 1.30.4 with OpenJDK 27.0.1.1 |
@@ -63,6 +63,8 @@ Versions in the right column describe the local tooling, with workflow results r
 | Image conversion | `img2pdf` for an ordered sequence. Poppler’s `pdftoppm` renders pages and `pdfimages` extracts embedded images. | PyMuPDF can render pages or extract image objects. Verify order, size and orientation. |
 | Create PDF/A-2b | Use the applicable route for WeasyPrint, LibreOffice or OCRmyPDF with its supported backend. Run veraPDF on the final bytes. | Choose the route by source type, preserving the original. [PDF/A-2b recipes](compression-and-archive.md#create-pdfa-2b) |
 | Press output and PDF/X | Printer-specified exporter, ICC profile and PDF/X preflight. Use Ghostscript if appropriate to the approved color workflow. | Deliver a geometry proof if useful and state outstanding color, finishing and profile acceptance. |
+
+For new image-processing environments use a current Pillow release. The Linux maintenance suite uses Pillow 13.0.0.
 
 ## Resolve a missing dependency
 
