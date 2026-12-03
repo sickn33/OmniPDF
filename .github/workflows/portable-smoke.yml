@@ -28,8 +28,7 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           brew install pandoc typst qpdf poppler
-          python scripts/typeset.py examples/first-report.md "$RUNNER_TEMP/first-report.pdf" \
-            --engine typst --profile report --quality publication --expect-pages 1
+          python scripts/first_report.py "$RUNNER_TEMP/first-report.pdf"
       - name: Install verified native Windows qpdf
         if: runner.os == 'Windows'
         shell: pwsh
@@ -111,6 +110,8 @@ jobs:
           if (-not $pandoc) { throw 'Pandoc executable missing from archive' }
           $env:PATH = "$($pandoc.DirectoryName);$env:PATH"
           python regression/typeset_profiles.py --wide-table-only --json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python regression/authoring_integrity.py --first-report-only --json
       - name: Test native Windows inventory, tagging, verification and layout
         if: runner.os == 'Windows'
         shell: pwsh
@@ -197,6 +198,11 @@ jobs:
           python regression/suite.py --group qpdf-smoke --group typst-smoke --group general --group incremental \
             --group inventory --group tagged --group verifiers --group stamps --group layout \
             --group typeset-profiles --group authoring-integrity --json | tee "$RUNNER_TEMP/linux-layout-and-operations.json"
+      - name: Test revised long documents and delivery receipts
+        shell: bash
+        run: |
+          python regression/suite.py --group long-documents --group delivery \
+            --tex "$RUNNER_TEMP/omnipdf-tools/tectonic" --json | tee "$RUNNER_TEMP/linux-long-documents-and-delivery.json"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22.22.0'
@@ -217,6 +223,7 @@ jobs:
           path: |
             ${{ runner.temp }}/linux-layout-and-operations.json
             ${{ runner.temp }}/linux-browser-and-editing.json
+            ${{ runner.temp }}/linux-long-documents-and-delivery.json
           if-no-files-found: warn
       - name: Rebuild and verify the sample gallery
         run: python scripts/gallery.py --check
@@ -235,8 +242,6 @@ jobs:
           runtime="$RUNNER_TEMP/OmniPDF runtime café"
           python -m zipfile -e "$archive" "$runtime"
           cd "$runtime/omnipdf"
-          env -u PYTHONPATH python scripts/doctor.py --route typeset-typst --route publication --json
-          env -u PYTHONPATH python scripts/typeset.py examples/first-report.md first-report.pdf \
-            --engine typst --profile report --quality publication --expect-pages 1
+          env -u PYTHONPATH python scripts/first_report.py first-report.pdf
           python -m zipfile -e "$kit" "$runtime"
           env -u PYTHONPATH python regression/suite.py --group authoring-integrity --json

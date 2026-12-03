@@ -1,5 +1,18 @@
 # OmniPDF release history
 
+## 1.6.0 · 2026-12-03
+
+- Bind visual review notes and page previews to the exact PDF and publication report in a delivery receipt.
+- Exercise revised report, preprint and thesis manuscripts with independent checks for values, references, languages and chapter openings.
+- Add one-command first-report setup and review instructions for macOS, Linux and Windows.
+
+- Check ordered Markdown occurrences, including compact lists and block quotes, without mixing body text and page furniture.
+- Verify wrapped table cells and distinguish a mismatched value from an inconclusive comparison.
+- Protect tagged PDF text structure and retain fill opacity on supported untagged edits.
+- Preserve book and thesis chapter openings inside transparent Typst groups.
+- Check dark text on dark backgrounds, apply the Python and Pandoc minima in the doctor, and add the publication quickstart to Windows CI.
+- Verify the HTML PDF/A example with both current and legacy WeasyPrint output-intent flags.
+
 ## 1.5.0 · 2026-12-03
 
 - Added publication checks to the typesetting command, with a JSON verdict and page proofs. The first-report example demonstrates the complete workflow.

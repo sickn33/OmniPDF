@@ -117,10 +117,11 @@ def markdown_metadata(args, source, pandoc):
     doc = json.loads(run([pandoc, "--from", "markdown+smart", "--to", "json", source],
                          capture_output=True).stdout)
     meta = doc["meta"]
+    heading_blocks = ast_nodes(doc["blocks"]) if args.profile in {"book", "thesis"} else iter(doc["blocks"])
+    h1 = [block for block in heading_blocks if block["t"] == "Header" and block["c"][0] == 1]
     title = args.title or meta_text(meta.get("title")).strip()
     if not title:
-        title = next((meta_text(block["c"][2]).strip() for block in doc["blocks"]
-                      if block["t"] == "Header" and block["c"][0] == 1), "") or source.stem
+        title = (meta_text(h1[0]["c"][2]).strip() if h1 else "") or source.stem
     language = args.lang or meta_text(meta.get("lang")) or "en"
     match = LANGUAGE.fullmatch(language)
     if not match:
@@ -171,9 +172,7 @@ def markdown_metadata(args, source, pandoc):
         meta.pop(key, None)
         if condition:
             meta[key] = {"t": "MetaBool", "c": True}
-    if not meta.get("title") and not any(
-        item["t"] == "Header" and item["c"][0] == 1 for item in doc["blocks"]
-    ):
+    if not meta.get("title") and not h1:
         meta["title"] = meta["pagetitle"]
     return doc
 

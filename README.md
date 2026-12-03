@@ -21,6 +21,8 @@ Try one of these requests with your document.
 - “Place my signature image on page 3 and keep the original file.”
 - “Compare these revisions. Return a text diff and images showing where each page changed.”
 
+For larger jobs, the full package includes a revised 15-page report, 6-page scientific preprint, and 29-page multilingual thesis as reproducible build cases. [Long-document verification](references/long-document-verification.md)
+
 ## Install in an agent
 
 1. Extract the runtime or full package. Keep the directory containing `SKILL.md`, `scripts/`, `references/` and `assets/` together and name it `omnipdf`. The full package adds the maintenance suite and its fixtures.
@@ -29,14 +31,46 @@ Try one of these requests with your document.
 
 ## Build your first report
 
-Install Python 3.11 or newer, Pandoc 3.14 or newer, Typst 0.15 or newer, qpdf and Poppler. Install a recent PyMuPDF in the Python environment that runs the commands. See [platform-specific installation and overrides](references/dependencies.md).
+Run the commands from the extracted `omnipdf` directory. If Python 3.11+, PyMuPDF, Pandoc 3.14+, Typst 0.15+, qpdf and Poppler are already available, run `python scripts/first_report.py` with that Python.
+
+### macOS with Homebrew
 
 ```sh
-python3 scripts/doctor.py --route typeset-typst --route publication
-python3 scripts/typeset.py examples/first-report.md first-report.pdf --engine typst --quality publication --expect-pages 1
+brew install python pandoc typst qpdf poppler
+python3 -m venv .venv
+.venv/bin/python -m pip install "PyMuPDF==1.27.1"
+.venv/bin/python scripts/first_report.py
 ```
 
-In PowerShell, use the Python command for your environment. The sample contains a table, equation, footnote and external link. Open `first-report.qa.json` for the checks and review `first-report.qa-pages/` before delivering the PDF. [Verified authoring workflow](references/typeset-profiles.md#generate-with-publication-checks)
+[Homebrew installation](https://brew.sh/) · [PyMuPDF wheels](https://pymupdf.readthedocs.io/en/latest/installation.html)
+
+### Linux x64 and ARM64
+
+Install Miniforge for your architecture and use a terminal where `conda` is available. The environment puts the required versions of the document tools on the same PATH as the selected Python.
+
+```sh
+conda create -n omnipdf --override-channels -c conda-forge python=3.12 pip "pandoc>=3.14" "typst>=0.15" qpdf poppler
+conda run -n omnipdf python -m pip install "PyMuPDF==1.27.1"
+conda run -n omnipdf python scripts/first_report.py
+```
+
+[Miniforge installation](https://github.com/conda-forge/miniforge#install) · [Conda environments](https://docs.conda.io/projects/conda/en/stable/user-guide/tasks/manage-environments.html)
+
+### Native Windows x64
+
+Install Miniforge and run the commands from its prompt with the current directory set to the extracted skill. The same commands work in PowerShell once Conda is available there.
+
+```powershell
+conda create -n omnipdf --override-channels -c conda-forge python=3.12 pip "pandoc>=3.14" "typst>=0.15" qpdf poppler
+conda run -n omnipdf python -m pip install "PyMuPDF==1.27.1"
+conda run -n omnipdf python scripts/first_report.py
+```
+
+[Miniforge for Windows](https://github.com/conda-forge/miniforge#windows) · [Native tool alternatives](references/dependencies.md)
+
+### Review the result
+
+Open `first-report.pdf`, check the findings in `first-report.qa.json` and inspect the page in `first-report.qa-pages/`. The report contains a table, equation, footnote and external link. For another run, choose a fresh name such as `python scripts/first_report.py another-report.pdf`. [Verified authoring and delivery](references/typeset-profiles.md#generate-with-publication-checks)
 
 ## Check the inspection workflow
 
@@ -91,6 +125,10 @@ Start with the [dependency table](references/dependencies.md). Each workflow use
 Run `scripts/doctor.py` with the Python interpreter the agent will use. The default command inventories the current Python environment and PATH. Use `--json` for machine-readable output, and `--help` to see the available routes. An explicit `--route` check exits with status 2 when a required dependency is missing. Passing a route check confirms dependency discovery. Use the applicable workflow guide to verify the PDF itself.
 
 ## Compatibility and evidence
+
+The v1.5.0 release at commit `61bbca4` passed 199 local macOS checks with zero skips. Its Linux regression job and smoke jobs on Windows, macOS and Ubuntu all passed. The Linux job also compiled a LaTeX preprint and tested the extracted runtime ZIP. [Release v1.5.0](https://github.com/sickn33/OmniPDF/releases/tag/v1.5.0) · [Release CI](https://github.com/sickn33/OmniPDF/actions/runs/47170996029)
+
+### Historical results
 
 | Environment | Recorded evidence |
 |---|---|

@@ -94,6 +94,10 @@ def add_defect(pdf, page, left, defect):
     elif defect == "text-invisible-on-light-background":
         page.insert_text((left, 250), "This readable text exists only in extraction.",
                          fontname="body", color=(1, 1, 1))
+    elif defect in {"text-invisible-on-dark-background", "dark-background-contrast"}:
+        page.draw_rect((left, 230, left + 240, 275), color=None, fill=(0, 0, 0))
+        color = (0, 0, 0) if defect == "text-invisible-on-dark-background" else (1, 1, 1)
+        page.insert_text((left + 8, 252), "Key label", fontname="body", color=color)
     elif defect == "possible-prose-in-running-head":
         page.insert_text((left, 35), "A second line of body text entered the header by mistake.", fontname="body")
         page.insert_text((left, 47), "A third line makes this look more like prose than a running head.", fontname="body")
@@ -174,6 +178,9 @@ def main():
         ("illegibly close prose baselines", "prose-text-overlap", {("prose-text-overlap", 2)}, ()),
         ("white text on white paper", "text-invisible-on-light-background",
          {("text-invisible-on-light-background", 2)}, ()),
+        ("short black label on black", "text-invisible-on-dark-background",
+         {("text-invisible-on-dark-background", 2)}, ()),
+        ("short white label on black", "dark-background-contrast", set(), ()),
         ("body content in the running-head zone", "possible-prose-in-running-head",
          {("possible-prose-in-running-head", 2)}, ()),
         ("literal TeX in extracted text", "raw-tex", {("raw-tex", 2)}, ()),

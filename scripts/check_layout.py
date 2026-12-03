@@ -484,24 +484,31 @@ def prose_collision(lines):
     return None
 
 
-def invisible_light_text(pdf, page):
-    traces = [item for item in page.get_texttrace()
-              if item["type"] in (0, 1) and len(item["chars"]) >= 12 and item["color"]
-              and min(item["color"]) >= .94]
+def invisible_text_contrast(pdf, page):
+    traces = []
+    for item in page.get_texttrace():
+        color = item["color"]
+        if item["type"] not in (0, 1) or len(item["chars"]) < 3 or not color:
+            continue
+        if min(color) >= .94:
+            traces.append(("light", item["bbox"]))
+        elif max(color) <= .06:
+            traces.append(("dark", item["bbox"]))
+    invisible = set()
     if not traces:
-        return False
+        return invisible
     image = page.get_pixmap(colorspace=pdf.csGRAY, annots=False)
     samples = image.samples
-    for trace in traces:
-        box = (pdf.Rect(trace["bbox"]) * page.rotation_matrix).irect & image.irect
-        if box.is_empty:
+    for tone, bounds in traces:
+        box = (pdf.Rect(bounds) * page.rotation_matrix).irect & image.irect
+        if box.is_empty or tone in invisible:
             continue
-        rows = [samples[(y - image.y) * image.stride + box.x0 - image.x:
+        rows = (samples[(y - image.y) * image.stride + box.x0 - image.x:
                         (y - image.y) * image.stride + box.x1 - image.x]
-                for y in range(box.y0, box.y1)]
-        if min(map(min, rows)) >= 247:
-            return True
-    return False
+                for y in range(box.y0, box.y1))
+        if all(min(row) >= 247 if tone == "light" else max(row) <= 8 for row in rows):
+            invisible.add(tone)
+    return invisible
 
 
 def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, add):
@@ -534,8 +541,8 @@ def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, 
     if collision:
         add("prose-text-overlap", f"Prose baselines are unusually close near y={collision.center_y:.1f} pt.",
             page=number, severity="error")
-    if invisible_light_text(pdf, page):
-        add("text-invisible-on-light-background", "Extractable light text leaves no contrasting raster marks.",
+    for tone in sorted(invisible_text_contrast(pdf, page)):
+        add(f"text-invisible-on-{tone}-background", f"Extractable {tone} text leaves no contrasting raster marks.",
             page=number, severity="error")
 
     for line in lines:

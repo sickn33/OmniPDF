@@ -105,7 +105,9 @@ def archive(work, case, validator, adapter):
             prefix = run(["brew", "--prefix"]).decode().strip()
             env["DYLD_FALLBACK_LIBRARY_PATH"] = os.pathsep.join(filter(None, [
                 str(Path(prefix) / "lib"), env.get("DYLD_FALLBACK_LIBRARY_PATH")]))
-        run(["weasyprint", "--pdf-variant", "pdf/a-2b", "--srgb", source, output], env=env)
+        help_text = run(["weasyprint", "--help"], env=env)
+        color_option = "--output-intent=srgb" if b"--output-intent" in help_text else "--srgb"
+        run(["weasyprint", "--pdf-variant", "pdf/a-2b", color_option, source, output], env=env)
     elif case == "Office":
         source = work / "archive.docx"
         with zipfile.ZipFile(source, "w") as package:

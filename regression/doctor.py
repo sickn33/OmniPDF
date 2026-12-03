@@ -9,11 +9,26 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from doctor import ROUTES, inspect, probe, route_issue
+from doctor import ROUTES, inspect, main as doctor_main, probe, route_issue
 from typeset import tool
 
 
 class DoctorTests(unittest.TestCase):
+    def test_refuses_python_below_runtime_minimum(self):
+        with patch.object(sys, "argv", ["doctor.py", "--route", "publication"]), \
+                patch("doctor.shutil.which", return_value="/tools/python"), \
+                patch("doctor.probe", return_value=(0, "3.10.18")), \
+                patch("sys.stderr"):
+            with self.assertRaises(SystemExit) as error:
+                doctor_main()
+        self.assertEqual(error.exception.code, 2)
+
+    def test_applies_documented_pandoc_minimum(self):
+        with patch("doctor.shutil.which", return_value="/tools/pandoc"), \
+                patch("doctor.probe", return_value=(0, "pandoc 3.13")):
+            info = inspect("pandoc", sys.executable, {})
+        self.assertIn("requires 3.14.0", route_issue("typeset-typst", "pandoc", info))
+
     def test_selects_qpdf_override_and_applies_route_specific_minimum(self):
         with patch("doctor.shutil.which", return_value="/tools chosen/qpdf") as which, \
                 patch("doctor.probe", return_value=(0, "qpdf version 11.6.4")) as probe:

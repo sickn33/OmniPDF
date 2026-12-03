@@ -4,6 +4,8 @@ Work on a copy in a fresh directory. Resolve printed folios such as *iv* or *A-1
 
 Before calling a standalone tool that rewrites existing pages, run `python3 scripts/rewrite_pdf.py first.pdf second.pdf --json` on all inputs. A failed preflight means the rewrite needs an approved unsigned source or a signature-aware workflow. The redaction helper deliberately creates and verifies an unsigned derivative.
 
+The shared publishing helper stages a completed file on the destination volume. It uses a fresh-name rename on Windows and a hard link on supported POSIX filesystems. When a POSIX destination disallows hard links, it uses an exclusive copy. On that fallback path, the finished name can become visible before all bytes have been copied. Treat a successful exit as the completion signal.
+
 ## Assemble or select pages
 
 Write the expected sequence for **each deliverable**. A request to merge A and B, split the merge and return pages 3, 1, 1 produces three outputs: the entire merge, a complete set of parts, and the separate selection.
@@ -78,7 +80,7 @@ python3 scripts/edit_pdf.py image corrected.pdf revised.pdf --page 2 --xref 17 -
 qpdf --check revised.pdf
 ```
 
-The text command accepts one complete horizontal span on an unrotated page, uses the selected built-in font and preserves the baseline, size and color. It checks extracted text order and preserves simple unstyled URI links that match the span, including their destinations and resized active areas. It stops for invisible OCR text, overlapping annotations, form fields and links that require structure or styling the command cannot preserve. For a visual change to a scanned caption, edit the raster artwork and rebuild its OCR layer. Proof the result against surrounding artwork and links. Use the permanent redaction workflow for confidential removals.
+The text command accepts one complete horizontal span on an unrotated page in an untagged PDF. It uses the selected built-in font and preserves the baseline, size, color and supported fill opacity. It checks extracted text order and preserves simple unstyled URI links that match the span, including their destinations and resized active areas. Regenerate tagged PDFs from editable source to preserve their reading structure. The command stops for invisible OCR text, overlapping annotations, form fields and rendering that it cannot preserve. For a visual change to a scanned caption, edit the raster artwork and rebuild its OCR layer. Proof the result against surrounding artwork and links. Use the permanent redaction workflow for confidential removals.
 
 Use the image object number reported by `pdfimages -list` for the relevant page. An object reused in several placements changes at every use. Supply the intended aspect ratio and check every placement. Inline images, isolated replacements of a shared object, and masks requiring separate changes need source editing or object-level analysis.
 

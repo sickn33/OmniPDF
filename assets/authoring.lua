@@ -12,6 +12,34 @@ local function comparable_title(value)
   return (stringify(value):gsub("‘", "'"):gsub("’", "'"):gsub("“", '"'):gsub("”", '"'))
 end
 
+local function elevate_chapter_groups(blocks, chapter, title_in_body)
+  local out = pandoc.List()
+  for _, block in ipairs(blocks) do
+    local contains_chapter = false
+    if block.t == "Div" then
+      block:walk({Header = function(header)
+        if header.level == chapter or (title_in_body and header.level == 1) then
+          contains_chapter = true
+        end
+      end})
+    end
+    if contains_chapter then
+      -- Pandoc wraps a Div in a Typst block. Page breaks require page flow.
+      if block.identifier ~= "" or #block.attributes > 0
+          or block.classes:includes("takeaway") or block.classes:includes("keeping-together") then
+        error("Move the chapter heading outside its named, attributed or unbreakable Div for Typst pagination.")
+      end
+      if block.classes:includes("page-start") then
+        out:insert(pandoc.RawBlock("typst", "#pagebreak(weak: true)"))
+      end
+      out:extend(elevate_chapter_groups(block.content, chapter, title_in_body))
+    else
+      out:insert(block)
+    end
+  end
+  return out
+end
+
 local function style_table(tbl)
   local count = #tbl.colspecs
   if count < 2 then return end
@@ -58,9 +86,15 @@ end
 function Pandoc(doc)
   local meta = doc.meta
   local profile = meta["omni-profile"] and stringify(meta["omni-profile"])
+  local typst_chapters = typst and (profile == "book" or profile == "thesis")
   local dedicated_title = profile == "letter" or profile == "thesis" or profile == "scientific-article"
     or profile == "invoice" or profile == "slides"
   local first = doc.blocks[1]
+  if typst_chapters then
+    while first and first.t == "Div" and not first.classes:includes("page-start") do
+      first = first.content[1]
+    end
+  end
   local chapter = 1
   local h1s, h2s = 0, 0
   doc:walk({Header = function(header)
@@ -71,6 +105,10 @@ function Pandoc(doc)
     and ((not meta.title and h1s == 1) or (meta.title and comparable_title(meta.title) == comparable_title(first)))
   if title_in_body and h1s == 1 and h2s > 0 then chapter = 2 end
   if dedicated_title and h1s == 0 and h2s > 0 then chapter = 2 end
+  if typst_chapters then
+    doc.blocks = elevate_chapter_groups(doc.blocks, chapter, title_in_body)
+    first = doc.blocks[1]
+  end
   if dedicated_title then
     if title_in_body then
       meta.title = pandoc.MetaInlines({pandoc.Span(first.content, first.attr)})

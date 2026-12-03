@@ -8,11 +8,15 @@ python3 scripts/typeset.py manuscript.md report.pdf --profile report --quality p
 
 The command stages the render and checks PDF structure, embedded fonts, stock layout and observable source anchors before it publishes the PDF at a fresh path. Supply `--expect-pages` or `--pdf-ua` when the brief requires those checks. After visual confirmation, use `--allow-blank PAGE` or `--allow-missing-head PAGE` for intentional exceptions. Use `--expect-head PAGE=TEXT` for exact furniture. These options can be repeated. Set `--report` or `--preview-dir` to choose fresh paths for the JSON report and thumbnails. They default to `report.qa.json` and `report.qa-pages/`. Use `--keep-work` with a fresh path to retain diagnostic intermediates, including rejected candidates, for local review.
 
-The JSON records the source and candidate hashes, renderer versions, page count, font inventory, individual check results and the status of visual review. Markdown checks compare headings, plain paragraphs, short unmerged table rows and supported external link destinations. Unverifiable simple rows block publication and are listed with their source values. Wrapped cells, repeated values and complex alignment can require an independent source comparison. Use the thumbnails and inspect complex tables, footnotes, charts, equations, citations and reading order at final size. A passing report marks the PDF ready for visual review. The visual review, venue requirements and requested conformance checks are separate results.
+The JSON records the source and candidate hashes, renderer versions, page count, font inventory, individual check results and the status of visual review. The Markdown comparison consumes each matching occurrence of a heading, plain paragraph, list item or block quote in body order. It excludes text in the stock running margins when matching text across pages, so body numbers stay part of the comparison. Short anchors must match a whole line.
+
+The table check uses visible row alignment, tagged cell text or geometric cell bounds. It accepts wrapped cells when it can match each value to its row and column. The report distinguishes a cell difference from an inconclusive association and lists the expected values. Both findings block publication. When the automated matches pass and other content needs manual review, the source check reports `partial`. This includes complex tables, captions, notes, images, equations and citations. External link checks confirm supported destinations. Inspect the remaining content and reading order at final size before delivering the PDF.
 
 Raw Markdown blocks and inline content are checked before routing. With `--engine auto`, compatible profiles can use WeasyPrint for raw HTML when there is no native math. An explicit incompatible route stops and names the raw format. For profiles that require WeasyPrint, supply equations as rendered SVGs with alternative text.
 
-Publication checks require `qpdf`, Poppler's `pdffonts` and `pdftotext`, and PyMuPDF in the current Python. For a native source, use the stock layout profile or run a layout check with the geometry specified by the publisher. For native LaTeX with the bundled preprint template, the publication route also rejects unresolved references or citations reported by Tectonic.
+Publication checks require `qpdf`, Poppler's `pdffonts`, `pdftotext` and `pdfinfo`, and PyMuPDF in the current Python. For a native source, use the stock layout profile or run a layout check with the geometry specified by the publisher. For native LaTeX with the bundled preprint template, the publication route also rejects unresolved references or citations reported by Tectonic.
+
+After inspecting the final pages, tie the review to the PDF and previews with the [delivery check](delivery.md). The QA report supplies the page hashes for that review record.
 
 ## Choose a profile
 
@@ -97,6 +101,8 @@ python3 scripts/typeset.py stories.md stories.pdf --profile book --paper 6x9 --t
 ```
 
 With `--expect-pages`, qpdf counts the candidate immediately before publication. A mismatch leaves the destination empty. Without this option, continuation pages are allowed. For free-flowing profiles, use a top-level fenced Div with class `page-start` to mark a source group that must start a fresh sheet. Check the boundary with extracted text on both pages.
+
+Typst book and thesis chapters can sit inside transparent fenced Divs. Chapter breaks apply there too. Put chapter headings outside containers with attributes or IDs, as well as callouts and groups that must stay together, so page breaks and container behavior stay explicit.
 
 | What you see | Correction and proof |
 | --- | --- |

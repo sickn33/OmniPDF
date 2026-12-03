@@ -29,7 +29,7 @@ ROUTES = {
     "html": ["weasyprint"],
     "markdown-footnotes": ["pandoc", "weasyprint"],
     "typeset-typst": ["pandoc", "typst"],
-    "publication": ["PyMuPDF", "qpdf", "pdffonts", "pdftotext"],
+    "publication": ["PyMuPDF", "qpdf", "pdffonts", "pdftotext", "pdfinfo"],
     "math": ["tectonic"],
     "office": ["soffice"],
     "forms": ["pikepdf.form", "qpdf"],
@@ -62,6 +62,7 @@ PYTHON_VERSION_PATTERN = re.compile(r"\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?")
 MINIMUMS = {
     "PyMuPDF": (1, 24, 4),
     "java": (11, 0, 0),
+    "pandoc": (3, 14, 0),
     "pikepdf.form": (10, 1, 0),
     "qpdf": (11, 0, 0),
     "typst": (0, 15, 0),
@@ -177,6 +178,8 @@ def main():
         parser.error(f"Python version probe failed. {python_version}. Choose a working interpreter with --python PATH.")
     if not PYTHON_VERSION_PATTERN.fullmatch(python_version):
         parser.error("The selected executable did not report a Python version. Choose an interpreter with --python PATH.")
+    if tuple(map(int, python_version.split(".")[:2])) < (3, 11):
+        parser.error(f"OmniPDF requires Python 3.11 or newer. Selected Python: {python_version}.")
 
     chosen = args.route or list(ROUTES)
     dependencies = {name: inspect(name, python, overrides)

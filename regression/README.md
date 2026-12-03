@@ -29,6 +29,8 @@ The test creates a two-page PDF, edits a separate copy, invokes OmniPDF's `inspe
 | typst-smoke | Native Typst article compilation, embedded math font and independent PDF checks |
 | typeset-profiles | Real Markdown conversion, source preservation, page and column geometry, citations, math, links and tags for the executable genre profiles. Requires PyMuPDF, Pandoc, Typst and WeasyPrint. |
 | authoring-integrity | Raw HTML routing, nested contents, profile-aware equation diagnostics and successful and rejected publication builds. |
+| long-documents | A multipage report, anonymous LaTeX paper and multilingual thesis with revisions, publication checks and independent content oracles. |
+| delivery | A blocked draft, repaired PDF, verified review receipt and negative controls for stale artifacts. |
 | general | Report creation, page operations, compression, OCR text and appearance, editing and redaction controls |
 | incremental | Signature detection across appended revisions, embedded PDFs and linearized files |
 | specialist | Forms, signatures, encryption, structured extraction, PDF/A, PDF/UA and keyboard links; see the [specialist suite](specialist/README.md) |
@@ -63,6 +65,10 @@ The checks cover the bundled fixtures. Certification of arbitrary PDFs, PDF/A, P
 The general group’s tool set is Poppler (`pdfinfo`, `pdffonts`, `pdftotext`, `pdftoppm`), qpdf, Pandoc and WeasyPrint with its native libraries. PyMuPDF is optional for generating an additional compression candidate. An installed program that crashes is a failure and includes diagnostics. A missing executable skips only affected checks. Insufficient compression to meet 700 bytes is reported separately from the verified lossless reduction.
 
 ## Independent runs
+
+Run `python3 regression/long_documents.py --output-dir long-document-proof` to retain the sources, chart assets, six PDFs, reports and page proofs. The directory must be fresh. The three pairs test a longer observation register, added held-out observations in a LaTeX preprint, and revised thesis headings and interview evidence. Each evidence JSON records the page counts, font and layout result, independent checks, source and PDF hashes and elapsed build time. The review state stays pending.
+
+For an agent's complete delivery exercise, give it the [brief](delivery-fixture/brief.md), [manuscript](delivery-fixture/manuscript.md) and [draft stylesheet](delivery-fixture/draft.css). The maintenance test uses synthetic attestations to exercise negative controls. A real review requires inspecting the pages and comparing the content to the approved source. [Delivery guide](../references/delivery.md)
 
 The [independent executor brief](executor/README.md) contains additional tasks that an agent must complete using the skill. The [activation probes](activation/README.md) measure whether an agent selects OmniPDF among neighboring skills. Run these evaluations separately when testing agent behavior or changing the skill description.
 

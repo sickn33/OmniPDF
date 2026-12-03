@@ -14,7 +14,7 @@ Use CPython **3.11 or newer** as the supported baseline for the helpers. Python 
 | Poppler | Build containing the named utilities. Compare images and text with the same Poppler build for both sides. | 26.11.0 |
 | pikepdf | 10.1+ for this release's form helper, including `ExtendedAppearanceStreamGenerator`. Use the same tested baseline for the other pikepdf helpers. | 10.1.0 |
 | Pillow and ReportLab | Optional for photo compression and text stamps respectively. Use the tested versions when reproducing the regression. | Pillow 12.1.0 and ReportLab 4.4.7 |
-| Pandoc and Typst | Use Pandoc 3.14 as the baseline for the Markdown front end. Typst 0.15+ for the Typst route. | Pandoc 3.14 and Typst 0.15.1 |
+| Pandoc and Typst | Pandoc 3.14+ for the Markdown front end. Typst 0.15+ for the Typst route. | Pandoc 3.14 and Typst 0.15.1 |
 | WeasyPrint | Install WeasyPrint 70.0 or a maintained later version. Profile output requires the corresponding `--pdf-variant` and downstream validation. | 67.0 for the historical engine comparison; 70.0 for the release gallery |
 | OCRmyPDF, Tesseract | OCRmyPDF plus one supported rasterization backend and the required Tesseract language data. Use the tested versions for the facsimile regression. | OCRmyPDF 17.14.2 and Tesseract 5.5.4 |
 | OpenDataLoader PDF | Python 3.10+ and Java 11+ from upstream. Check that the CLI exposes the flags used in the extraction recipe. | OpenDataLoader PDF 2.5.24 locally installed |
@@ -56,7 +56,7 @@ Versions in the right column describe the local tooling, with workflow results r
 | Operation | Tools | Alternative or limitation |
 |---|---|---|
 | Markdown or native Typst to PDF | Pandoc and Typst for Markdown, or Typst for native sources. Typeset through `scripts/typeset.py`. | Use WeasyPrint for HTML, custom CSS or when the Typst toolchain is unavailable. |
-| Publication checks | The selected renderer, qpdf, Poppler's `pdffonts` and `pdftotext`, and PyMuPDF. | Run `doctor.py --route publication` with the renderer's route. Review all page previews and the outstanding checks in the JSON report. |
+| Publication checks | The selected renderer, qpdf, Poppler's `pdffonts`, `pdftotext` and `pdfinfo`, and PyMuPDF. | Run `doctor.py --route publication` with the renderer's route. Review all page previews and the outstanding checks in the JSON report. |
 | HTML or Markdown to PDF | [WeasyPrint](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html#installation) with its native text libraries. Pandoc can convert Markdown. | Use a browser print engine with print CSS or an Office exporter. Check fonts, pagination, links and any requested tags. |
 | Live page to PDF | Node with Playwright and its Chromium or Chrome for `web_to_pdf.cjs`. | A fresh browser runs print CSS. Authenticated content may require an interactive export. |
 | Mathematical publications | Tectonic, or a TeX installation with LuaLaTeX/XeLaTeX, required fonts, packages and bibliography tools. | Select an engine compatible with the venue template. Offline builds need cached packages. Check equations, glyphs and references in the export. |

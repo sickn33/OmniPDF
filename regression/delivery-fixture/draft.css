@@ -1,0 +1,2 @@
+/* Draft table layout. The row selector needs review before final delivery. */
+tbody tr:last-child { display: none; }

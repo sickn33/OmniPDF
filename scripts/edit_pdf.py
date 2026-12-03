@@ -29,7 +29,7 @@ def replacement_links(page, old_box, new_box):
             keys = set(document.xref_get_keys(xref)) if xref > 0 else set()
             border = document.xref_get_key(xref, 'BS/W') if xref > 0 else ('null', 'null')
             action = document.xref_get_key(xref, 'A')[1] if xref > 0 else ''
-            if (link['kind'] != pdf.LINK_URI or document.xref_get_key(document.pdf_catalog(), 'StructTreeRoot')[0] != 'null'
+            if (link['kind'] != pdf.LINK_URI
                     or keys - {'Type', 'Subtype', 'Rect', 'A', 'BS', 'NM', 'P'}
                     or border != ('int', '0') or set(re.findall(r'/([A-Za-z]+)\b', action.split('(', 1)[0])) != {'S', 'URI'}
                     or document.xref_get_key(xref, 'A/Next')[0] != 'null'
@@ -45,6 +45,9 @@ def replacement_links(page, old_box, new_box):
 
 
 def replace_span(page, old, new, fontname, width):
+    document = page.parent
+    if document.xref_get_key(document.pdf_catalog(), 'StructTreeRoot')[0] != 'null':
+        raise ValueError('Direct text editing would break the tagged PDF structure. Regenerate the PDF from its editable source.')
     if page.rotation:
         raise ValueError('This text edit requires an unrotated page')
     if any(annot.type[0] == pdf.PDF_ANNOT_REDACT for annot in page.annots()):
@@ -67,9 +70,12 @@ def replace_span(page, old, new, fontname, width):
     advance = font.text_length(new, fontsize=span['size'])
     box = pdf.Rect(span['bbox'])
     limit = pdf.Rect(box.x0, box.y0, box.x0 + advance, box.y1)
-    if any((item['type'] == 3 or item['opacity'] == 0) and box.intersects(pdf.Rect(item['bbox']))
-           for item in page.get_texttrace()):
+    traces = [item for item in page.get_texttrace() if box.intersects(pdf.Rect(item['bbox']))]
+    if any(item['type'] == 3 or item['opacity'] == 0 for item in traces):
         raise ValueError('The span intersects invisible text, possibly an OCR layer. Edit the image and rebuild OCR for a visual change.')
+    opacities = {item['opacity'] for item in traces}
+    if len(opacities) != 1 or any(item['type'] != 0 or item.get('layer') for item in traces):
+        raise ValueError('The span has rendering properties that cannot be preserved. Edit the native source.')
     if advance > width or limit not in page.rect:
         raise ValueError('Replacement extends beyond the approved width or visible page')
     if any((box.intersects(pdf.Rect(other['bbox'])) or limit.intersects(pdf.Rect(other['bbox'])))
@@ -81,7 +87,7 @@ def replace_span(page, old, new, fontname, width):
     page.add_redact_annot(box, fill=False, cross_out=False)
     page.apply_redactions(images=0, graphics=0)
     page.insert_text(span['origin'], new, fontname=fontname, fontsize=span['size'],
-                     color=pdf.sRGB_to_pdf(span['color']))
+                     color=pdf.sRGB_to_pdf(span['color']), fill_opacity=opacities.pop())
     for link in replacements:
         page.insert_link(link)
     if page.get_text() != expected.replace(old, new):

@@ -227,7 +227,7 @@ def signed_redaction_derivative(folder):
 def text_layer_and_links(folder):
     uri = 'https://example.test/guide'
     outputs = {}
-    for case in ('visible', 'linked', 'ocr', 'mixed', 'structured-link'):
+    for case in ('visible', 'linked', 'ocr', 'mixed', 'structured-link', 'tagged-paragraph', 'translucent'):
         source, edited = (folder / f'{case}-{suffix}.pdf' for suffix in ('source', 'edited'))
         with fitz.open() as document:
             page = document.new_page()
@@ -240,23 +240,27 @@ def text_layer_and_links(folder):
                     page.insert_image(page.rect, pixmap=image)
                 page.insert_text((72, 90), 'Scan caption', render_mode=3)
             if case != 'ocr':
-                page.insert_text((72, 145), 'Old label')
+                page.insert_text((72, 145), 'Old label', fill_opacity=.2 if case == 'translucent' else 1)
             if case in {'linked', 'structured-link'}:
                 box, = page.search_for('Old label')
                 page.insert_link({'kind': fitz.LINK_URI, 'from': box, 'uri': uri})
-                if case == 'structured-link':
-                    # A marked link must stop before rebuilding its annotation.
-                    root = document.get_new_xref()
-                    document.update_object(root, '<</Type/StructTreeRoot /K[]>>')
-                    document.xref_set_key(document.pdf_catalog(), 'StructTreeRoot', f'{root} 0 R')
+            if case in {'structured-link', 'tagged-paragraph'}:
+                root, paragraph = (document.get_new_xref() for _ in range(2))
+                document.update_object(root, f'<</Type/StructTreeRoot /K [{paragraph} 0 R] '
+                                       f'/ParentTree <</Nums [0 [{paragraph} 0 R]]>>>>')
+                document.update_object(paragraph, f'<</Type/StructElem /S/P /P {root} 0 R /Pg {page.xref} 0 R /K 0>>')
+                document.xref_set_key(document.pdf_catalog(), 'StructTreeRoot', f'{root} 0 R')
+                document.xref_set_key(page.xref, 'StructParents', '0')
+                stream, = page.get_contents()
+                document.update_stream(stream, b'/P <</MCID 0>> BDC\n' + document.xref_stream(stream) + b'\nEMC')
             document.save(source)
         old = 'Scan caption' if case == 'ocr' else 'Old label'
         result = subprocess.run([sys.executable, SCRIPTS / 'edit_pdf.py', 'text', source, edited, '--page', '1',
                                  '--old', old, '--new', 'Longer label', '--font', 'helv', '--max-width', '100'],
                                 capture_output=True, timeout=30)
         outputs[case] = edited
-        if case in {'ocr', 'structured-link'}:
-            diagnostic = b'invisible text' if case == 'ocr' else b'cannot be preserved'
+        if case in {'ocr', 'structured-link', 'tagged-paragraph'}:
+            diagnostic = b'invisible text' if case == 'ocr' else b'tagged PDF structure'
             assert result.returncode == 1 and diagnostic in result.stderr and not edited.exists(), result.stderr
         else:
             assert result.returncode == 0, result.stderr
@@ -268,7 +272,10 @@ def text_layer_and_links(folder):
     with fitz.open(outputs['mixed']) as document:
         traces = document[0].get_texttrace()
         assert [trace['type'] for trace in traces] == [3, 0] and 'Scan caption' in document[0].get_text()
-    return 'Visible and mixed-page edits succeeded; the URI and its new rectangle survived; OCR and tagged links stopped safely'
+    with fitz.open(outputs['translucent']) as document:
+        trace, = document[0].get_texttrace()
+        assert abs(trace['opacity'] - .2) < .001 and 'Longer label' in document[0].get_text()
+    return 'URI and opacity survived supported edits. Invisible OCR and tagged content were refused.'
 
 
 def redaction_test(folder):

@@ -1,0 +1,80 @@
+"""Bind a PDF and the reported visual review to a successful publication run."""
+import argparse
+import json
+from pathlib import Path
+import sys
+
+from publication_checks import digest
+
+
+def read_object(path):
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, dict) or type(value.get("schema")) is not int or value["schema"] != 1:
+        raise ValueError(f"{path.name} must be a schema 1 JSON object.")
+    return value
+
+
+def index_pages(entries, count, label):
+    if (not isinstance(entries, list) or type(count) is not int or count < 1 or len(entries) != count
+            or any(not isinstance(entry, dict) or type(entry.get("page")) is not int for entry in entries)):
+        raise ValueError(f"{label} must contain one entry for each physical page.")
+    pages = {entry["page"]: entry for entry in entries}
+    if set(pages) != set(range(1, count + 1)):
+        raise ValueError(f"{label} has missing, duplicated or invalid page numbers.")
+    return pages
+
+
+def verify_delivery(pdf, qa_path, review_path, preview_dir=None):
+    qa = read_object(qa_path)
+    review = read_object(review_path)
+    checks = qa["checks"]
+    if (qa["status"] != "ready-for-visual-review"
+            or checks["pdf_structure"]["status"] != "pass" or checks["layout"]["status"] != "pass"
+            or any(check["status"] in {"fail", "inconclusive"} for check in checks.values())):
+        raise ValueError("The PDF requires a successful publication build before delivery.")
+    sha = digest(pdf)
+    if sha != qa["candidate_sha256"] or sha != review["candidate_sha256"]:
+        raise ValueError("The PDF hash differs from the publication report or review. Review the current PDF.")
+    preview_path = preview_dir or Path(qa["visual_review"]["preview_directory"])
+    count = qa["pages"]
+    previews = index_pages(qa["visual_review"]["previews"], count, "Preview manifest")
+    reviewed = index_pages(review["pages"], count, "Review record")
+    for page, preview in previews.items():
+        name = f"page-{page:04d}.png"
+        if preview["file"] != name or digest(preview_path / name) != preview["sha256"]:
+            raise ValueError(f"Page {page} preview differs from the publication report.")
+        entry = reviewed[page]
+        if entry.get("preview_sha256") != preview["sha256"] or entry.get("outcome") != "pass":
+            raise ValueError(f"Page {page} needs a passing review of the matching preview.")
+    anchors = checks["source_anchors"]
+    required = set(anchors.get("manual_review", {}))
+    if anchors["status"] == "manual-review" and not required:
+        required.add("native source fidelity")
+    notes = review.get("manual_review", {})
+    if not isinstance(notes, dict):
+        raise ValueError("Manual review must be an object with a note for each checked category.")
+    missing = sorted(key for key in required if not isinstance(notes.get(key), str) or not notes[key].strip())
+    if missing:
+        raise ValueError("Record the results of the required manual checks: " + ", ".join(missing))
+    return {"schema": 1, "status": "verified-delivery", "pdf_sha256": sha,
+            "qa_sha256": digest(qa_path), "review_sha256": digest(review_path),
+            "pages": count, "manual_categories_reported": sorted(required),
+            "review_basis": "Reviewer attestation bound to the PDF and previews by SHA-256"}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("pdf", type=Path)
+    parser.add_argument("report", type=Path)
+    parser.add_argument("--review", type=Path, required=True, help="review record written after inspecting the PDF")
+    parser.add_argument("--preview-dir", type=Path, help="directory with the original PNGs after relocation")
+    args = parser.parse_args()
+    try:
+        result = verify_delivery(args.pdf, args.report, args.review, args.preview_dir)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+        parser.exit(1, f"Delivery incomplete. {error}\n")
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()
