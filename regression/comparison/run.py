@@ -53,6 +53,8 @@ def provision(directory, cache, needed):
         command('img2pdf', str(title.with_suffix('.png')), '--nodate', '-o', str(directory / 'scan.pdf'))
     if 'operations-brief.md' in needed:
         shutil.copyfile(HERE / 'operations-brief.md', directory / 'operations-brief.md')
+    if 'financial-brief.md' in needed:
+        shutil.copyfile(HERE / 'financial-brief.md', directory / 'financial-brief.md')
     if 'incident-internal.pdf' in needed:
         from publication import create_incident
         create_incident(directory / 'incident-internal.pdf')
@@ -183,6 +185,9 @@ def run(job, inputs, input_hashes, skills, options, timeout, evidence_directory)
                 if case_name in {'authoring', 'redaction'}:
                     from publication import authoring_checks, redaction_checks
                     checks_by_case.update(authoring=authoring_checks, redaction=redaction_checks)
+                if case_name == 'wide-financial-report':
+                    from wide_report import wide_report_checks
+                    checks_by_case[case_name] = wide_report_checks
                 artifact_checks, measurements = checks_by_case[case_name](workspace, output)
                 checks.update(artifact_checks)
             except (OSError, RuntimeError, ValueError, KeyError, subprocess.CalledProcessError) as error:

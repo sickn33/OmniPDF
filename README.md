@@ -83,10 +83,10 @@ Run `scripts/doctor.py` with the Python interpreter the agent will use. The defa
 
 | Environment | Exercised on this release |
 |---|---|
-| macOS ARM64 | 134 regression checks passed, including Markdown composition, permanent redaction, OCR, signing and PDF/UA validation. The twelve gallery entries also passed their layout checks. [macOS results](https://github.com/sickn33/OmniPDF/blob/v1.3.0/regression/evidence/macos-1.3.0.json) |
-| Ubuntu 24.04 x64 | 106 regression checks passed. The job also rebuilt all twelve gallery entries and verified archive reproducibility. [Linux run](https://github.com/sickn33/OmniPDF/actions/runs/47119723917/job/144300192868) |
+| macOS ARM64 | 166 regression checks passed, including OCR, signing, profile validation and typesetting. [macOS results](https://github.com/sickn33/OmniPDF/blob/v1.3.1/regression/evidence/macos-1.3.1.json) |
+| Ubuntu 24.04 x64 | 138 regression checks passed. CI also rebuilt twelve gallery entries and compared release archive checksums. [Linux results](https://github.com/sickn33/OmniPDF/blob/v1.3.1/regression/evidence/linux-1.3.1.json) |
 | Linux ARM64 (1.2.0) | Native Alpine checks and Ubuntu 24.04 userspace regression tests, including layout, PDF editing and rebuilding all twelve gallery entries |
-| Native Windows | Windows Server 2025 x64 passed 64 checks covering tool discovery, PDF inventory, editing, incremental updates, tag structure, stamps, visual verification, layout and Typst. The stamp group also passed with Poppler 26.09. [Windows run](https://github.com/sickn33/OmniPDF/actions/runs/47120417498/job/144302618691) |
+| Native Windows | Windows Server 2025 x64 passed 90 selected checks, including the 13-column Typst report. The stamp group also passed with Poppler 26.09. [Windows results](https://github.com/sickn33/OmniPDF/blob/v1.3.1/regression/evidence/windows-1.3.1.json) |
 | Codex | English and Italian discovery scenarios with both the installed catalog and a focused catalog |
 | OpenCode | English and Italian discovery probes with observed skill tool calls |
 | Claude Code | Version 2.1.335 registered the project skill and slash command. An authenticated inference turn remains to be verified. |

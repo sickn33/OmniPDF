@@ -1,0 +1,702 @@
+{
+  "system": "Ubuntu 24.04 x64",
+  "job": "https://github.com/sickn33/OmniPDF/actions/runs/47125236768/job/144319698320",
+  "commit": "9b77b01fc5077b18331d8ef93029ab998d8a2ed6",
+  "counts": {
+    "pass": 138,
+    "fail": 0,
+    "skip": 0
+  },
+  "results": [
+    {
+      "group": "qpdf-smoke",
+      "name": "native qpdf page reorder, selective rotation and validation",
+      "status": "pass"
+    },
+    {
+      "group": "typst-smoke",
+      "name": "native Typst compilation and independent article inspection",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "fixture-integrity",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "live: markdown to PDF",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "live: page-bottom footnotes and endnote control",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "live: merge/split/select",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "live: compression helper",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "live: compression with trailer Info and XMP",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reference: searchable.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reference: facsimile-minor-rendering.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reference: edited.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reference: public.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: duplicate-title.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: joined-identifier.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: facsimile-erased-glyph.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: late-replacement.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: lost-metadata.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: lost-permanent-id.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: hidden-copy.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: visible-copy.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: visible-identifier-edge.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: lost-trailer-info.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: lost-xmp.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "general",
+      "name": "reject: omitted merge",
+      "status": "pass"
+    },
+    {
+      "group": "incremental",
+      "name": "unsigned-twice-incremental.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "incremental",
+      "name": "signature-in-prior-revision.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "incremental",
+      "name": "unsigned-with-embedded-pdf.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "incremental",
+      "name": "unsigned-xref-stream-linearized.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "incremental",
+      "name": "signed-linearized.pdf",
+      "status": "pass"
+    },
+    {
+      "group": "inventory",
+      "name": "test_boxes_xfa_encryption_and_passwords",
+      "status": "pass"
+    },
+    {
+      "group": "inventory",
+      "name": "test_compression_timeouts",
+      "status": "pass"
+    },
+    {
+      "group": "inventory",
+      "name": "test_signed_and_tagged",
+      "status": "pass"
+    },
+    {
+      "group": "inventory",
+      "name": "test_text_painting",
+      "status": "pass"
+    },
+    {
+      "group": "tagged",
+      "name": "qpdf JSON v2 schema",
+      "status": "pass"
+    },
+    {
+      "group": "tagged",
+      "name": "tagged document metadata and figures",
+      "status": "pass"
+    },
+    {
+      "group": "tagged",
+      "name": "explicit table-header references",
+      "status": "pass"
+    },
+    {
+      "group": "tagged",
+      "name": "scoped table headers",
+      "status": "pass"
+    },
+    {
+      "group": "tagged",
+      "name": "portable indexed-copy publication",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "visual exact facsimile",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "visual tolerant facsimile",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "visual exact finds faint change",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "visual finds erased glyph",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "compression preserves metadata",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "compression detects removed XMP",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "compression detects removed Info",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "compression enforces byte cap",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction clean region",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction attachment payload",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction visible raster residue",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction missing region refuses pass",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction reads utf-8 attachment without echoing target",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction reads utf-16-le attachment without echoing target",
+      "status": "pass"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction reads utf-16-be attachment without echoing target",
+      "status": "pass"
+    },
+    {
+      "group": "stamps",
+      "name": "Stamp geometry, roman pagination, signatures, PDF comparison and photograph trials",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "report with embedded fonts and known heads",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "book with mirrored margins and paragraph indents",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "book using paragraph spacing",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "book with visually undifferentiated paragraphs",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "book heading set like prose",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "book heading crowded against prose",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "unembedded font",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "missing expected font",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "embedded foreign font under the default policy",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "explicit font policy allowing documented non-stock type",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "text crossing the body margin",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "text extending beyond the physical page",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "literal TeX in extracted text",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "bookmark heading stranded at the page end",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "missing running head on a chapter opener",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "top folio without a running head",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "explicitly allowed omitted head",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "unexpected running head",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "extra text alongside the expected running head",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "almost empty body with a head and folio",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "explicitly allowed blank body",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "material vector artwork in the absence of body text",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "horizontal table rules crossing visible text",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "horizontal table rules with clear row padding",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "poster body inside the 22 mm margin",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "poster content crossing the body margin",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "slide text outside its inset",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "slide with background only",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "slide text enters its top margin",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "slide with an explicitly expected running head",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "letter uses its deeper margin",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "letter text crossing the physical page",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "incorrect trim for a stock letter",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "explicit paper for a customized letter",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "custom margins and trim",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "native report example",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "native book example",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "native letter example",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "native thesis example",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "native scientific-article example",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "native manual example",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "native contract example",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "native cv example",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "native invoice example",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "native slides example",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "native poster example",
+      "status": "pass"
+    },
+    {
+      "group": "layout",
+      "name": "native large-print example",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "letter / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "letter / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "thesis / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "thesis / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "A4 thesis with Italian abstract and running heads / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "A4 thesis with Italian abstract and running heads / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "scientific-article / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Letter article with Italian abstract / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Letter article with a wide table / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "scientific article with a wide table / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "13-column report table with padded, aligned cells / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "scientific-article / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "letter with native math / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Legal-size manual / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "fixed-size slides with a paper override / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "matching quoted title override / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "inferred quoted title / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "matching quoted title override / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "inferred quoted title / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "report / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "book / typst",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "manual / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "contract / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "cv / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "invoice / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "slides / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "large-print / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "poster / weasyprint",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "insertion and deletion",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "outline merge",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "blank, crop and imposition",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "flatten and grayscale",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "permanent redaction",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "private redaction diagnostics",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "authorized password removal",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "text, image and document objects",
+      "status": "pass"
+    },
+    {
+      "group": "operations",
+      "name": "web capture",
+      "status": "pass"
+    }
+  ]
+}

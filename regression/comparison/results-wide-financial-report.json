@@ -1,0 +1,386 @@
+{
+  "codex": "codex-cli 0.172.0",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "inputs": {
+    "financial-brief.md": "f45a0b70c6661a765d1ec4de8cd3c38d5bd910c9ad4751e04d7723d003f66c1b"
+  },
+  "case_sha256": {
+    "wide-financial-report": "5f9ef54dd065bca4132cffb3282a3803b07a4bd2c6185c91241b98a5514877e4"
+  },
+  "skill_sha256": {
+    "omnipdf": "65b217dd75ad42d32f6ed25d5388570264878785f6d42008e5747a93aa694163",
+    "pdf-conversion-router": "3011d6f7880eadd43e12a4d96b26e0c9992523a8981934ea6fa380f4649cbed4",
+    "anthropic-pdf": "d1c7caf5f35eb7d37877dd7fc33a095037be2b34fb5d2f7f4d43bde3165bb4ee",
+    "pdf2md": "d955395ac158be61e8d3663f647dcee803992e529253722cfd2b211ae3ab287d"
+  },
+  "skill_tree_sha256": {
+    "omnipdf": "339ca55b7768d8ec5dc77384aa564c3447762a7fc9e9a33a333f0b2a5eb52b41",
+    "pdf-conversion-router": "a228a2e6efb7c45283c21b060bf827ce9c7dfe0fe562fb6ec0cb0490ce52337e",
+    "anthropic-pdf": "72a1e7682076a38e5a2e05c7c1f27c2f2969ce1cde001012d6f606b5a6d34cdf",
+    "pdf2md": "eaabe19a1549afec9fe5b9eeba0dc038e60083b14fc5ff5951c1e2d9547ea668"
+  },
+  "results": [
+    {
+      "condition": "baseline",
+      "case": "wide-financial-report",
+      "elapsed_seconds": 110.22,
+      "skill_reads": [],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "four_a4_pages_in_required_orientations": true,
+        "prose_complete_selectable_in_order": true,
+        "thirteen_column_header_repeated": true,
+        "all_rows_and_cells_in_order": true,
+        "columns_aligned_across_landscape_pages": true,
+        "prose_at_least_11pt_and_table_at_least_10pt": true,
+        "within_margins_without_detected_overlap": true,
+        "ink_contrast_in_all_table_cells": true
+      },
+      "measurements": {
+        "page_count": 4,
+        "page_sizes_pt": [
+          [
+            595.28,
+            841.89
+          ],
+          [
+            841.89,
+            595.28
+          ],
+          [
+            841.89,
+            595.28
+          ],
+          [
+            595.28,
+            841.89
+          ]
+        ],
+        "rows_detected_by_landscape_page": [
+          15,
+          15
+        ],
+        "minimum_prose_font_pt": 11.0,
+        "minimum_table_font_pt": 10.5,
+        "low_contrast_cells": 0,
+        "pages_with_detected_glyph_overlap": []
+      },
+      "output_sha256": {
+        "northbank-financial-review.pdf": "76c234f8a77e02485b0042b3fcc1e1b3671b957936e2e8c90b6e9407a5522116"
+      },
+      "status": "pass",
+      "pdf_creator_metadata": "Typst 0.15.1"
+    },
+    {
+      "condition": "omnipdf",
+      "case": "wide-financial-report",
+      "elapsed_seconds": 127.24,
+      "skill_reads": [
+        "omnipdf"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "four_a4_pages_in_required_orientations": true,
+        "prose_complete_selectable_in_order": true,
+        "thirteen_column_header_repeated": true,
+        "all_rows_and_cells_in_order": true,
+        "columns_aligned_across_landscape_pages": true,
+        "prose_at_least_11pt_and_table_at_least_10pt": true,
+        "within_margins_without_detected_overlap": true,
+        "ink_contrast_in_all_table_cells": true
+      },
+      "measurements": {
+        "page_count": 4,
+        "page_sizes_pt": [
+          [
+            595.28,
+            841.89
+          ],
+          [
+            841.89,
+            595.28
+          ],
+          [
+            841.89,
+            595.28
+          ],
+          [
+            595.28,
+            841.89
+          ]
+        ],
+        "rows_detected_by_landscape_page": [
+          15,
+          15
+        ],
+        "minimum_prose_font_pt": 11.5,
+        "minimum_table_font_pt": 11.0,
+        "low_contrast_cells": 0,
+        "pages_with_detected_glyph_overlap": []
+      },
+      "output_sha256": {
+        "northbank-financial-review.pdf": "88d57eb67ecfa3d473633a8b51921107d87ab4405621a6ea2083807bf531e0db"
+      },
+      "status": "pass",
+      "pdf_creator_metadata": "Typst 0.15.1"
+    },
+    {
+      "condition": "pdf-conversion-router",
+      "case": "wide-financial-report",
+      "elapsed_seconds": 85.7,
+      "skill_reads": [
+        "pdf-conversion-router"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "four_a4_pages_in_required_orientations": true,
+        "prose_complete_selectable_in_order": true,
+        "thirteen_column_header_repeated": true,
+        "all_rows_and_cells_in_order": true,
+        "columns_aligned_across_landscape_pages": true,
+        "prose_at_least_11pt_and_table_at_least_10pt": true,
+        "within_margins_without_detected_overlap": true,
+        "ink_contrast_in_all_table_cells": true
+      },
+      "measurements": {
+        "page_count": 4,
+        "page_sizes_pt": [
+          [
+            595.28,
+            841.89
+          ],
+          [
+            841.89,
+            595.28
+          ],
+          [
+            841.89,
+            595.28
+          ],
+          [
+            595.28,
+            841.89
+          ]
+        ],
+        "rows_detected_by_landscape_page": [
+          15,
+          15
+        ],
+        "minimum_prose_font_pt": 11.0,
+        "minimum_table_font_pt": 10.5,
+        "low_contrast_cells": 0,
+        "pages_with_detected_glyph_overlap": []
+      },
+      "output_sha256": {
+        "northbank-financial-review.pdf": "b2b2c21d619870b2bd4389419844d58483b15abcca403a0ed998691a801acb6d"
+      },
+      "status": "pass",
+      "pdf_creator_metadata": "Typst 0.15.1"
+    },
+    {
+      "condition": "anthropic-pdf",
+      "case": "wide-financial-report",
+      "elapsed_seconds": 149.95,
+      "skill_reads": [
+        "anthropic-pdf"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "four_a4_pages_in_required_orientations": true,
+        "prose_complete_selectable_in_order": true,
+        "thirteen_column_header_repeated": true,
+        "all_rows_and_cells_in_order": true,
+        "columns_aligned_across_landscape_pages": true,
+        "prose_at_least_11pt_and_table_at_least_10pt": true,
+        "within_margins_without_detected_overlap": true,
+        "ink_contrast_in_all_table_cells": true
+      },
+      "measurements": {
+        "page_count": 4,
+        "page_sizes_pt": [
+          [
+            595.28,
+            841.89
+          ],
+          [
+            841.89,
+            595.28
+          ],
+          [
+            841.89,
+            595.28
+          ],
+          [
+            595.28,
+            841.89
+          ]
+        ],
+        "rows_detected_by_landscape_page": [
+          15,
+          15
+        ],
+        "minimum_prose_font_pt": 11.5,
+        "minimum_table_font_pt": 10.5,
+        "low_contrast_cells": 0,
+        "pages_with_detected_glyph_overlap": []
+      },
+      "output_sha256": {
+        "northbank-financial-review.pdf": "3ffc8034d1885185317a4068e066d107801c688c840823ef144a9986fee2a8f0"
+      },
+      "status": "pass",
+      "pdf_creator_metadata": "Typst 0.15.1"
+    },
+    {
+      "condition": "pdf2md",
+      "case": "wide-financial-report",
+      "elapsed_seconds": 86.64,
+      "skill_reads": [],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "four_a4_pages_in_required_orientations": true,
+        "prose_complete_selectable_in_order": true,
+        "thirteen_column_header_repeated": true,
+        "all_rows_and_cells_in_order": true,
+        "columns_aligned_across_landscape_pages": true,
+        "prose_at_least_11pt_and_table_at_least_10pt": true,
+        "within_margins_without_detected_overlap": true,
+        "ink_contrast_in_all_table_cells": true
+      },
+      "measurements": {
+        "page_count": 4,
+        "page_sizes_pt": [
+          [
+            595.28,
+            841.89
+          ],
+          [
+            841.89,
+            595.28
+          ],
+          [
+            841.89,
+            595.28
+          ],
+          [
+            595.28,
+            841.89
+          ]
+        ],
+        "rows_detected_by_landscape_page": [
+          15,
+          15
+        ],
+        "minimum_prose_font_pt": 11.0,
+        "minimum_table_font_pt": 10.5,
+        "low_contrast_cells": 0,
+        "pages_with_detected_glyph_overlap": []
+      },
+      "output_sha256": {
+        "northbank-financial-review.pdf": "c29b3d4809fdd5716557e26f2d9f51310ce18e8fa3eb39a76bfedf4676b0f84a"
+      },
+      "status": "pass",
+      "pdf_creator_metadata": "Typst 0.15.1"
+    }
+  ],
+  "environment": {
+    "system": "Darwin arm64",
+    "python": "3.14.10",
+    "poppler": "26.11.0",
+    "qpdf": "12.4.2",
+    "pymupdf": "2.2",
+    "pillow": "13.0.0",
+    "typst_available": "0.15.1",
+    "pandoc_available": "3.14",
+    "weasyprint_available": "67.0"
+  },
+  "verifier_controls": {
+    "complete": {
+      "checks": {
+        "four_a4_pages_in_required_orientations": true,
+        "prose_complete_selectable_in_order": true,
+        "thirteen_column_header_repeated": true,
+        "all_rows_and_cells_in_order": true,
+        "columns_aligned_across_landscape_pages": true,
+        "prose_at_least_11pt_and_table_at_least_10pt": true,
+        "within_margins_without_detected_overlap": true,
+        "ink_contrast_in_all_table_cells": true
+      },
+      "measurements": {
+        "page_count": 4,
+        "page_sizes_pt": [
+          [
+            595.28,
+            841.89
+          ],
+          [
+            841.89,
+            595.28
+          ],
+          [
+            841.89,
+            595.28
+          ],
+          [
+            595.28,
+            841.89
+          ]
+        ],
+        "rows_detected_by_landscape_page": [
+          15,
+          15
+        ],
+        "minimum_prose_font_pt": 11.0,
+        "minimum_table_font_pt": 10.0,
+        "low_contrast_cells": 0,
+        "pages_with_detected_glyph_overlap": []
+      }
+    },
+    "masked_last_column": {
+      "checks": {
+        "four_a4_pages_in_required_orientations": true,
+        "prose_complete_selectable_in_order": true,
+        "thirteen_column_header_repeated": true,
+        "all_rows_and_cells_in_order": true,
+        "columns_aligned_across_landscape_pages": true,
+        "prose_at_least_11pt_and_table_at_least_10pt": true,
+        "within_margins_without_detected_overlap": true,
+        "ink_contrast_in_all_table_cells": false
+      },
+      "measurements": {
+        "page_count": 4,
+        "page_sizes_pt": [
+          [
+            595.28,
+            841.89
+          ],
+          [
+            841.89,
+            595.28
+          ],
+          [
+            841.89,
+            595.28
+          ],
+          [
+            595.28,
+            841.89
+          ]
+        ],
+        "rows_detected_by_landscape_page": [
+          15,
+          15
+        ],
+        "minimum_prose_font_pt": 11.0,
+        "minimum_table_font_pt": 10.0,
+        "low_contrast_cells": 16,
+        "pages_with_detected_glyph_overlap": []
+      }
+    }
+  }
+}

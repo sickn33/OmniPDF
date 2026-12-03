@@ -313,6 +313,9 @@ def inspect(pdf, args, heads):
     def add(code, message, *, page=None, severity="warning"):
         findings.append(dict(code=code, page=page, severity=severity, message=message))
 
+    if not getattr(pdf, "TEXT_ACCURATE_BBOXES", 0):
+        add("table-check-unavailable", "Update PyMuPDF to check ruled table rows for overlap.")
+
     allowed = bundled_font_names() if not args.allow_font else set()
     for font in fonts:
         if not font["embedded"]:

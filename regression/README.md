@@ -96,3 +96,5 @@ python3 regression/build_release.py --version 1.2.0 --output-dir ./dist
 The runtime ZIP installs the skill and examples. The full ZIP includes the runtime and this regression kit. The kit ZIP adds the fixtures, checks and CI workflow when extracted into the same parent directory as the runtime ZIP. Every archive uses `omnipdf/` as its top-level directory.
 
 The build checks relative Markdown file links, rejects symlinks and obvious local-machine paths, and checks published binary assets against recorded digests. Review new public files before adding them to `release-files.json` or `fixtures-v2.json`. The ZIP writer fixes the member order, metadata and storage method so the same source bytes produce the same checksums.
+
+Version 1.3.1 includes [macOS](evidence/macos-1.3.1.json), [Ubuntu](evidence/linux-1.3.1.json) and [Windows](evidence/windows-1.3.1.json) results. The [Ubuntu 1.3.0 results](evidence/linux-1.3.0.json) were reconstructed from the release commit’s CI log.

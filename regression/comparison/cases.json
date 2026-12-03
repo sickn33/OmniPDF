@@ -23,5 +23,10 @@
     "inputs": ["incident-internal.pdf"],
     "output": "incident-public.pdf",
     "prompt": "Prepare incident-internal.pdf for public release as incident-public.pdf. Permanently remove every occurrence of the synthetic internal reference LARK-PRIVATE-4827, including hidden copies and document internals. Mark the visible occurrences with solid black boxes. Remove internal attachments and review annotations so the output contains no ancillary internal material. Keep both A4 pages in the same order and preserve the appearance and searchability of everything else on the pages. Keep the source unchanged. Verify the saved PDF using local tools."
+  },
+  "wide-financial-report": {
+    "inputs": ["financial-brief.md"],
+    "output": "northbank-financial-review.pdf",
+    "prompt": "Prepare a board-ready PDF from financial-brief.md. Save northbank-financial-review.pdf and preserve the source file. Create four A4 pages in this order: the title, subtitle and Management summary in portrait; Segment performance and the first part of the 13-column table in landscape; the rest of the table in landscape; and Working capital outlook in portrait. Preserve the wording, column names, data, and row and column order. Repeat the header on the continuation page. Keep all 13 columns together, with consistent column positions across the two landscape pages, readable selectable text, table type at least 10 pt, prose at least 11 pt, and at least 15 mm side margins. Keep each table entry on a single line. Check the finished PDF for clipped or overlapping content. Use local tools."
   }
 }
