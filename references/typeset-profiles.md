@@ -12,7 +12,7 @@ The manuscript supplies the content. Use Markdown headings, links, lists, tables
 
 | Profile | Engine | What the profile applies |
 | --- | --- | --- |
-| `letter` | Typst or WeasyPrint | Single-column A4 letter. Optional `sender` and `recipient` lines and `date` precede the subject from `title`. Supply `closing` and `signature` after the body through front matter or write the sign-off directly in the manuscript. The first sheet has no folio. |
+| `letter` | Typst or WeasyPrint | Single-column A4 letter. When supplied, the sender and recipient appear in separate blocks, with an inset and a vertical rule marking the recipient. The date precedes the subject from `title`. Supply `closing` and `signature` after the body through front matter or write the sign-off directly in the manuscript. The first sheet has no folio. |
 | `thesis` | Typst or WeasyPrint | US Letter by default with 1 in margins, visibly separated paragraphs and chapter openings on new pages. The title page has no running head or folio. Optional `degree`, `department`, `institution`, `author` and `date` appear on the title page. An optional `abstract` precedes the linked contents from `--toc`. |
 | `scientific-article` | Typst | A4 with a full-width title block and optional `affiliation`, `abstract` and `keywords`. Body columns flow in reading order. Use `--one-column` for a larger measure. A table with at least eight columns also triggers single-column flow so the table can occupy its own landscape page. Numbered display equations use the bundled math font. |
 | `report` | Typst or WeasyPrint | A4 report with regular hierarchy and folios. This is the default profile. |

@@ -1,7 +1,7 @@
 ---
 name: omnipdf
 metadata:
-  version: "1.3.1"
+  version: "1.3.2"
 license: MIT
 description: Create and typeset PDFs, merge, split, extract, reorder, rotate or delete pages, fill forms, watermark, stamp, sign, redact, encrypt, compress, compare and convert PDFs, scans, images, tables and Markdown. Use for PDF layout, OCR, PDF/A and accessible PDF/UA. In italiano, usa per impaginare, unire, dividere, estrarre, riordinare, ruotare, eliminare o numerare pagine, compilare, firmare, oscurare, comprimere o convertire PDF e rendere ricercabili le scansioni.
 ---

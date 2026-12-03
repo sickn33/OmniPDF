@@ -171,6 +171,15 @@ def words(page):
     return " ".join(text.split())
 
 
+def matching_span(page, phrase):
+    for block in page.get_text("dict")["blocks"]:
+        for line in block.get("lines", ()):
+            for span in line["spans"]:
+                if span["text"].startswith(phrase):
+                    return span
+    require(False, f"Could not locate text span {phrase!r}")
+
+
 def quoted_title(pdf):
     quotes = str.maketrans("‘’“”", "''\"\"")
     require(len(pdf) == 1, "The title proof did not fit one page")
@@ -204,6 +213,13 @@ def letter(pdf):
             "The first letter page has a folio")
     require(pdf[0].get_links(), "Subject link was lost")
 
+    sender_x, sender_y = matching_span(pdf[0], "36 Harbor Approach")["origin"]
+    recipient_x, recipient_y = matching_span(pdf[0], "Nicola Price")["origin"]
+    date_x, _ = matching_span(pdf[0], "7 December 2026")["origin"]
+    require(recipient_y - sender_y >= 24 and recipient_x - sender_x >= 8,
+            "The recipient block is too close to the sender")
+    require(abs(date_x - sender_x) < 1, "The recipient inset also moved the date")
+
 
 def thesis(pdf, size=US_LETTER, localized=False):
     geometry(pdf, *size)
@@ -213,7 +229,21 @@ def thesis(pdf, size=US_LETTER, localized=False):
             "Cover lost source metadata")
     require("ten shallow stations" in words(pdf[1]), "Abstract is missing")
     contents_label = "Indice" if localized else "Contents"
-    require(contents_label in words(pdf[2]) and pdf[2].get_links(), "The linked contents are missing")
+    title = matching_span(pdf[2], contents_label)
+    require(title["size"] >= 22.5 and "serif" in title["font"].lower(),
+            "The contents heading lost its chapter typography")
+    chapter = matching_span(pdf[2], "Sampling")
+    subsection = matching_span(pdf[2], "Depth measurements")
+    body = matching_span(pdf[3], "The north station was deepest.")
+    require(all(entry["color"] == body["color"] for entry in (chapter, subsection)),
+            "The contents entries lost their body text color")
+    require(subsection["origin"][0] - chapter["origin"][0] >= 10,
+            "The contents lost its subsection indentation")
+    require({3, 4} <= {link.get("page") for link in pdf[2].get_links()},
+            "The contents lost links to the chapter pages")
+    require([1, 2, 1] == [level for level, title, _ in pdf.get_toc()
+                           if title in {"Sampling", "Depth measurements", "Discussion"}],
+            "The PDF bookmarks lost their chapter hierarchy")
     require("north station was deepest" in words(pdf[3]), "The first chapter lost its subsection")
     require("surveyed after rain" in words(pdf[4]), "The second chapter did not open on a page")
     require(not any(line.strip() == "1" for line in pdf[0].get_text().splitlines()),

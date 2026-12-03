@@ -20,9 +20,11 @@ BODY = (
 )
 
 
-def make_pdf(pdf, path, defect=None, *, book=False):
+def make_pdf(pdf, path, defect=None, *, profile="report"):
     with pdf.open() as document:
-        width, height = (420, 595) if book else (595, 842)
+        book = profile == "book"
+        dimensions = {"book": (420, 595), "thesis": (612, 792), "report": (595, 842)}
+        width, height = dimensions[profile]
         for number in (1, 2):
             left = (62.5 if number == 1 else 45.5) if book else 75
             page = document.new_page(width=width, height=height)
@@ -30,12 +32,17 @@ def make_pdf(pdf, path, defect=None, *, book=False):
             page.insert_font(fontname="heading", fontfile=FONTS / "SourceSerif4-Bold.otf")
             title = f"Chapter {number}"
             control = defect if number == 2 else None
-            if control != "head-missing":
+            frontispiece = profile == "thesis" and number == 1
+            omit_head = frontispiece or control == "head-missing" or (
+                number == 1 and defect == "head-first-missing"
+            )
+            if not omit_head:
                 head = "2" if control == "head-folio-only" else title
                 page.insert_text((left, 26), head, fontname="body", fontsize=9)
             if control == "head-additional":
                 page.insert_text((left, 41), "Extra header text", fontname="body", fontsize=9)
-            page.insert_text((width / 2, height - 33), str(number), fontname="body", fontsize=9)
+            if not frontispiece:
+                page.insert_text((width / 2, height - 33), str(number), fontname="body", fontsize=9)
             if defect in {"page-sparse", "art-only"} and number == 2:
                 if defect == "art-only":
                     page.draw_rect((left, 130, 320, 400), color=None, fill=(0.24, 0.28, 0.37))
@@ -159,6 +166,13 @@ def main():
         ("bookmark heading stranded at the page end", "heading-isolated", {("heading-isolated", 2)}, ()),
         ("missing running head on a chapter opener", "head-missing",
          {("head-missing", 2)}, ("--profile", "book")),
+        ("report with a missing first-page running head", "head-first-missing",
+         {("head-missing", 1)}, ()),
+        ("thesis with a headless frontispiece", None, set(), ("--profile", "thesis")),
+        ("thesis with a missing running head after the frontispiece", "head-missing",
+         {("head-missing", 2)}, ("--profile", "thesis")),
+        ("thesis with an explicitly required frontispiece head", None,
+         {("head-unexpected", 1)}, ("--profile", "thesis", "--expect-head", "1=Thesis Title")),
         ("top folio without a running head", "head-folio-only", {("head-missing", 2)}, ()),
         ("explicitly allowed omitted head", "head-missing", set(), ("--allow-missing-head", "2")),
         ("unexpected running head", None, {("head-unexpected", 2)}, ("--expect-head", "2=Other")),
@@ -201,7 +215,8 @@ def main():
                 # Fresh bytes make each negative control independent of the others.
                 path = Path(directory) / f"case-{index}.pdf"
                 try:
-                    make_pdf(pdf, path, defect, book="--profile" in options)
+                    profile = options[options.index("--profile") + 1] if "--profile" in options else "report"
+                    make_pdf(pdf, path, defect, profile=profile)
                     check(path, expected, "--running-head", *options)
                 except (AssertionError, OSError, RuntimeError, subprocess.SubprocessError) as error:
                     record(name, "fail", str(error))

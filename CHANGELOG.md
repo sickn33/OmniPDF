@@ -1,5 +1,10 @@
 # OmniPDF release history
 
+## 1.3.2 · 2026-12-03
+
+- The thesis preflight accepts the title page without a running head. Subsequent pages and explicit page-specific heading assertions are still checked.
+- Letter profiles distinguish sender and recipient addresses in both engines. The WeasyPrint thesis contents page uses the same heading scale, neutral link color and entry hierarchy as Typst.
+
 ## 1.3.1 · 2026-12-03
 
 - Restored row padding and column alignment in landscape Typst tables. Added a 13-column report regression and a layout finding for overlapping rows.

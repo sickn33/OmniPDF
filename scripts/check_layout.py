@@ -427,7 +427,8 @@ def table_rule_collision(pdf, page, frame):
 def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, add):
     over_trim = []
     over_margin = []
-    running_head_expected = args.running_head or number in heads
+    frontispiece = args.profile == "thesis" and number == 1
+    running_head_expected = number in heads or (args.running_head and not frontispiece)
     for line in lines:
         furniture = line.area != "body" and (
             args.profile not in FIXED_PAPER or (line.area == "head" and running_head_expected)
@@ -464,7 +465,7 @@ def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, 
             actual = ", ".join(header) or "(empty)"
             add("head-unexpected", f"Expected {heads[number]!r}, found {actual}.",
                 page=number, severity="error")
-    elif args.running_head and number not in args.allow_missing_head and not header:
+    elif running_head_expected and number not in args.allow_missing_head and not header:
         add("head-missing", "No visible running-head text in the top margin.",
             page=number, severity="error")
 
@@ -481,7 +482,8 @@ def main():
     parser.add_argument("--margins", type=float, nargs=4, metavar=("TOP", "RIGHT", "BOTTOM", "LEFT"),
                         help="Override all body margins in PDF points")
     parser.add_argument("--tolerance", type=float, default=3, help="Overflow tolerance in PDF points")
-    parser.add_argument("--running-head", action="store_true", help="Require a running head on every page")
+    parser.add_argument("--running-head", action="store_true",
+                        help="Require a running head on every page except the thesis frontispiece")
     parser.add_argument("--allow-missing-head", type=int, action="append", default=[], metavar="PAGE")
     parser.add_argument("--expect-head", action="append", default=[], metavar="PAGE=TEXT",
                         help="Require specific text in the running head, even without --running-head")

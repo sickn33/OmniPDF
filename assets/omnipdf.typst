@@ -178,14 +178,22 @@ $if(csl-entry-spacing)$
 $endif$
 $if(omni-letter)$
 $if(sender)$
-#block(breakable: false, below: 12pt)[
-  #text(font: sans, weight: "semibold")[$for(sender)$$sender$$sep$#linebreak()$endfor$]
+#block(breakable: false, below: 20pt)[
+  #text(font: sans, size: 11pt, weight: "semibold")[$for(sender)$$sender$$sep$#linebreak()$endfor$]
 ]
 $endif$
 $if(recipient)$
-#block(breakable: false, below: 10pt)[
-  $for(recipient)$$recipient$$sep$#linebreak()$endfor$
-]
+#context {
+  let right-to-left = text.dir == rtl
+  block(
+    breakable: false,
+    below: 14pt,
+    stroke: if right-to-left { (right: 1pt + rgb("#79818a")) } else { (left: 1pt + rgb("#79818a")) },
+    inset: if right-to-left { (right: 11pt) } else { (left: 11pt) },
+  )[
+    $for(recipient)$$recipient$$sep$#linebreak()$endfor$
+  ]
+}
 $endif$
 $if(date)$
 $date$ #parbreak()
