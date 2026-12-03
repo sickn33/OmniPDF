@@ -8,6 +8,8 @@ Choose the **runtime ZIP** for the skill, helpers, fonts and editable templates.
 
 ## Examples
 
+[![First pages from the scientific article, decision report and book interior](https://sickn33.github.io/OmniPDF/media/gallery-strip.png)](https://sickn33.github.io/OmniPDF/#examples)
+
 Start with an editable source and its rendered counterpart. The [scientific article](examples/scientific-article.pdf) includes mathematics; the [report](examples/report.pdf) organizes evidence for a decision; the [book](examples/book.pdf) demonstrates long-form reading. The [genre guide](references/genre-presets.md) lists the complete gallery, dimensions, type settings and the sources behind each choice.
 
 Try a request in the language of your document.
