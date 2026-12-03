@@ -1,5 +1,12 @@
 # OmniPDF release history
 
+## 1.3.0 · 2026-12-03
+
+- Improved book paragraph and heading spacing, long-table column allocation, running heads and the return to portrait after a wide table. The layout checker now flags unbundled fonts by default.
+- Added named authoring profiles and support for an image signature with alternative text on an eligible tagged PDF.
+- Added actionable diagnostics for redaction and tool discovery, expanded Windows tests and added layout and permanent redaction to the comparative benchmark.
+- Repackaged the two earlier releases with the maintainer’s public handle and generalized attribution for private source workflows. Their downloadable archives have new checksums.
+
 ## 1.2.1 · 2026-12-03
 
 - Standardized product copy, examples, the field manual and default page numbering in English. Custom page labels support other document languages.

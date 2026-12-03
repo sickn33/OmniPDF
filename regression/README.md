@@ -27,6 +27,7 @@ The test creates a two-page PDF, edits a separate copy, invokes OmniPDF's `inspe
 | doctor | Dependency versions, overrides and unavailable tool diagnostics |
 | qpdf-smoke | Native qpdf reordering, selective rotation and validation with independent checks |
 | typst-smoke | Native Typst article compilation, embedded math font and independent PDF checks |
+| typeset-profiles | Real Markdown conversion, source preservation, page and column geometry, citations, math, links and tags for the executable genre profiles. Requires PyMuPDF, Pandoc, Typst and WeasyPrint. |
 | general | Report creation, page operations, compression, OCR text and appearance, editing and redaction controls |
 | incremental | Signature detection across appended revisions, embedded PDFs and linearized files |
 | specialist | Forms, signatures, encryption, structured extraction, PDF/A, PDF/UA and keyboard links; see the [specialist suite](specialist/README.md) |

@@ -9,9 +9,10 @@
     padding-top: 4pt;
     border-top: .5pt solid #79818a;
   }
-  @bottom-center { content: counter(page); font: 9pt sans-serif; color: #41474c; }
+  @bottom-center { content: counter(page); font: 9pt "Source Sans 3", sans-serif; color: #41474c; }
 }
 html { font: 11pt/1.43 "Source Serif 4", "Noto Sans Arabic", "Noto Sans CJK SC", Georgia, serif; color: #19242d; }
+html:has(.wide-table) { page: portrait; }
 body { margin: 0; }
 h1, h2, h3, h4, h5, h6 { font-family: "Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC", Arial, sans-serif; line-height: 1.16; break-after: avoid; }
 h1 { font-size: 22pt; margin: 0 0 .65em; }
@@ -46,6 +47,17 @@ html[lang] { hyphens: auto; }
 h1, h2, h3, h4, h5, h6, pre, code, .num { hyphens: manual; }
 ul, ol { padding-left: 1.65em; }
 li > ul, li > ol { margin: .15em 0 .35em; }
+/* The explicit marker lets WeasyPrint keep each Markdown list item's
+   paragraphs and sublists together in one LBody in the tagged PDF. */
+:where(.omni-markdown ul, .omni-markdown ol) > li { list-style-type: none; }
+:where(.omni-markdown ul) > li::marker { list-style-type: disc; }
+:where(.omni-markdown :is(ol, ul) ul) > li::marker { list-style-type: circle; }
+:where(.omni-markdown :is(ol, ul) :is(ol, ul) ul) > li::marker { list-style-type: square; }
+:where(.omni-markdown ol) > li::marker { list-style-type: decimal; }
+:where(.omni-markdown ol[type="a"]) > li::marker { list-style-type: lower-alpha; }
+:where(.omni-markdown ol[type="A"]) > li::marker { list-style-type: upper-alpha; }
+:where(.omni-markdown ol[type="i"]) > li::marker { list-style-type: lower-roman; }
+:where(.omni-markdown ol[type="I"]) > li::marker { list-style-type: upper-roman; }
 blockquote { border-left: .7pt solid #a6afb2; margin: .9em 0; padding-left: 1em; }
 pre { margin: .85em 0; padding: 8pt; background: #f2f4f4; }
 code, pre { font-family: "Source Code Pro", monospace; font-size: .86em; }
@@ -55,8 +67,10 @@ td[style*="right"], th[style*="right"] { font-variant-numeric: tabular-nums; }
 thead { break-after: avoid; }
 @page wide { size: A4 landscape; }
 .wide-table { page: wide; }
+.wide-table th, .wide-table td { padding-left: .35em; padding-right: .35em; }
 nav#TOC { margin: .8em 0 1.4em; }
 nav#TOC ul { list-style: none; padding-left: 1em; }
+nav#TOC li::marker { list-style-type: none; }
 nav#TOC > ul { padding-left: 0; }
 nav#TOC a::after { content: leader(".") target-counter(attr(href), page); }
 nav#TOC a { text-decoration: none; }

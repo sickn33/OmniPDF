@@ -1,4 +1,4 @@
-"""Typeset Markdown or HTML to a fresh tagged PDF."""
+"""Typeset Markdown, HTML or Typst to a fresh tagged PDF."""
 import argparse
 import hashlib
 from html.parser import HTMLParser
@@ -17,9 +17,14 @@ from publish_pdf import publish_new
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 LABELS = {"it": "Indice", "fr": "Table des matières", "de": "Inhaltsverzeichnis",
           "es": "Índice", "pt": "Sumário", "ar": "المحتويات", "zh": "目录"}
+ABSTRACT_LABELS = {"it": "Abstract", "fr": "Résumé", "de": "Zusammenfassung",
+                   "es": "Resumen", "pt": "Resumo", "ar": "الملخص", "zh": "摘要"}
 MARKDOWN = {".md", ".markdown", ".mdown", ".mkd"}
 HTML = {".html", ".htm"}
 LANGUAGE = re.compile(r"([a-zA-Z]{2,3})(?:-([a-zA-Z]{2}|\d{3}|[a-zA-Z]{4}))?(?:-([a-zA-Z]{2}|\d{3}))?")
+PROFILES = ("report", "book", "letter", "thesis", "scientific-article", "manual",
+            "contract", "cv", "invoice", "slides", "poster", "large-print")
+TYPST_PROFILES = {"report", "book", "letter", "thesis", "scientific-article"}
 
 
 def verify_bundled_fonts():
@@ -37,7 +42,12 @@ def verify_bundled_fonts():
 
 
 def run(command, **kwargs):
-    return subprocess.run(command, check=True, text=True, encoding="utf-8", **kwargs)
+    if not kwargs.get("capture_output"):
+        kwargs["stderr"] = subprocess.PIPE
+    result = subprocess.run(command, check=True, text=True, encoding="utf-8", **kwargs)
+    if result.stderr:
+        print(result.stderr.strip(), file=sys.stderr)
+    return result
 
 
 def tool(name):
@@ -107,6 +117,17 @@ def markdown_metadata(args, source, pandoc):
     region = suffix or (part if part and (len(part) == 2 or part.isdigit()) else None)
     if args.title:
         meta["title"] = {"t": "MetaInlines", "c": [{"t": "Str", "c": title}]}
+    for key in ("bibliography", "csl"):
+        field = meta.get(key)
+        if not field:
+            continue
+        values = field["c"] if field["t"] == "MetaList" else [field]
+        for value in values:
+            reference = meta_text(value).strip()
+            local = source.parent / reference
+            if reference and local.is_file():
+                value.update(t="MetaString", c=str(local.resolve()))
+    article = args.profile == "scientific-article"
     for key, value in {
         "lang": language,
         "pagetitle": title,
@@ -114,6 +135,8 @@ def markdown_metadata(args, source, pandoc):
         "toc-title": LABELS.get(primary.lower(), "Contents"),
         "dir": "rtl" if primary.lower() in {"ar", "fa", "he", "ur"} else None,
         "omni-profile": args.profile,
+        "omni-fallback-title": source.stem,
+        "omni-abstract-label": ABSTRACT_LABELS.get(primary.lower(), "Abstract"),
         "omni-language": primary.lower(),
         "omni-region": region.upper() if region and len(region) == 2 else None,
         "omni-running-head": "true" if args.running_head else None,
@@ -121,11 +144,32 @@ def markdown_metadata(args, source, pandoc):
     }.items():
         if value is not None:
             meta[key] = {"t": "MetaInlines", "c": [{"t": "Str", "c": value}]}
+    profile_flags = {
+        "omni-letter": args.profile == "letter",
+        "omni-thesis": args.profile == "thesis",
+        "omni-article": article,
+        "omni-invoice": args.profile == "invoice",
+        "omni-one-column": article and (args.one_column or has_wide_table(doc["blocks"])),
+    }
+    for key, condition in profile_flags.items():
+        meta.pop(key, None)
+        if condition:
+            meta[key] = {"t": "MetaBool", "c": True}
     if not meta.get("title") and not any(
         item["t"] == "Header" and item["c"][0] == 1 for item in doc["blocks"]
     ):
         meta["title"] = meta["pagetitle"]
     return json.dumps(doc, ensure_ascii=False)
+
+
+def has_wide_table(node):
+    if isinstance(node, dict):
+        if node.get("t") == "Table" and len(node["c"][2]) >= 8:
+            return True
+        return has_wide_table(list(node.values()))
+    if isinstance(node, list):
+        return any(has_wide_table(item) for item in node)
+    return False
 
 
 def typst_available():
@@ -172,10 +216,21 @@ def render(args, source, work):
     native_typst = source.suffix.lower() == ".typ"
     if not markdown and not native_typst and source.suffix.lower() not in HTML:
         raise ValueError("Choose a Markdown, HTML or Typst source.")
-    typst = typst_available() if args.engine != "weasyprint" and not args.css and (markdown or native_typst) else None
+    supports_typst = args.profile in TYPST_PROFILES
+    if markdown and args.profile == "scientific-article" and (args.engine == "weasyprint" or args.css):
+        raise ValueError("The scientific-article profile requires Typst. Select --engine typst without --css.")
+    if not markdown and args.profile not in {"report", "book"}:
+        raise ValueError(f"The {args.profile} profile accepts Markdown. Set layout in native HTML or Typst sources.")
+    if args.one_column and (not markdown or args.profile != "scientific-article"):
+        raise ValueError("--one-column requires a Markdown scientific-article.")
+    typst = typst_available() if (args.engine != "weasyprint" and supports_typst and not args.css
+                                  and (markdown or native_typst)) else None
     engine = args.engine
     if engine == "auto":
-        engine = "typst" if typst or native_typst else "weasyprint"
+        article = markdown and args.profile == "scientific-article"
+        engine = "typst" if typst or native_typst or article else "weasyprint"
+    if engine == "typst" and not supports_typst:
+        raise ValueError(f"The {args.profile} profile requires WeasyPrint. Select --engine weasyprint.")
     if engine == "typst" and not typst:
         raise ValueError("The Typst route requires Typst 0.15 or newer, a Markdown or Typst source, and no --css.")
     if engine == "weasyprint" and native_typst:
@@ -202,8 +257,12 @@ def render(args, source, work):
             HtmlMath().feed(source.read_text(encoding="utf-8"))
         command = [tool("weasyprint"), "--base-url", source.parent.as_uri() + "/",
                    "--stylesheet", ASSETS / "print.css"]
+        if markdown:
+            command.append("--presentational-hints")
         if args.profile == "book":
             command += ["--stylesheet", ASSETS / "book.css"]
+        elif args.profile != "report":
+            command += ["--stylesheet", ASSETS / "typeset-profiles.css"]
         if args.running_head:
             command += ["--stylesheet", ASSETS / "running-head.css"]
         if args.css:
@@ -218,12 +277,14 @@ def main():
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--engine", choices=("auto", "typst", "weasyprint"), default="auto")
-    parser.add_argument("--profile", choices=("report", "book"), default="report")
+    parser.add_argument("--profile", choices=PROFILES, default="report",
+                        help="Set the layout for a Markdown manuscript")
     parser.add_argument("--lang")
     parser.add_argument("--title")
     parser.add_argument("--toc", action="store_true")
     parser.add_argument("--toc-depth", type=int, choices=range(1, 7), default=6)
     parser.add_argument("--running-head", action="store_true")
+    parser.add_argument("--one-column", action="store_true", help="Use one body column for a scientific article")
     parser.add_argument("--pdf-ua", action="store_true",
                         help="Request PDF/UA-1 and fail unless veraPDF passes the final bytes")
     parser.add_argument("--validator", help="Path to veraPDF (defaults to OMNIPDF_VERAPDF or PATH)")
@@ -248,9 +309,18 @@ def main():
                 verify_ua(candidate, validator)
             publish_new(candidate, output)
         print(f"{output} ({engine})")
-    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
-        if isinstance(error, subprocess.CalledProcessError) and error.stderr:
-            print(error.stderr.strip(), file=sys.stderr)
+    except subprocess.CalledProcessError as error:
+        executable = Path(error.cmd[0]).name
+        detail = (error.stderr or "").strip()
+        if "Traceback (most recent call last):" in detail:
+            detail = detail.splitlines()[-1]
+        if "\nstack traceback:" in detail:
+            detail = detail.split("\nstack traceback:", 1)[0].replace(str(ASSETS) + os.sep, "")
+        message = f"{executable} exited with status {error.returncode}."
+        if detail:
+            message += "\n" + detail
+        parser.exit(1, f"Typesetting failed: {message}\n")
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Typesetting failed: {error}\n")
 
 

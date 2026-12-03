@@ -10,15 +10,42 @@ $if(date-meta)$
 <meta name="dcterms.date" content="$date-meta$">
 $endif$
 </head>
-<body>
+<body class="omni-markdown omni-$omni-profile$">
+$if(omni-running-head)$
+<div class="running-title" data-title="$omni-running-title$"></div>
+$endif$
+$if(omni-letter)$
+$if(sender)$<address class="letter-sender">$for(sender)$$sender$$sep$<br>$endfor$</address>$endif$
+$if(recipient)$<address class="letter-recipient">$for(recipient)$$recipient$$sep$<br>$endfor$</address>$endif$
+$if(date)$<p class="letter-date">$date$</p>$endif$
+$endif$
 $if(title)$
 <header id="title-block-header">
 <h1 class="title">$title$</h1>
 $if(subtitle)$<p class="subtitle">$subtitle$</p>$endif$
 $for(author)$<p class="author">$author$</p>$endfor$
-$if(date)$<p class="date">$date$</p>$endif$
+$if(omni-thesis)$
+$if(degree)$<p class="thesis-degree">$degree$</p>$endif$
+$if(department)$<p class="thesis-department">$department$</p>$endif$
+$if(institution)$<p class="thesis-institution">$institution$</p>$endif$
+$endif$
+$if(omni-letter)$$else$$if(date)$<p class="date">$date$</p>$endif$$endif$
 </header>
 $endif$
+$if(omni-thesis)$
+$if(abstract)$<section class="thesis-abstract" aria-label="$omni-abstract-label$">
+<h2 class="thesis-abstract-title">$omni-abstract-label$</h2>
+$abstract$
+</section>$endif$
+$endif$
+$if(omni-invoice)$
+$if(seller)$<address class="invoice-party">$for(seller)$$seller$$sep$<br>$endfor$</address>$endif$
+$if(bill-to)$<address class="invoice-party">$for(bill-to)$$bill-to$$sep$<br>$endfor$</address>$endif$
+$endif$
 $body$
+$if(omni-letter)$
+$if(closing)$<p class="letter-closing">$closing$</p>$endif$
+$if(signature)$<p class="letter-signature">$for(signature)$$signature$$sep$<br>$endfor$</p>$endif$
+$endif$
 </body>
 </html>

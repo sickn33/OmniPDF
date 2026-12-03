@@ -29,8 +29,11 @@ def command(*args):
     return subprocess.check_output(args, stderr=subprocess.PIPE)
 
 
-def provision(directory, cache):
+def provision(directory, cache, needed):
     sources = json.loads((HERE / 'inputs.json').read_text(encoding='utf-8'))
+    if 'scan.pdf' in needed:
+        needed = needed | {'opusculos.pdf'}
+    sources = {filename: record for filename, record in sources.items() if filename in needed}
     for filename, record in sources.items():
         local = directory / filename
         if cache and (cache / filename).is_file():
@@ -41,11 +44,19 @@ def provision(directory, cache):
                 shutil.copyfileobj(response, output)
         if sha(local) != record['sha256']:
             raise ValueError(f'SHA-256 mismatch: {filename}')
-    title = directory / 'title'
-    command('pdftoppm', '-f', '5', '-l', '5', '-r', '180', '-png', '-singlefile',
-            str(directory / 'opusculos.pdf'), str(title))
-    command('img2pdf', str(title.with_suffix('.png')), '--nodate', '-o', str(directory / 'scan.pdf'))
-    return {name: sha(directory / name) for name in (*sources, 'scan.pdf')}
+    if 'scan.pdf' in needed:
+        if not (directory / 'opusculos.pdf').is_file():
+            raise ValueError('Missing source for the historical title page')
+        title = directory / 'title'
+        command('pdftoppm', '-f', '5', '-l', '5', '-r', '180', '-png', '-singlefile',
+                str(directory / 'opusculos.pdf'), str(title))
+        command('img2pdf', str(title.with_suffix('.png')), '--nodate', '-o', str(directory / 'scan.pdf'))
+    if 'operations-brief.md' in needed:
+        shutil.copyfile(HERE / 'operations-brief.md', directory / 'operations-brief.md')
+    if 'incident-internal.pdf' in needed:
+        from publication import create_incident
+        create_incident(directory / 'incident-internal.pdf')
+    return {name: sha(directory / name) for name in sorted(needed)}
 
 
 def rendered(path, workspace):
@@ -123,6 +134,16 @@ def observed_reads(events):
     return sorted(reads)
 
 
+def snapshot_skill(source, target):
+    return shutil.copytree(source, target, ignore=shutil.ignore_patterns(
+        '__pycache__', '.DS_Store', '.git', '.github', '.venv', 'regression'))
+
+
+def skill_manifest(path):
+    return {file.relative_to(path).as_posix(): sha(file)
+            for file in sorted(path.rglob('*')) if file.is_file()}
+
+
 def run(job, inputs, input_hashes, skills, options, timeout, evidence_directory):
     condition, case_name, case = job
     with tempfile.TemporaryDirectory(prefix='omnipdf-comparison-case-') as name:
@@ -132,8 +153,7 @@ def run(job, inputs, input_hashes, skills, options, timeout, evidence_directory)
         config = options.copy()
         if condition != 'baseline':
             target = workspace / '.agents' / 'skills' / condition
-            shutil.copytree(skills[condition], target, ignore=shutil.ignore_patterns(
-                '__pycache__', '.DS_Store', '.git', '.github', '.venv', 'regression'))
+            shutil.copytree(skills[condition], target)
             # If a global copy has the same skill name, only the project copy is enabled.
             rule = '{path=' + json.dumps(str(target / 'SKILL.md')) + ',enabled=true}'
             separator = '' if config[1].endswith('=[]') else ','
@@ -159,10 +179,13 @@ def run(job, inputs, input_hashes, skills, options, timeout, evidence_directory)
         measurements = {}
         if output.is_file():
             try:
-                artifact_checks, measurements = {'scan': scan_checks, 'bilingual': bilingual_checks,
-                                                 'form': form_checks}[case_name](workspace, output)
+                checks_by_case = {'scan': scan_checks, 'bilingual': bilingual_checks, 'form': form_checks}
+                if case_name in {'authoring', 'redaction'}:
+                    from publication import authoring_checks, redaction_checks
+                    checks_by_case.update(authoring=authoring_checks, redaction=redaction_checks)
+                artifact_checks, measurements = checks_by_case[case_name](workspace, output)
                 checks.update(artifact_checks)
-            except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
+            except (OSError, RuntimeError, ValueError, KeyError, subprocess.CalledProcessError) as error:
                 checks['artifact_readable'] = False
                 measurements['verifier_error'] = type(error).__name__
         unexpected_reads = set(row['skill_reads']) - ({condition} if condition != 'baseline' else set())
@@ -186,7 +209,8 @@ def main():
     parser.add_argument('--router', type=Path, default=Path.home()/'.codex/skills/pdf-conversion-router')
     parser.add_argument('--input-cache', type=Path)
     parser.add_argument('--evidence-dir', type=Path, help='optional directory for generated test artifacts')
-    parser.add_argument('--case', action='append', choices=('scan', 'bilingual', 'form'))
+    cases = json.loads((HERE / 'cases.json').read_text(encoding='utf-8'))
+    parser.add_argument('--case', action='append', choices=cases)
     parser.add_argument('--progress', action='store_true', help='emit completed case IDs and statuses to stderr')
     parser.add_argument('--jobs', type=int, default=2)
     parser.add_argument('--timeout', type=int, default=180)
@@ -202,11 +226,20 @@ def main():
     for name in set(conditions) & skills.keys():
         if not (skills[name] / 'SKILL.md').is_file():
             parser.error(f'a SKILL.md must be present in the {name} directory')
-    cases = json.loads((HERE / 'cases.json').read_text(encoding='utf-8'))
     jobs = [(condition, case, cases[case]) for case, condition in itertools.product(args.case or cases, conditions)]
+    if args.jobs < 1 or args.timeout < 1:
+        parser.error('jobs and timeout must be positive')
+    case_digests = {case_name: hashlib.sha256(json.dumps(case, sort_keys=True).encode()).hexdigest()
+                    for _, case_name, case in jobs}
     with tempfile.TemporaryDirectory(prefix='omnipdf-comparison-inputs-') as directory:
         inputs = Path(directory).resolve()
-        hashes = provision(inputs, args.input_cache)
+        needed = {filename for _, _, case in jobs for filename in case['inputs']}
+        hashes = provision(inputs, args.input_cache, needed)
+        # Snapshot each skill once, so edits or installs during a run cannot change
+        # the material received by later conditions.
+        skills = {condition: snapshot_skill(skills[condition], inputs / condition)
+                  for condition in conditions if condition in skills}
+        manifests = {condition: skill_manifest(path) for condition, path in skills.items()}
         def execute(job):
             row = run(job, inputs, hashes, skills, options, args.timeout, args.evidence_dir)
             if args.progress:
@@ -218,7 +251,11 @@ def main():
     print(json.dumps({'codex': command('codex', '--version').decode().strip(),
                       'model': 'gpt-6.2-sol', 'reasoning_effort': 'medium',
                       'inputs': hashes,
-                      'skill_sha256': {s: sha(skills[s] / 'SKILL.md') for s in conditions if s in skills},
+                      'case_sha256': case_digests,
+                      'skill_sha256': {condition: manifest['SKILL.md'] for condition, manifest in manifests.items()},
+                      'skill_tree_sha256': {condition: hashlib.sha256(
+                          json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+                          for condition, manifest in manifests.items()},
                       'results': rows}, ensure_ascii=False, indent=2))
     return 2 if any(row['status'] in {'contaminated', 'unavailable'} for row in rows) else 0
 

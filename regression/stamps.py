@@ -3,6 +3,7 @@ import argparse
 import hashlib
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import random
 import shutil
@@ -48,6 +49,36 @@ def rendered(path, n, gray=True):
         return ImageChops.invert(bitmap.convert('L')) if gray else bitmap.convert('RGB')
 
 
+def corner_diagnostics(source, output, destination):
+    import pymupdf
+    from PIL import Image, ImageChops
+
+    raster_args = ('pdftoppm', '-f', '1', '-l', '1', '-singlefile', '-cropbox', '-r', '72', output)
+    raster = run(*raster_args)
+    text = run('pdftotext', '-f', '1', '-l', '1', '-cropbox', output, '-').stdout
+    fonts = run('pdffonts', '-f', '1', '-l', '1', output).stdout
+    with pymupdf.open(output) as document:
+        page = document[0]
+        alternate = page.get_pixmap(colorspace=pymupdf.csGRAY)
+        alternate_image = Image.frombytes('L', (alternate.width, alternate.height), alternate.samples)
+        alternate_box = ImageChops.invert(alternate_image).getbbox()
+        alternate_text = page.get_text().strip()
+        operators = b' '.join(page.read_contents().split()).decode('ascii', errors='replace')
+
+    diagnostics = raster.stderr.decode('utf-8', errors='replace').strip()
+    report = (f'Poppler text: {text.strip()!r}; diagnostics: {diagnostics or "none"}; '
+              f'PyMuPDF text: {alternate_text!r}, bounds: {alternate_box}; page operators: {operators}')
+    destination.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, destination/'source.pdf')
+    shutil.copyfile(output, destination/output.name)
+    (destination/'poppler-stdout.ppm').write_bytes(raster.stdout)
+    run(*raster_args, destination/'poppler-file')
+    alternate.save(destination/'mupdf.png')
+    (destination/'poppler-fonts.txt').write_bytes(fonts)
+    (destination/'summary.txt').write_text(report + '\n', encoding='utf-8')
+    return report
+
+
 def exercise(work):
     import pikepdf as pdf
     from PIL import ImageChops
@@ -66,11 +97,10 @@ def exercise(work):
         golden = rendered(output, 1)
         box = golden.getbbox()
         if not box or not (17 <= box[0] <= 22 and 17 <= box[1] <= 72 and box[2] <= 96):
-            raster = run('pdftoppm', '-f', '1', '-l', '1', '-singlefile',
-                         '-cropbox', '-r', '72', output)
-            diagnostics = raster.stderr.decode('utf-8', errors='replace').strip()
-            raise ValueError(f'{label} stamp bounds missed the visible corner: {box}; '
-                             f'Poppler diagnostics: {diagnostics or "none"}')
+            detail = f'{label} stamp bounds missed the visible corner: {box}'
+            if directory := os.environ.get('OMNIPDF_STAMP_DIAGNOSTICS'):
+                detail += '; ' + corner_diagnostics(src, output, Path(directory))
+            raise ValueError(detail)
         for n in range(2, 5):
             page = rendered(output, n)
             delta = ImageChops.difference(page, golden)

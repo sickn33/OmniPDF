@@ -194,10 +194,11 @@ def line_style(line):
 
 
 def book_prose_run(lines, typical_size):
-    return all(line.left_to_right and not line.bold and not line.italic
-               and abs(line.size - typical_size) < .15 for line in lines) and len({
-                   line_style(line) for line in lines
-               }) == 1
+    styles = {line_style(line) for line in lines}
+    return len(styles) == 1 and all(
+        line.left_to_right and not line.bold and not line.italic
+        and abs(line.size - typical_size) < .15 for line in lines
+    )
 
 
 def book_distinction(body, bookmarks, typical_size, frame, number, add):

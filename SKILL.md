@@ -1,7 +1,7 @@
 ---
 name: omnipdf
 metadata:
-  version: "1.2.1"
+  version: "1.3.0"
 license: MIT
 description: Create and typeset PDFs, merge, split, extract, reorder, rotate or delete pages, fill forms, watermark, stamp, sign, redact, encrypt, compress, compare and convert PDFs, scans, images, tables and Markdown. Use for PDF layout, OCR, PDF/A and accessible PDF/UA.
 ---
@@ -15,6 +15,7 @@ Choose the output by its intended use. A searchable facsimile preserves page app
 | When the task is… | Open this guide |
 |---|---|
 | Writing, typesetting equations in any genre, exporting Office files, Markdown or a web page | [Authoring and typography](references/layout.md) and the [editable genre presets](references/genre-presets.md) |
+| Typesetting a manuscript as a letter, thesis, scientific article or another named genre | [Markdown authoring profiles](references/typeset-profiles.md) |
 | Selecting a writing structure, publication convention or submission standard by genre | [Editorial guides by genre and destination](references/editorial-guides.md) |
 | Converting PDF to Markdown, DOCX, editable PowerPoint (PPTX), HTML, JSON, CSV or searchable text, including OCR | [Extraction and reconstruction](references/extraction.md) |
 | Making an image-only scan searchable while preserving appearance | Start from the original raster at its native resolution using `ocrmypdf --output-type pdf --optimize 0 -l LANGUAGE source.pdf searchable.pdf`. Check the final pixels and exact visible anchors, including diacritics. [OCR verification](references/extraction.md#ocr-and-searchable-facsimiles) |

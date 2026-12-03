@@ -17,7 +17,12 @@ $if(author)$
 $endif$
 )
 #set text(font: serif, size: 11pt, fill: ink, lang: "$omni-language$", $if(omni-region)$region: "$omni-region$", $endif$)
-#set par(justify: book, leading: .64em, spacing: if book { .64em } else { .85em })
+#set par(
+  justify: book,
+  leading: .64em,
+  spacing: if book { .64em } else { .85em },
+  first-line-indent: if book { 1.15em } else { 0pt },
+)
 #set text(hyphenate: true)
 #let chapter-level = $omni-chapter-level$
 #let filler(n) = {
@@ -42,27 +47,30 @@ $if(omni-running-head)$
   header: context {
     let n = here().page()
     let chapters = query(heading.where(level: chapter-level)).filter(h => h.outlined)
-    if n > 1 and not filler(n) {
-      let active = chapters.filter(h => h.location().page() <= n)
-      if active.len() > 0 and active.last().location().page() < n {
-        set text(font: sans, size: 8.5pt, fill: rgb("#41474c"), hyphenate: false)
-        let candidate = active.last().body
-        let title = [$omni-title$]
-        let label = if book and calc.even(n) { title } else { candidate }
-        align(if book and calc.odd(n) { right } else { left }, label)
-      }
+    if not filler(n) {
+      let opening = chapters.find(h => h.location().page() == n)
+      let previous = chapters.filter(h => h.location().page() < n).last(default: none)
+      let active = if opening != none { opening } else { previous }
+      let title = [$omni-title$]
+      let label = if n == 1 or active == none or (book and calc.even(n)) { title } else { active.body }
+      set text(font: sans, size: 8.5pt, fill: rgb("#41474c"), hyphenate: false)
+      align(if book and calc.odd(n) { right } else { left }, label)
     }
   },
 $endif$
 )
 #show title: set text(font: sans, size: 23pt, weight: "semibold")
 #show heading: set text(font: if book { serif } else { sans }, weight: if book { "regular" } else { "semibold" })
-#show heading: set block(above: 13pt, below: 5pt, sticky: true)
+#show heading: set block(above: 14pt, below: if book { 8pt } else { 5pt }, sticky: true)
+#show heading.where(level: chapter-level): set block(
+  above: if book { 24pt } else { 16pt },
+  below: if book { 11pt } else { 7pt },
+)
 #show heading.where(level: 1): set text(size: if book { 19pt } else { 23pt })
 #show heading.where(level: 2): set text(size: 16pt)
 #show heading.where(level: 3): set text(size: 13pt)
 #show heading.where(level: 4): set text(size: 11.5pt)
-#show heading.where(level: 5): set text(size: 11pt)
+#show heading.where(level: 5): set text(size: 11pt, weight: "semibold")
 #show heading.where(level: 6): set text(size: 10.5pt, style: "italic")
 #show footnote.entry: set text(size: 9pt)
 #set footnote.entry(indent: .95em, gap: 5pt)
@@ -74,16 +82,84 @@ $endif$
 #show math.equation: set text(font: ("STIX Two Math", "New Computer Modern Math"))
 #set list(marker: ([•], [–], [•]))
 #set terms(hanging-indent: 1.5em)
-#set table(inset: (x: 5pt, y: 3pt), stroke: (x, y) => (bottom: .35pt + rgb("#bbc1c4")))
+#let table-inset = 5pt
+#set table(inset: (x: table-inset, y: 3pt), stroke: (x, y) => (bottom: .35pt + rgb("#bbc1c4")))
 #set table.cell(breakable: false)
 #show table: set text(size: 9.5pt, number-width: "tabular")
-#show table: set par(justify: false, leading: .46em)
+#show table: set par(justify: false, leading: .46em, first-line-indent: 0pt)
 #show table.cell.where(y: 0): set text(weight: "bold")
 #show figure.where(kind: table): set figure.caption(position: top)
 #show figure.where(kind: table): set block(breakable: true)
 #show figure.caption: set text(size: 9.5pt)
 #let horizontalRule = line(start: (25%, 0%), end: (75%, 0%))
 #let divider = if "divider" in std { std.divider } else { horizontalRule }
+
+#let wide-table-page(body) = page(flipped: true, {
+  show table.cell: cell => layout(size => {
+    let available = calc.max(1pt, size.width - 2 * table-inset)
+    show regex("[\\p{Latin}\\p{Greek}\\p{Cyrillic}\\p{Nd}_]{4,}"): word => context {
+      if measure(word).width <= available {
+        return word
+      }
+
+      // Codes and other tokens without ordinary breaks can overflow a narrow
+      // cell. Add invisible opportunities between measured grapheme groups.
+      let groups = ()
+      let chunk = ""
+      for grapheme in word.text.clusters() {
+        let candidate = chunk + grapheme
+        if chunk != "" and measure(text(candidate)).width > available {
+          groups.push(chunk)
+          chunk = grapheme
+        } else {
+          chunk = candidate
+        }
+      }
+      groups.push(chunk)
+      groups.join(sym.zws)
+    }
+    cell.body
+  })
+  body
+})
+
+$if(omni-letter)$
+#set page(margin: (x: 25mm, top: 25mm, bottom: 28mm))
+#set text(size: 11.5pt)
+#set par(justify: false, leading: .70em, spacing: 1.15em)
+#show title: set text(size: 22pt)
+$endif$
+$if(omni-thesis)$
+#set page(paper: "us-letter", margin: 1in)
+#set text(size: 12pt)
+#set par(justify: false, leading: 1.18em, spacing: 1.05em)
+#show title: set text(font: serif, size: 26pt, weight: "bold")
+#show heading.where(level: chapter-level): set text(font: serif, size: 23pt)
+$endif$
+$if(omni-article)$
+#set page(margin: (x: 18mm, y: 20mm))
+#set text(size: 10pt)
+#set par(justify: true, leading: .55em, spacing: .66em)
+#show title: set text(font: serif, size: 26pt, weight: "bold")
+#show heading.where(level: 1): set text(size: 15pt)
+#show heading.where(level: 2): set text(size: 13pt)
+#show heading.where(level: 3): set text(size: 11pt)
+#set math.equation(numbering: "(1)")
+$endif$
+$if(omni-letter)$
+#set page(footer: context {
+  if here().page() > 1 {
+    align(center, text(font: sans, size: 9pt, counter(page).display()))
+  }
+})
+$endif$
+$if(omni-thesis)$
+#set page(footer: context {
+  if here().page() > 1 {
+    align(center, text(font: serif, size: 10pt, counter(page).display()))
+  }
+})
+$endif$
 
 $if(highlighting-definitions)$
 $highlighting-definitions$
@@ -93,6 +169,25 @@ $if(csl-hanging-indent)$
 $endif$
 $if(csl-entry-spacing)$
 #show <refs>: set par(spacing: $csl-entry-spacing$)
+$endif$
+$if(omni-letter)$
+$if(sender)$
+#block(breakable: false, below: 12pt)[
+  #text(font: sans, weight: "semibold")[$for(sender)$$sender$$sep$#linebreak()$endfor$]
+]
+$endif$
+$if(recipient)$
+#block(breakable: false, below: 10pt)[
+  $for(recipient)$$recipient$$sep$#linebreak()$endfor$
+]
+$endif$
+$if(date)$
+$date$ #parbreak()
+$endif$
+$endif$
+$if(omni-thesis)$
+#align(center)[
+#v(1fr)
 $endif$
 $if(title)$
 #title()[$title$]
@@ -104,10 +199,51 @@ $endif$
 $for(author)$
 $if(author.name)$$author.name$$else$$author$$endif$ #parbreak()
 $endfor$
+$if(omni-thesis)$
+$if(degree)$$degree$ #parbreak()$endif$
+$if(department)$$department$ #parbreak()$endif$
+$if(institution)$$institution$ #parbreak()$endif$
+$endif$
+$if(omni-article)$
+$if(affiliation)$$for(affiliation)$$affiliation$$sep$#linebreak()$endfor$ #parbreak()$endif$
+$endif$
+$if(omni-letter)$$else$
 $if(date)$
 $date$ #parbreak()
 $endif$
+$endif$
+$if(omni-thesis)$
+#v(1fr)
+]
+#pagebreak(weak: true)
+$if(abstract)$
+#heading(level: 1, outlined: false)[$omni-abstract-label$]
+$abstract$
+#pagebreak(weak: true)
+$endif$
+$elseif(omni-article)$
+$if(abstract)$
+#line(length: 100%, stroke: .5pt + rgb("#a7b6ba"))
+*$omni-abstract-label$.* $abstract$
+#parbreak()
+$endif$
+$if(keywords)$
+$for(keywords)$$keywords$$sep$ · $endfor$
+#parbreak()
+$endif$
+#v(6pt)
+$if(omni-one-column)$$else$
+#show: body => columns(2, gutter: 7mm, body)
+$endif$
+$else$
 $if(abstract)$
 #quote(block: true)[$abstract$]
 $endif$
+$endif$
 $body$
+$if(omni-letter)$
+$if(closing)$$closing$ #parbreak()$endif$
+$if(signature)$
+#block(breakable: false)[$for(signature)$$signature$$sep$#linebreak()$endfor$]
+$endif$
+$endif$

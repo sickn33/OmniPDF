@@ -2,6 +2,8 @@
 
 Each example includes an editable source and a rendered PDF. Use the source and its relative asset paths as a starting point for the genre. These are OmniPDF layouts with fictional example content. For a live deliverable, apply the recipient’s publication, filing, printing or accessibility requirements.
 
+To format your own Markdown directly, select a [typesetting profile](typeset-profiles.md).
+
 ## Open an example
 
 | Genre | Editable source | PDF | First design decision |

@@ -90,7 +90,17 @@ jobs:
       - name: Test native Windows inventory, tagging, verification and layout
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          OMNIPDF_STAMP_DIAGNOSTICS: ${{ runner.temp }}/omnipdf-stamp-diagnostics
         run: python regression/suite.py --group inventory --group tagged --group verifiers --group stamps --group layout --json
+      - name: Retain synthetic Windows stamp diagnostics on failure
+        if: failure() && runner.os == 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-stamp-diagnostics
+          path: ${{ runner.temp }}/omnipdf-stamp-diagnostics
+          if-no-files-found: ignore
+          retention-days: 1
 
   linux-regression:
     runs-on: ubuntu-24.04
@@ -133,7 +143,8 @@ jobs:
       - name: Test PDF structure, rendering, layout and editing
         run: |
           python regression/suite.py --group qpdf-smoke --group typst-smoke --group general --group incremental \
-            --group inventory --group tagged --group verifiers --group stamps --group layout --json
+            --group inventory --group tagged --group verifiers --group stamps --group layout \
+            --group typeset-profiles --json
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22.22.0'

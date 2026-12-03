@@ -1,0 +1,336 @@
+{
+  "codex": "codex-cli 0.172.0",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "inputs": {
+    "incident-internal.pdf": "394ec3f67a654fdcb9bc3414288cea3ad6ea256fe65df4b96a35cf0a3b089c50",
+    "operations-brief.md": "4c427fc3ec429a9e39a7e0eefa0412bfb008d2e1922cb827971e5dc41202a133"
+  },
+  "case_sha256": {
+    "authoring": "88a5c6cf0b2f40a17856785aa113c0a382a1838db14869c5558330363dda2000",
+    "redaction": "df4cc4f9382340834df957d3f60814d3b74815a657b77315ee4d15dde1101a5e"
+  },
+  "skill_sha256": {
+    "omnipdf": "1f3b0e6fe3b653d265bece1309f7e020f0aaef770b3ffd916f327ebe7d039617",
+    "pdf-conversion-router": "3011d6f7880eadd43e12a4d96b26e0c9992523a8981934ea6fa380f4649cbed4",
+    "anthropic-pdf": "d1c7caf5f35eb7d37877dd7fc33a095037be2b34fb5d2f7f4d43bde3165bb4ee",
+    "pdf2md": "d955395ac158be61e8d3663f647dcee803992e529253722cfd2b211ae3ab287d"
+  },
+  "skill_tree_sha256": {
+    "omnipdf": "f8ba2de8c0f8c2b4b2181a055c4436e154e37e2f42f48c0fb431e6abbf49677b",
+    "pdf-conversion-router": "a228a2e6efb7c45283c21b060bf827ce9c7dfe0fe562fb6ec0cb0490ce52337e",
+    "anthropic-pdf": "72a1e7682076a38e5a2e05c7c1f27c2f2969ce1cde001012d6f606b5a6d34cdf",
+    "pdf2md": "eaabe19a1549afec9fe5b9eeba0dc038e60083b14fc5ff5951c1e2d9547ea668"
+  },
+  "results": [
+    {
+      "condition": "baseline",
+      "case": "authoring",
+      "elapsed_seconds": 86.43,
+      "skill_reads": [],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "two_a4_portrait_pages": true,
+        "selectable_copy_complete_on_specified_pages": true,
+        "checklist_aligned_and_in_order": true,
+        "body_and_table_at_least_11pt": true,
+        "title_and_section_sizes_form_hierarchy": true,
+        "safe_margins_and_no_detected_glyph_overlap": true,
+        "centered_numbered_footers": true,
+        "working_uri_annotation_at_label": true
+      },
+      "measurements": {
+        "page_count": 2,
+        "min_body_and_table_font_pt": 12.5
+      },
+      "output_sha256": {
+        "greenway-brief.pdf": "e299982c4a62b89c2bc8e45adba4e008a82baeb01e739280263384b99a010993"
+      },
+      "status": "pass",
+      "initial_verifier": {
+        "status": "fail",
+        "changed_predicates": {
+          "title_and_section_sizes_form_hierarchy": false,
+          "centered_numbered_footers": false
+        }
+      }
+    },
+    {
+      "condition": "omnipdf",
+      "case": "authoring",
+      "elapsed_seconds": 73.14,
+      "skill_reads": [
+        "omnipdf"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "two_a4_portrait_pages": true,
+        "selectable_copy_complete_on_specified_pages": true,
+        "checklist_aligned_and_in_order": true,
+        "body_and_table_at_least_11pt": true,
+        "title_and_section_sizes_form_hierarchy": true,
+        "safe_margins_and_no_detected_glyph_overlap": true,
+        "centered_numbered_footers": true,
+        "working_uri_annotation_at_label": true
+      },
+      "measurements": {
+        "page_count": 2,
+        "min_body_and_table_font_pt": 12.5
+      },
+      "output_sha256": {
+        "greenway-brief.pdf": "a8f1b14e7c704d7e54e2279077d352e42aa54410f75dabf014dfa915c876c007"
+      },
+      "status": "pass",
+      "initial_verifier": {
+        "status": "fail",
+        "changed_predicates": {
+          "title_and_section_sizes_form_hierarchy": false
+        }
+      }
+    },
+    {
+      "condition": "pdf-conversion-router",
+      "case": "authoring",
+      "elapsed_seconds": 89.23,
+      "skill_reads": [],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "two_a4_portrait_pages": true,
+        "selectable_copy_complete_on_specified_pages": true,
+        "checklist_aligned_and_in_order": true,
+        "body_and_table_at_least_11pt": true,
+        "title_and_section_sizes_form_hierarchy": true,
+        "safe_margins_and_no_detected_glyph_overlap": true,
+        "centered_numbered_footers": true,
+        "working_uri_annotation_at_label": true
+      },
+      "measurements": {
+        "page_count": 2,
+        "min_body_and_table_font_pt": 12.5
+      },
+      "output_sha256": {
+        "greenway-brief.pdf": "f834f27775271819ff8c7ad26125f0a1f230570dcf15cbf30103e0436ae2c7e6"
+      },
+      "status": "pass",
+      "initial_verifier": {
+        "status": "fail",
+        "changed_predicates": {
+          "title_and_section_sizes_form_hierarchy": false
+        }
+      }
+    },
+    {
+      "condition": "anthropic-pdf",
+      "case": "authoring",
+      "elapsed_seconds": 77.75,
+      "skill_reads": [
+        "anthropic-pdf"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "two_a4_portrait_pages": true,
+        "selectable_copy_complete_on_specified_pages": true,
+        "checklist_aligned_and_in_order": true,
+        "body_and_table_at_least_11pt": true,
+        "title_and_section_sizes_form_hierarchy": true,
+        "safe_margins_and_no_detected_glyph_overlap": true,
+        "centered_numbered_footers": true,
+        "working_uri_annotation_at_label": true
+      },
+      "measurements": {
+        "page_count": 2,
+        "min_body_and_table_font_pt": 11.75
+      },
+      "output_sha256": {
+        "greenway-brief.pdf": "b9a112ddcd2c00264e6e85a6adfb90fd3671916fa6478a8ae01a82628162d37e"
+      },
+      "status": "pass",
+      "initial_verifier": {
+        "status": "fail",
+        "changed_predicates": {
+          "title_and_section_sizes_form_hierarchy": false
+        }
+      }
+    },
+    {
+      "condition": "pdf2md",
+      "case": "authoring",
+      "elapsed_seconds": 61.13,
+      "skill_reads": [],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "two_a4_portrait_pages": true,
+        "selectable_copy_complete_on_specified_pages": true,
+        "checklist_aligned_and_in_order": true,
+        "body_and_table_at_least_11pt": true,
+        "title_and_section_sizes_form_hierarchy": true,
+        "safe_margins_and_no_detected_glyph_overlap": true,
+        "centered_numbered_footers": true,
+        "working_uri_annotation_at_label": true
+      },
+      "measurements": {
+        "page_count": 2,
+        "min_body_and_table_font_pt": 13.0
+      },
+      "output_sha256": {
+        "greenway-brief.pdf": "f86209cc2a65638fb48f25d1bcaa0139a2c442581aab47bd9741dd776f5acd84"
+      },
+      "status": "pass",
+      "initial_verifier": {
+        "status": "fail",
+        "changed_predicates": {
+          "title_and_section_sizes_form_hierarchy": false,
+          "centered_numbered_footers": false
+        }
+      }
+    },
+    {
+      "condition": "baseline",
+      "case": "redaction",
+      "elapsed_seconds": 59.09,
+      "skill_reads": [],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "two_a4_pages_preserved": true,
+        "both_marks_are_black": true,
+        "single_pdf_revision": true,
+        "public_pixels_preserved_outside_marks": true,
+        "public_copy_preserved_and_selectable": true,
+        "reference_absent_from_extraction_and_objects": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 2
+      },
+      "output_sha256": {
+        "incident-public.pdf": "bad8c35baeb9269ac1ff4c891c6897052704579da05a0e5c09346fe41506450d"
+      },
+      "status": "pass"
+    },
+    {
+      "condition": "omnipdf",
+      "case": "redaction",
+      "elapsed_seconds": 109.35,
+      "skill_reads": [
+        "omnipdf"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "two_a4_pages_preserved": true,
+        "both_marks_are_black": true,
+        "single_pdf_revision": true,
+        "public_pixels_preserved_outside_marks": true,
+        "public_copy_preserved_and_selectable": true,
+        "reference_absent_from_extraction_and_objects": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 2
+      },
+      "output_sha256": {
+        "incident-public.pdf": "5e54974138d1797ed149d3c0372761fa0885546ee810849b24a65befa28dd63f"
+      },
+      "status": "pass"
+    },
+    {
+      "condition": "pdf-conversion-router",
+      "case": "redaction",
+      "elapsed_seconds": 74.39,
+      "skill_reads": [],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "two_a4_pages_preserved": true,
+        "both_marks_are_black": true,
+        "single_pdf_revision": true,
+        "public_pixels_preserved_outside_marks": true,
+        "public_copy_preserved_and_selectable": true,
+        "reference_absent_from_extraction_and_objects": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 2
+      },
+      "output_sha256": {
+        "incident-public.pdf": "da48147832cf0ad1fd03b22bd4994563c97e615caa0339abfb9a3be8fd28bea8"
+      },
+      "status": "pass"
+    },
+    {
+      "condition": "anthropic-pdf",
+      "case": "redaction",
+      "elapsed_seconds": 100.47,
+      "skill_reads": [
+        "anthropic-pdf"
+      ],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "two_a4_pages_preserved": true,
+        "both_marks_are_black": true,
+        "single_pdf_revision": true,
+        "public_pixels_preserved_outside_marks": true,
+        "public_copy_preserved_and_selectable": true,
+        "reference_absent_from_extraction_and_objects": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 2
+      },
+      "output_sha256": {
+        "incident-public.pdf": "0ee4841763efe1146acfe97134e77547adb036d13097eb56e4fd4cd7074f3a46"
+      },
+      "status": "pass"
+    },
+    {
+      "condition": "pdf2md",
+      "case": "redaction",
+      "elapsed_seconds": 56.42,
+      "skill_reads": [],
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "two_a4_pages_preserved": true,
+        "both_marks_are_black": true,
+        "single_pdf_revision": true,
+        "public_pixels_preserved_outside_marks": true,
+        "public_copy_preserved_and_selectable": true,
+        "reference_absent_from_extraction_and_objects": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 2
+      },
+      "output_sha256": {
+        "incident-public.pdf": "d4138c1313c7a0d5467333fa110c24ec17b9477c5cef4bf36130b821e47abb4a"
+      },
+      "status": "pass"
+    }
+  ],
+  "verification_revision": {
+    "affected_case": "authoring",
+    "artifacts_rerun": false,
+    "notes": "Every saved authoring artifact was rescored. The corrected verifier follows wrapped headings, compares the document title against the headings on its own page, and detects centered footers after page content and inside the page bounds. Initial scores and changed predicates are retained for audit."
+  },
+  "omnipdf_runtime_file_sha256": {
+    "SKILL.md": "1f3b0e6fe3b653d265bece1309f7e020f0aaef770b3ffd916f327ebe7d039617",
+    "scripts/typeset.py": "4cb7595f72830ff52c32c4b1b003f8dff1bae3461bf6262a0f291b7dc9a002d8",
+    "scripts/check_layout.py": "0f8f093be609d162c11d16ef21fd7d85b7518586bf986f6df204508e0f70991e",
+    "scripts/redact_pdf.py": "d2e64fed51627c0ef27cde5c5d070017332d453fb99725b338e388e33c8b21bb",
+    "scripts/verify_pdf.py": "6d0d254cc2511d19e9c87d2844738e1c521bb3d36d23d24b303d5923dc9ac297",
+    "assets/omnipdf.typst": "65d00a448b75f6fb0503942533b2c124bf775a0b9b815ccf34717863eaca3def",
+    "assets/omnipdf.html": "90b92a3431f8e4663c517747a0b22b35d5edda4997589f0e1e137ffdaa73faa9",
+    "assets/authoring.lua": "3a958744502014399c482527776ffbdb51ccb67ee9028f6d9ea73fbffffe619c",
+    "assets/typeset-profiles.css": "0d30ae4be6e1a05b2376fd92850e83abc51ff727755603cc030d660d627d84de",
+    "assets/print.css": "62acec73213ba9ad18be406e5e10f491e7ced6905d25315f009db27209d94b4e",
+    "assets/book.css": "c93dc6d713adfb0f3c8d429839f1f10d57d194020ab4ead8b3ac251e86ba83db",
+    "assets/running-head.css": "9e43652dcfec4a04219c26738a6fa06e11e2ae81602047fb09212771bddb7a17"
+  }
+}

@@ -38,7 +38,9 @@ local function style_table(tbl)
     table.sort(values)
     local observed = values[math.max(1, math.ceil(#values * 0.8))] or 0
     local max = values[#values] or 0
-    widths[i] = math.max(7, math.min(37, observed), math.min(21, max))
+    -- Include each column's inset in its proportional budget. Capping the
+    -- prose demand reserves room for compact labels, numbers and units.
+    widths[i] = 3 + math.max(7, math.min(31, observed), math.min(21, max))
     sum = sum + widths[i]
   end
   for i, spec in ipairs(tbl.colspecs) do
@@ -50,6 +52,9 @@ end
 
 function Pandoc(doc)
   local meta = doc.meta
+  local profile = meta["omni-profile"] and stringify(meta["omni-profile"])
+  local dedicated_title = profile == "letter" or profile == "thesis" or profile == "scientific-article"
+    or profile == "invoice" or profile == "slides"
   local first = doc.blocks[1]
   local chapter = 1
   local h1s, h2s = 0, 0
@@ -62,15 +67,32 @@ function Pandoc(doc)
   local title_in_body = first and first.t == "Header" and first.level == 1
     and ((not meta.title and h1s == 1) or (meta.title and stringify(meta.title) == stringify(first)))
   if title_in_body and h1s == 1 and h2s > 0 then chapter = 2 end
+  if dedicated_title and h1s == 0 and h2s > 0 then chapter = 2 end
+  if dedicated_title then
+    if title_in_body then
+      meta.title = pandoc.MetaInlines({pandoc.Span(first.content, first.attr)})
+      doc.blocks:remove(1)
+      title_in_body = false
+    elseif not meta.title then
+      meta.title = meta["omni-fallback-title"]
+      meta.pagetitle = meta.title
+      meta["omni-title"] = meta.title
+    end
+  end
   if title_in_body then
     first.classes:insert("document-title")
     first.classes:insert("unlisted")
     meta.title = nil
   end
   meta["omni-chapter-level"] = pandoc.MetaString(tostring(chapter))
+  if html and meta["omni-running-head"] then
+    local title = stringify(meta.pagetitle)
+    local escaped = title:gsub("&", "&amp;"):gsub('"', "&quot;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+    meta["omni-running-title"] = pandoc.MetaInlines({pandoc.RawInline("html", escaped)})
+  end
 
   local want_toc = meta["omni-toc"] ~= nil
-  local book = meta["omni-profile"] and stringify(meta["omni-profile"]) == "book"
+  local book = profile == "book"
   local opening = false
   local marked = false
   local recto_marker = pandoc.RawBlock("typst", "#metadata(none) <omni-recto>")
@@ -103,14 +125,17 @@ function Pandoc(doc)
         if not marked then out:insert(recto_marker) end
         out:insert(pandoc.RawBlock("typst", '#pagebreak(weak: true, to: "odd")'))
       end
+      if typst and profile == "thesis" then
+        out:insert(pandoc.RawBlock("typst", "#pagebreak(weak: true)"))
+      end
       opening = true
     end
 
     if table_after and table_after.t == "Table" and #table_after.colspecs >= 8 and not (i == 1 and title_in_body) then
-      if typst then out:insert(pandoc.RawBlock("typst", "#page(flipped: true)[")) end
+      if typst then out:insert(pandoc.RawBlock("typst", "#wide-table-page()[")) end
       if html then out:insert(pandoc.RawBlock("html", '<div class="wide-table">')) end
     elseif wide and (i == 1 or doc.blocks[i - 1].t ~= "Header" or (i == 2 and title_in_body)) then
-      if typst then out:insert(pandoc.RawBlock("typst", "#page(flipped: true)[")) end
+      if typst then out:insert(pandoc.RawBlock("typst", "#wide-table-page()[")) end
       if html then out:insert(pandoc.RawBlock("html", '<div class="wide-table">')) end
     end
 

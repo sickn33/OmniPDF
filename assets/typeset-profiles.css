@@ -1,0 +1,139 @@
+/* Additional Markdown profiles. Each named page retains the base footnote styles. */
+@page letter { size: A4; margin: 25mm 25mm 28mm; }
+@page letter:first { @bottom-center { content: none; } }
+.omni-letter { page: letter; font-size: 11.5pt; line-height: 1.5; }
+.omni-letter address { font-style: normal; break-inside: avoid; }
+.letter-sender { font: 600 11pt/1.35 "Source Sans 3", sans-serif; margin-bottom: 12pt; }
+.letter-recipient { margin-bottom: 10pt; }
+.letter-date { margin-bottom: 12pt; }
+.letter-closing { margin-top: 12pt; break-after: avoid; }
+.letter-signature { break-inside: avoid; }
+
+@page thesis { size: Letter; margin: 1in; }
+@page thesis:first { @bottom-center { content: none; } }
+@page thesis-wide { size: Letter landscape; margin: 1in; }
+.omni-thesis { page: thesis; font-size: 12pt; line-height: 2; }
+.omni-thesis .wide-table { page: thesis-wide; }
+.omni-thesis #title-block-header {
+  display: flex;
+  min-height: 8.8in;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  break-after: page;
+}
+.omni-thesis .title { font: bold 26pt/1.2 "Source Serif 4", serif; }
+.omni-thesis .chapter-opening,
+.thesis-abstract-title { font: bold 23pt/1.2 "Source Serif 4", serif; }
+.omni-thesis .chapter-opening { break-before: page; margin-top: 0; }
+.thesis-abstract { break-after: page; }
+.omni-thesis #TOC { margin-top: 0; }
+.omni-thesis #TOC li { line-height: 1.45; }
+
+@page manual { size: A4; margin: 22mm 21mm 23mm; }
+.omni-manual { page: manual; font-family: "Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC", sans-serif; }
+.omni-manual .title, .omni-manual .document-title { font-size: 29pt; }
+.omni-manual .chapter-opening { font-size: 17pt; }
+.omni-manual .callout {
+  background-color: #e7f2ef;
+  border-left: 2pt solid #006960;
+  padding: .7em 1em;
+  margin: .8em 0;
+  break-inside: avoid;
+}
+.omni-manual .callout > :last-child { margin-bottom: 0; }
+[dir="rtl"] .omni-manual .callout { border-left: none; border-right: 2pt solid #006960; }
+
+@page contract { size: A4; margin: 22mm 21mm 23mm; }
+.omni-contract { page: contract; font-size: 11.5pt; line-height: 1.48; }
+.omni-contract .title, .omni-contract .document-title { font-size: 27pt; }
+.omni-contract .chapter-opening { font-size: 14pt; }
+.omni-contract .signature-block { margin-top: 1.5em; break-inside: avoid; }
+
+@page cv {
+  size: A4;
+  margin: 18mm 19mm;
+  @bottom-center { content: none; }
+}
+.omni-cv {
+  page: cv;
+  font: 10.5pt/1.37 "Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC", sans-serif;
+}
+.omni-cv .title, .omni-cv .document-title { font-size: 31pt; }
+.omni-cv .chapter-opening { font-size: 14pt; color: #006960; border-bottom: .5pt solid #a7b6ba; }
+.omni-cv h3 { font-size: 11.5pt; }
+.omni-cv .role { break-inside: avoid; }
+
+@page invoice { size: A4; margin: 19mm 20mm; }
+.omni-invoice {
+  page: invoice;
+  font-family: "Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.omni-invoice .title { font-size: 34pt; }
+.omni-invoice .invoice-party { font-style: normal; margin: 1em 0; break-inside: avoid; }
+.omni-invoice .invoice-total {
+  border-top: 1pt solid #006960;
+  font-size: 1.16em;
+  font-weight: 600;
+  text-align: end;
+  margin-top: .8em;
+  padding-top: .45em;
+  break-inside: avoid;
+}
+
+@page slides {
+  size: 12in 6.75in;
+  margin: .65in .8in;
+  background: #12363e;
+  @bottom-center { content: none; }
+  @footnote { border-color: #a4ead8; }
+}
+.omni-slides {
+  page: slides;
+  color: white;
+  font: 25pt/1.24 "Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC", sans-serif;
+}
+.omni-slides .title { font-size: 61pt; }
+.omni-slides .chapter-opening { font-size: 47pt; break-before: page; margin-top: 0; }
+.omni-slides h1, .omni-slides h2, .omni-slides h3, .omni-slides a { color: #a4ead8; }
+.omni-slides th, .omni-slides td { border-color: #a4ead8; }
+.omni-slides table, .omni-slides .footnote, .omni-slides figcaption { font-size: .75em; }
+.omni-slides pre { background: #174751; }
+.omni-slides .wide-table { page: slides; }
+
+@page poster { size: A2; margin: 22mm; @bottom-center { content: none; } }
+.omni-poster {
+  page: poster;
+  font: 26pt/1.35 "Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC", sans-serif;
+}
+.omni-poster .title, .omni-poster .document-title { font-size: 72pt; color: #006960; }
+.omni-poster .chapter-opening { font-size: 35pt; }
+.omni-poster table, .omni-poster .footnote, .omni-poster figcaption { font-size: .8em; }
+.omni-poster .poster-columns { columns: 2; column-gap: 18mm; }
+.omni-poster .wide-table { page: poster; }
+
+@page large-print {
+  size: A4;
+  margin: 23mm 25mm;
+  @bottom-center { font: 16pt "Source Sans 3", sans-serif; color: #171717; }
+}
+@page large-print-wide { size: A4 landscape; }
+.omni-large-print {
+  page: large-print;
+  max-width: 151mm;
+  margin-left: auto;
+  margin-right: auto;
+  color: #171717;
+  font: 18pt/1.5 "Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC", sans-serif;
+}
+.omni-large-print:has(.wide-table) { max-width: none; }
+.omni-large-print .wide-table { page: large-print-wide; }
+.omni-large-print .title, .omni-large-print .document-title { font-size: 31pt; }
+.omni-large-print h1, .omni-large-print h2 { font-size: 23pt; }
+.omni-large-print h3, .omni-large-print h4 { font-size: 20pt; }
+.omni-large-print h5, .omni-large-print h6, .omni-large-print table,
+.omni-large-print pre, .omni-large-print code, .omni-large-print .footnote,
+.omni-large-print figcaption { font-size: 18pt; }
+.omni-large-print p { margin-bottom: .9em; }
+.omni-large-print a { color: inherit; text-decoration: underline; }

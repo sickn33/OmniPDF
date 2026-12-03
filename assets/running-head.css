@@ -1,7 +1,23 @@
-@page {
-  @top-left { content: string(chapter, first-except); font: 8.5pt "Source Sans 3", sans-serif; color: #41474c; }
+/* Seed the strings from the HTML title without adding visible body content. */
+head { display: block; }
+html:has(body.omni-markdown) > head { display: none; }
+head > :not(title) { display: none; }
+head > title, .running-title {
+  display: block;
+  height: 0;
+  font-size: 0;
+  line-height: 0;
+  overflow: hidden;
 }
-@page :first { @top-left { content: none; } }
-@page :blank { @top-left { content: none; } }
-.chapter-opening { string-set: chapter content(text); }
-body > h1:not(.document-title) { string-set: chapter content(text); }
+head > title { string-set: document-title content(text), chapter content(text); }
+.running-title { string-set: document-title attr(data-title), chapter attr(data-title); }
+.chapter-opening:not(.unlisted), body > h1:not(.document-title):not(.unlisted) {
+  string-set: chapter content(text);
+}
+@page {
+  @top-left { content: string(chapter, first); font: 8.5pt "Source Sans 3", sans-serif; color: #41474c; }
+}
+@page :blank {
+  @top-left { content: none; }
+  @top-right { content: none; }
+}

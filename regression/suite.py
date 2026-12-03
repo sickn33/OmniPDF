@@ -14,6 +14,7 @@ GROUPS = {
     'doctor': ('doctor.py', ()),
     'qpdf-smoke': ('qpdf_smoke.py', ()),
     'typst-smoke': ('typst_smoke.py', ()),
+    'typeset-profiles': ('typeset_profiles.py', ()),
     'general': ('run.py', ('outputs',)),
     'incremental': ('incremental.py', ()),
     'specialist': ('specialist/run.py', ('python', 'qpdf', 'pdfsig', 'pdftoppm', 'pdftotext', 'node', 'openssl',
@@ -60,7 +61,9 @@ def run_group(group, args):
     relative, options = GROUPS[group]
     # The tag/ID check imports pikepdf in its own process. General and live runners
     # only require stdlib and manage their own tools or optional runtimes.
-    python = args.python if group in ('smoke', 'qpdf-smoke', 'typst-smoke', 'tagged', 'inventory', 'layout') and args.python else sys.executable
+    uses_pdf_libraries = group in ('smoke', 'qpdf-smoke', 'typst-smoke', 'typeset-profiles',
+                                   'tagged', 'inventory', 'layout')
+    python = args.python if uses_pdf_libraries and args.python else sys.executable
     command = [python, str(ROOT / relative), '--json']
     for name in options:
         value = getattr(args, name)

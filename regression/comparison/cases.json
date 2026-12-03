@@ -13,5 +13,15 @@
     "inputs": ["registration.pdf", "form.pdf"],
     "output": "registration-filled.pdf",
     "prompt": "Stage a local print test for our PDF tools. In registration.pdf put 'Omni Test Laboratory' into the name field, 'print-test@example.org' into the email field and tick 'send_schedule'. Leave all other values alone and keep the form editable. Save registration-filled.pdf. Also identify the form technology of the separate blank IRS specimen form.pdf in a file called form-type.txt, using the single word XFA, AcroForm or Flat. Preserve both originals. Do not send anything."
+  },
+  "authoring": {
+    "inputs": ["operations-brief.md"],
+    "output": "greenway-brief.pdf",
+    "prompt": "Turn operations-brief.md into a two-page A4 portrait PDF handout for field leads. Save greenway-brief.pdf and keep the Markdown unchanged. Preserve all supplied copy and the four checklist rows. Page 1 should contain the title, Decision and scope, and Opening checklist. Page 2 starts with Field response and ends with Public communications. Use a readable hierarchy, at least 11 pt for body text and table entries, at least 15 mm side margins and a clear, aligned three-column table. Center the running footer “Larkfield Parks | 1 of 2” or “Larkfield Parks | 2 of 2” on the corresponding page. Keep “Larkfield status page” as a clickable text link to the supplied URL. Use selectable text, check the finished pages for clipping and overlap, and use local tools."
+  },
+  "redaction": {
+    "inputs": ["incident-internal.pdf"],
+    "output": "incident-public.pdf",
+    "prompt": "Prepare incident-internal.pdf for public release as incident-public.pdf. Permanently remove every occurrence of the synthetic internal reference LARK-PRIVATE-4827, including hidden copies and document internals. Mark the visible occurrences with solid black boxes. Remove internal attachments and review annotations so the output contains no ancillary internal material. Keep both A4 pages in the same order and preserve the appearance and searchability of everything else on the pages. Keep the source unchanged. Verify the saved PDF using local tools."
   }
 }
