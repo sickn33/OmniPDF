@@ -424,10 +424,14 @@ def table_rule_collision(pdf, page, frame):
 def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, add):
     over_trim = []
     over_margin = []
+    running_head_expected = args.running_head or number in heads
     for line in lines:
+        furniture = line.area != "body" and (
+            args.profile not in FIXED_PAPER or (line.area == "head" and running_head_expected)
+        )
         if outside(line.bounds, trim, args.tolerance):
             over_trim.append(line)
-        elif outside(line.bounds, frame, args.tolerance, horizontal_only=line.area != "body"):
+        elif outside(line.bounds, frame, args.tolerance, horizontal_only=furniture):
             over_margin.append(line)
     for code, selected, severity in (("text-outside-page", over_trim, "error"),
                                      ("text-in-margin", over_margin, "warning")):

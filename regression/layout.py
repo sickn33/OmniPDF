@@ -91,17 +91,16 @@ def add_defect(pdf, page, left, defect):
             page.draw_line((left, y + offset), (left + 410, y + offset), width=.35)
 
 
-def make_profile_pdf(pdf, path, width, height, left):
+def make_profile_pdf(pdf, path, width, height, left, baseline=130):
     with pdf.open() as document:
         page = document.new_page(width=width, height=height)
         page.insert_font(fontname="body", fontfile=FONTS / "SourceSerif4-Regular.otf")
         if left is None:
             page.draw_rect(page.rect, color=None, fill=(0.07, 0.21, 0.24))
-            page.insert_text((width / 2, height - 20), "1", fontname="body", fontsize=9,
-                             color=(1, 1, 1))
         else:
             for row, line in enumerate((*BODY, "End of the layout control.")):
-                page.insert_text((left, 130 + row * 16), line, fontname="body", fontsize=11)
+                y = 130 + row * 16 if row else baseline
+                page.insert_text((left, y), line, fontname="body", fontsize=11)
         document.save(path)
 
 
@@ -177,8 +176,12 @@ def main():
         ("poster content crossing the body margin", "poster", (1190.55, 1683.78, 53),
          {("text-in-margin", 1)}, ()),
         ("slide text outside its inset", "slides", (864, 486, 48), {("text-in-margin", 1)}, ()),
-        ("slide with background and folio only", "slides", (864, 486, None),
+        ("slide with background only", "slides", (864, 486, None),
          {("page-sparse", 1)}, ()),
+        ("slide text enters its top margin", "slides", (864, 486, 58, 25),
+         {("text-in-margin", 1)}, ()),
+        ("slide with an explicitly expected running head", "slides", (864, 486, 58, 25),
+         set(), ("--expect-head", f"1={BODY[0]}")),
         ("letter uses its deeper margin", "letter", (595.28, 841.89, 62),
          {("text-in-margin", 1)}, ()),
         ("letter text crossing the physical page", "letter", (595.28, 841.89, -12),
