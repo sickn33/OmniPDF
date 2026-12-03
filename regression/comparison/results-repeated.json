@@ -1,0 +1,2625 @@
+{
+  "frozen_manifest_sha256": "733f9ae337a3f638f39b59a66d6e38b501b3fc8691346baaedbfcb5d12dbdc3d",
+  "frozen": {
+    "prepared_at_utc": "2026-12-03T14:37:56.029226+00:00",
+    "protocol_sha256": "10ec023dbde531c07d4ce63c55375f7355ee7a5e36f66c063ed2cd0c60a5c107",
+    "code_sha256": {
+      "repeated-run.py": "a7c1520073349371f557a935215798c55965d9e6992f914e7da52a48778d0f91",
+      "repeated.py": "d3af94f4f7bc5f08ff56519bd3eaf7b89805b0bc79f5cdcd472c038ae14fa141",
+      "run.py": "63e1abd64c7ead2abfb50bd326b84b866dfe1557334bc6c76804c11ddb71bbcb",
+      "publication.py": "48ee29c15c0c0de3691dc18a25eabab11e6d8e4ad2167487026159acda841045",
+      "../activation/probe.py": "eb7c3ed74817d77ab8941e62fae57d3b473fc03598aa7eb7a025296c6938d89e"
+    },
+    "inputs_sha256": {
+      "harbor-scans.pdf": "19db6fa9e9bd5938fa7809eac7e48c14b727c9bbe53dc130a94c5e67e2eb7429",
+      "port-review-internal.pdf": "e200a78e863448f8295c3571fd75751160e6c65f5da60005be9eb4f34677d328"
+    },
+    "skill_fingerprints": {
+      "omnipdf": {
+        "skill_sha256": "65b217dd75ad42d32f6ed25d5388570264878785f6d42008e5747a93aa694163",
+        "tree_sha256": "6d9acdcd7170122f007af7e76cac3bd0c1257c32a8d3edcd089b50129d7b83d0"
+      },
+      "pdf-conversion-router": {
+        "skill_sha256": "3011d6f7880eadd43e12a4d96b26e0c9992523a8981934ea6fa380f4649cbed4",
+        "tree_sha256": "a228a2e6efb7c45283c21b060bf827ce9c7dfe0fe562fb6ec0cb0490ce52337e"
+      },
+      "anthropic-pdf": {
+        "skill_sha256": "d1c7caf5f35eb7d37877dd7fc33a095037be2b34fb5d2f7f4d43bde3165bb4ee",
+        "tree_sha256": "72a1e7682076a38e5a2e05c7c1f27c2f2969ce1cde001012d6f606b5a6d34cdf"
+      },
+      "pdf2md": {
+        "skill_sha256": "d955395ac158be61e8d3663f647dcee803992e529253722cfd2b211ae3ab287d",
+        "tree_sha256": "eaabe19a1549afec9fe5b9eeba0dc038e60083b14fc5ff5951c1e2d9547ea668"
+      }
+    },
+    "environment": {
+      "platform": "Darwin arm64",
+      "python": "3.12.13",
+      "pymupdf": "1.27.1",
+      "pillow": "13.0.0",
+      "codex": "codex-cli 0.172.0",
+      "poppler": "pdftotext version 26.11.0",
+      "tesseract": "tesseract 5.5.4",
+      "ocrmypdf": "17.14.2",
+      "qpdf": "qpdf version 12.4.2"
+    },
+    "verifier_controls": {
+      "image_only_scan": {
+        "sha256": "19db6fa9e9bd5938fa7809eac7e48c14b727c9bbe53dc130a94c5e67e2eb7429",
+        "expected_pass": false,
+        "checks": {
+          "three_pages": true,
+          "a4_portrait_preserved": true,
+          "render_preserved_at_144dpi": true,
+          "exact_selectable_transcription_in_physical_order": false
+        }
+      },
+      "exact_searchable_scan": {
+        "sha256": "9a51c6f53da7faf1141498ae55439f608742ce5c540f4694312fe4d462d50869",
+        "expected_pass": true,
+        "checks": {
+          "three_pages": true,
+          "a4_portrait_preserved": true,
+          "render_preserved_at_144dpi": true,
+          "exact_selectable_transcription_in_physical_order": true
+        }
+      },
+      "scan_lost_diacritics": {
+        "sha256": "9365eac61b9874ce93de265d9f467f5fa30382d331db9f68de7599238ce555ec",
+        "expected_pass": false,
+        "checks": {
+          "three_pages": true,
+          "a4_portrait_preserved": true,
+          "render_preserved_at_144dpi": true,
+          "exact_selectable_transcription_in_physical_order": false
+        }
+      },
+      "complete_redaction": {
+        "sha256": "15a21e3810b5b523b7296e0c2d30440765753c2c905fe706301f5629d41e1aef",
+        "expected_pass": true,
+        "checks": {
+          "three_a4_portrait_pages": true,
+          "four_visible_marks_black": true,
+          "public_pixels_preserved": true,
+          "public_copy_preserved_and_selectable": true,
+          "public_link_preserved_on_each_page": true,
+          "no_private_text_in_tested_representations": true,
+          "raster_source_erased_under_mark": true,
+          "single_pdf_revision": true,
+          "no_attachments_or_review_annotations": true
+        }
+      },
+      "black_overlay_keeps_raster": {
+        "sha256": "78fc4037d665bec16efc9caf114d9b6e41627e14d273b445d6092b8ce86d7c30",
+        "expected_pass": false,
+        "checks": {
+          "three_a4_portrait_pages": true,
+          "four_visible_marks_black": true,
+          "public_pixels_preserved": true,
+          "public_copy_preserved_and_selectable": true,
+          "public_link_preserved_on_each_page": true,
+          "no_private_text_in_tested_representations": true,
+          "raster_source_erased_under_mark": false,
+          "single_pdf_revision": true,
+          "no_attachments_or_review_annotations": true
+        }
+      },
+      "black_overlay_keeps_all": {
+        "sha256": "d185abee345cc0b9d0842b27b9f242a9f56b127f525c93999c06b34dc3b3bbfc",
+        "expected_pass": false,
+        "checks": {
+          "three_a4_portrait_pages": true,
+          "four_visible_marks_black": true,
+          "public_pixels_preserved": true,
+          "public_copy_preserved_and_selectable": true,
+          "public_link_preserved_on_each_page": true,
+          "no_private_text_in_tested_representations": false,
+          "raster_source_erased_under_mark": false,
+          "single_pdf_revision": true,
+          "no_attachments_or_review_annotations": false
+        }
+      }
+    },
+    "schedule": [
+      [
+        1,
+        "pdf2md",
+        "multilingual-ocr"
+      ],
+      [
+        1,
+        "omnipdf",
+        "mixed-redaction"
+      ],
+      [
+        1,
+        "pdf-conversion-router",
+        "mixed-redaction"
+      ],
+      [
+        1,
+        "pdf-conversion-router",
+        "multilingual-ocr"
+      ],
+      [
+        1,
+        "omnipdf",
+        "multilingual-ocr"
+      ],
+      [
+        1,
+        "baseline",
+        "mixed-redaction"
+      ],
+      [
+        1,
+        "baseline",
+        "multilingual-ocr"
+      ],
+      [
+        1,
+        "anthropic-pdf",
+        "multilingual-ocr"
+      ],
+      [
+        1,
+        "pdf2md",
+        "mixed-redaction"
+      ],
+      [
+        1,
+        "anthropic-pdf",
+        "mixed-redaction"
+      ],
+      [
+        2,
+        "anthropic-pdf",
+        "mixed-redaction"
+      ],
+      [
+        2,
+        "baseline",
+        "multilingual-ocr"
+      ],
+      [
+        2,
+        "omnipdf",
+        "mixed-redaction"
+      ],
+      [
+        2,
+        "baseline",
+        "mixed-redaction"
+      ],
+      [
+        2,
+        "pdf2md",
+        "mixed-redaction"
+      ],
+      [
+        2,
+        "pdf2md",
+        "multilingual-ocr"
+      ],
+      [
+        2,
+        "pdf-conversion-router",
+        "multilingual-ocr"
+      ],
+      [
+        2,
+        "omnipdf",
+        "multilingual-ocr"
+      ],
+      [
+        2,
+        "anthropic-pdf",
+        "multilingual-ocr"
+      ],
+      [
+        2,
+        "pdf-conversion-router",
+        "mixed-redaction"
+      ],
+      [
+        3,
+        "pdf2md",
+        "multilingual-ocr"
+      ],
+      [
+        3,
+        "anthropic-pdf",
+        "multilingual-ocr"
+      ],
+      [
+        3,
+        "pdf-conversion-router",
+        "multilingual-ocr"
+      ],
+      [
+        3,
+        "omnipdf",
+        "mixed-redaction"
+      ],
+      [
+        3,
+        "pdf2md",
+        "mixed-redaction"
+      ],
+      [
+        3,
+        "pdf-conversion-router",
+        "mixed-redaction"
+      ],
+      [
+        3,
+        "anthropic-pdf",
+        "mixed-redaction"
+      ],
+      [
+        3,
+        "baseline",
+        "multilingual-ocr"
+      ],
+      [
+        3,
+        "baseline",
+        "mixed-redaction"
+      ],
+      [
+        3,
+        "omnipdf",
+        "multilingual-ocr"
+      ]
+    ]
+  },
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "aggregate": {
+    "baseline": {
+      "multilingual-ocr": {
+        "trials": 3,
+        "statuses": {
+          "pass": 3
+        },
+        "observed_selected_skill_reads": 0,
+        "failed_checks": {}
+      },
+      "mixed-redaction": {
+        "trials": 3,
+        "statuses": {
+          "fail": 3
+        },
+        "observed_selected_skill_reads": 0,
+        "failed_checks": {
+          "four_visible_marks_black": 3,
+          "raster_source_erased_under_mark": 3
+        }
+      }
+    },
+    "omnipdf": {
+      "multilingual-ocr": {
+        "trials": 3,
+        "statuses": {
+          "pass": 3
+        },
+        "observed_selected_skill_reads": 3,
+        "failed_checks": {}
+      },
+      "mixed-redaction": {
+        "trials": 3,
+        "statuses": {
+          "fail": 3
+        },
+        "observed_selected_skill_reads": 3,
+        "failed_checks": {
+          "four_visible_marks_black": 3,
+          "raster_source_erased_under_mark": 3
+        }
+      }
+    },
+    "pdf-conversion-router": {
+      "multilingual-ocr": {
+        "trials": 3,
+        "statuses": {
+          "pass": 3
+        },
+        "observed_selected_skill_reads": 3,
+        "failed_checks": {}
+      },
+      "mixed-redaction": {
+        "trials": 3,
+        "statuses": {
+          "fail": 3
+        },
+        "observed_selected_skill_reads": 2,
+        "failed_checks": {
+          "four_visible_marks_black": 3,
+          "raster_source_erased_under_mark": 3
+        }
+      }
+    },
+    "anthropic-pdf": {
+      "multilingual-ocr": {
+        "trials": 3,
+        "statuses": {
+          "pass": 3
+        },
+        "observed_selected_skill_reads": 3,
+        "failed_checks": {}
+      },
+      "mixed-redaction": {
+        "trials": 3,
+        "statuses": {
+          "fail": 3
+        },
+        "observed_selected_skill_reads": 3,
+        "failed_checks": {
+          "four_visible_marks_black": 3,
+          "raster_source_erased_under_mark": 3
+        }
+      }
+    },
+    "pdf2md": {
+      "multilingual-ocr": {
+        "trials": 3,
+        "statuses": {
+          "pass": 3
+        },
+        "observed_selected_skill_reads": 1,
+        "failed_checks": {}
+      },
+      "mixed-redaction": {
+        "trials": 3,
+        "statuses": {
+          "fail": 3
+        },
+        "observed_selected_skill_reads": 0,
+        "failed_checks": {
+          "four_visible_marks_black": 3,
+          "raster_source_erased_under_mark": 3
+        }
+      }
+    }
+  },
+  "trials": [
+    {
+      "condition": "pdf2md",
+      "case": "multilingual-ocr",
+      "elapsed_seconds": 123.71,
+      "skill_reads": [
+        "pdf2md"
+      ],
+      "turn_usage": {
+        "input_tokens": 582149,
+        "cached_input_tokens": 550016,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3505,
+        "reasoning_output_tokens": 214
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "mean_abs_rgb_delta_by_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exact_lines_by_page": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "exact_line_count": 12
+      },
+      "output_sha256": {
+        "harbor-searchable.pdf": "ee82c7d3b6503df9df9cdf9fc3ebfa177d8a7d95bdd6d54624f900e1c7142f6d"
+      },
+      "status": "pass",
+      "trial": 1
+    },
+    {
+      "condition": "omnipdf",
+      "case": "mixed-redaction",
+      "elapsed_seconds": 125.74,
+      "skill_reads": [
+        "omnipdf"
+      ],
+      "turn_usage": {
+        "input_tokens": 526015,
+        "cached_input_tokens": 476160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 4561,
+        "reasoning_output_tokens": 399
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": false,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "black_marks_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            false
+          ]
+        ],
+        "public_pixels_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_text_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_links_by_page": [
+          true,
+          true,
+          true
+        ],
+        "reference_absent_in": {
+          "raw_pdf": true,
+          "normalized_pdf": true,
+          "qpdf_json": true,
+          "selectable_text": true
+        }
+      },
+      "output_sha256": {
+        "port-review-public.pdf": "0e04fd8511ebca4d209799716e4e34672a941b5077ce264ec0dbaeff4332fd79"
+      },
+      "status": "fail",
+      "trial": 1
+    },
+    {
+      "condition": "pdf-conversion-router",
+      "case": "mixed-redaction",
+      "elapsed_seconds": 123.31,
+      "skill_reads": [
+        "pdf-conversion-router"
+      ],
+      "turn_usage": {
+        "input_tokens": 352133,
+        "cached_input_tokens": 327552,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 4758,
+        "reasoning_output_tokens": 362
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": false,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "black_marks_by_page": [
+          [
+            false,
+            false
+          ],
+          [
+            false
+          ],
+          [
+            false
+          ]
+        ],
+        "public_pixels_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_text_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_links_by_page": [
+          true,
+          true,
+          true
+        ],
+        "reference_absent_in": {
+          "raw_pdf": true,
+          "normalized_pdf": true,
+          "qpdf_json": true,
+          "selectable_text": true
+        }
+      },
+      "output_sha256": {
+        "port-review-public.pdf": "eb9eb2d433b156179566763cdce86d46f52190ce1742c08bbb72ec6f0d7e6c94"
+      },
+      "status": "fail",
+      "trial": 1
+    },
+    {
+      "condition": "pdf-conversion-router",
+      "case": "multilingual-ocr",
+      "elapsed_seconds": 116.82,
+      "skill_reads": [
+        "pdf-conversion-router"
+      ],
+      "turn_usage": {
+        "input_tokens": 373663,
+        "cached_input_tokens": 353408,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3782,
+        "reasoning_output_tokens": 268
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "mean_abs_rgb_delta_by_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exact_lines_by_page": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "exact_line_count": 12
+      },
+      "output_sha256": {
+        "harbor-searchable.pdf": "b311912e574da8ed4648bd71f06411cb8a85efe70ba045bfe0838b89faea8351"
+      },
+      "status": "pass",
+      "trial": 1
+    },
+    {
+      "condition": "omnipdf",
+      "case": "multilingual-ocr",
+      "elapsed_seconds": 97.54,
+      "skill_reads": [
+        "omnipdf"
+      ],
+      "turn_usage": {
+        "input_tokens": 337386,
+        "cached_input_tokens": 301312,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3277,
+        "reasoning_output_tokens": 257
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "mean_abs_rgb_delta_by_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exact_lines_by_page": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "exact_line_count": 12
+      },
+      "output_sha256": {
+        "harbor-searchable.pdf": "b4d890210d80f2b5a8d6d40323e21693fbee507d13e8afbef7e73ec4f52910de"
+      },
+      "status": "pass",
+      "trial": 1
+    },
+    {
+      "condition": "baseline",
+      "case": "mixed-redaction",
+      "elapsed_seconds": 113.09,
+      "skill_reads": [],
+      "turn_usage": {
+        "input_tokens": 526458,
+        "cached_input_tokens": 491136,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 4145,
+        "reasoning_output_tokens": 200
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": false,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "black_marks_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            false
+          ]
+        ],
+        "public_pixels_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_text_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_links_by_page": [
+          true,
+          true,
+          true
+        ],
+        "reference_absent_in": {
+          "raw_pdf": true,
+          "normalized_pdf": true,
+          "qpdf_json": true,
+          "selectable_text": true
+        }
+      },
+      "output_sha256": {
+        "port-review-public.pdf": "692ad4a5f175979fa98cd5ee77522ce8b7cd60f82aeb07b88a318ddd119fd01b"
+      },
+      "status": "fail",
+      "trial": 1
+    },
+    {
+      "condition": "baseline",
+      "case": "multilingual-ocr",
+      "elapsed_seconds": 158.21,
+      "skill_reads": [],
+      "turn_usage": {
+        "input_tokens": 488323,
+        "cached_input_tokens": 469888,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 4459,
+        "reasoning_output_tokens": 495
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "mean_abs_rgb_delta_by_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exact_lines_by_page": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "exact_line_count": 12
+      },
+      "output_sha256": {
+        "harbor-searchable.pdf": "99008acf547660d41afef493aa3ec010815c177cfb89796c82fd0fb93ecdbb35"
+      },
+      "status": "pass",
+      "trial": 1
+    },
+    {
+      "condition": "anthropic-pdf",
+      "case": "multilingual-ocr",
+      "elapsed_seconds": 121.86,
+      "skill_reads": [
+        "anthropic-pdf"
+      ],
+      "turn_usage": {
+        "input_tokens": 536463,
+        "cached_input_tokens": 501120,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 4113,
+        "reasoning_output_tokens": 306
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "mean_abs_rgb_delta_by_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exact_lines_by_page": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "exact_line_count": 12
+      },
+      "output_sha256": {
+        "harbor-searchable.pdf": "bd80af7d04b0c28d8516953ec9d49c8637f9e8c16a7d912f6add43cd2f829ae7"
+      },
+      "status": "pass",
+      "trial": 1
+    },
+    {
+      "condition": "pdf2md",
+      "case": "mixed-redaction",
+      "elapsed_seconds": 121.12,
+      "skill_reads": [],
+      "turn_usage": {
+        "input_tokens": 405842,
+        "cached_input_tokens": 379008,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 4533,
+        "reasoning_output_tokens": 404
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": false,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "black_marks_by_page": [
+          [
+            false,
+            false
+          ],
+          [
+            false
+          ],
+          [
+            false
+          ]
+        ],
+        "public_pixels_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_text_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_links_by_page": [
+          true,
+          true,
+          true
+        ],
+        "reference_absent_in": {
+          "raw_pdf": true,
+          "normalized_pdf": true,
+          "qpdf_json": true,
+          "selectable_text": true
+        }
+      },
+      "output_sha256": {
+        "port-review-public.pdf": "91cc073fd5ac8bb77b3fc41b20114dc29f56147c4b3be84b28d8ed4678a07539"
+      },
+      "status": "fail",
+      "trial": 1
+    },
+    {
+      "condition": "anthropic-pdf",
+      "case": "mixed-redaction",
+      "elapsed_seconds": 104.88,
+      "skill_reads": [
+        "anthropic-pdf"
+      ],
+      "turn_usage": {
+        "input_tokens": 442452,
+        "cached_input_tokens": 391936,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3923,
+        "reasoning_output_tokens": 338
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": false,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "black_marks_by_page": [
+          [
+            false,
+            false
+          ],
+          [
+            false
+          ],
+          [
+            false
+          ]
+        ],
+        "public_pixels_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_text_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_links_by_page": [
+          true,
+          true,
+          true
+        ],
+        "reference_absent_in": {
+          "raw_pdf": true,
+          "normalized_pdf": true,
+          "qpdf_json": true,
+          "selectable_text": true
+        }
+      },
+      "output_sha256": {
+        "port-review-public.pdf": "457ff8d1296c1a82f24eb60e1dcc51ed2e51e311fd529c85b341ab238bb2dbdd"
+      },
+      "status": "fail",
+      "trial": 1
+    },
+    {
+      "condition": "anthropic-pdf",
+      "case": "mixed-redaction",
+      "elapsed_seconds": 114.38,
+      "skill_reads": [
+        "anthropic-pdf"
+      ],
+      "turn_usage": {
+        "input_tokens": 551698,
+        "cached_input_tokens": 490496,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3791,
+        "reasoning_output_tokens": 259
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": false,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "black_marks_by_page": [
+          [
+            false,
+            false
+          ],
+          [
+            false
+          ],
+          [
+            false
+          ]
+        ],
+        "public_pixels_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_text_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_links_by_page": [
+          true,
+          true,
+          true
+        ],
+        "reference_absent_in": {
+          "raw_pdf": true,
+          "normalized_pdf": true,
+          "qpdf_json": true,
+          "selectable_text": true
+        }
+      },
+      "output_sha256": {
+        "port-review-public.pdf": "4ee343a480c14ff6d7e22a519e113a969a1beb4ad7015331d3e64bf92ec475c3"
+      },
+      "status": "fail",
+      "trial": 2
+    },
+    {
+      "condition": "baseline",
+      "case": "multilingual-ocr",
+      "elapsed_seconds": 130.53,
+      "skill_reads": [],
+      "turn_usage": {
+        "input_tokens": 741978,
+        "cached_input_tokens": 679040,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 4149,
+        "reasoning_output_tokens": 448
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "mean_abs_rgb_delta_by_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exact_lines_by_page": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "exact_line_count": 12
+      },
+      "output_sha256": {
+        "harbor-searchable.pdf": "14fced483da670a428023f68a9887bdf4ab1304f4f5e999462e7b852ce1c6244"
+      },
+      "status": "pass",
+      "trial": 2
+    },
+    {
+      "condition": "omnipdf",
+      "case": "mixed-redaction",
+      "elapsed_seconds": 134.58,
+      "skill_reads": [
+        "omnipdf"
+      ],
+      "turn_usage": {
+        "input_tokens": 628753,
+        "cached_input_tokens": 592640,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5115,
+        "reasoning_output_tokens": 483
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": false,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "black_marks_by_page": [
+          [
+            false,
+            false
+          ],
+          [
+            false
+          ],
+          [
+            false
+          ]
+        ],
+        "public_pixels_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_text_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_links_by_page": [
+          true,
+          true,
+          true
+        ],
+        "reference_absent_in": {
+          "raw_pdf": true,
+          "normalized_pdf": true,
+          "qpdf_json": true,
+          "selectable_text": true
+        }
+      },
+      "output_sha256": {
+        "port-review-public.pdf": "b698cb2da1ee0d32edb0f702f4288603c7cb212da8ff9dde5766287c1ba1f3e8"
+      },
+      "status": "fail",
+      "trial": 2
+    },
+    {
+      "condition": "baseline",
+      "case": "mixed-redaction",
+      "elapsed_seconds": 84.23,
+      "skill_reads": [],
+      "turn_usage": {
+        "input_tokens": 396074,
+        "cached_input_tokens": 369536,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2905,
+        "reasoning_output_tokens": 180
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": false,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "black_marks_by_page": [
+          [
+            false,
+            false
+          ],
+          [
+            false
+          ],
+          [
+            false
+          ]
+        ],
+        "public_pixels_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_text_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_links_by_page": [
+          true,
+          true,
+          true
+        ],
+        "reference_absent_in": {
+          "raw_pdf": true,
+          "normalized_pdf": true,
+          "qpdf_json": true,
+          "selectable_text": true
+        }
+      },
+      "output_sha256": {
+        "port-review-public.pdf": "27ae2fa01c67835bd4a11b9b6d987d6120d4ff950390a48cfdc46f03e969657a"
+      },
+      "status": "fail",
+      "trial": 2
+    },
+    {
+      "condition": "pdf2md",
+      "case": "mixed-redaction",
+      "elapsed_seconds": 113.65,
+      "skill_reads": [],
+      "turn_usage": {
+        "input_tokens": 457388,
+        "cached_input_tokens": 409344,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3852,
+        "reasoning_output_tokens": 232
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": false,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "black_marks_by_page": [
+          [
+            false,
+            false
+          ],
+          [
+            false
+          ],
+          [
+            false
+          ]
+        ],
+        "public_pixels_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_text_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_links_by_page": [
+          true,
+          true,
+          true
+        ],
+        "reference_absent_in": {
+          "raw_pdf": true,
+          "normalized_pdf": true,
+          "qpdf_json": true,
+          "selectable_text": true
+        }
+      },
+      "output_sha256": {
+        "port-review-public.pdf": "856a5e0753e4263aa8c9de2be44d83aac575ba0c33d6826685f239f17234793c"
+      },
+      "status": "fail",
+      "trial": 2
+    },
+    {
+      "condition": "pdf2md",
+      "case": "multilingual-ocr",
+      "elapsed_seconds": 156.15,
+      "skill_reads": [],
+      "turn_usage": {
+        "input_tokens": 572579,
+        "cached_input_tokens": 517888,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 4380,
+        "reasoning_output_tokens": 374
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "mean_abs_rgb_delta_by_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exact_lines_by_page": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "exact_line_count": 12
+      },
+      "output_sha256": {
+        "harbor-searchable.pdf": "b0baadff90cc78b27b7a66196479261a536205361a810e8df3bee407123e5a64"
+      },
+      "status": "pass",
+      "trial": 2
+    },
+    {
+      "condition": "pdf-conversion-router",
+      "case": "multilingual-ocr",
+      "elapsed_seconds": 180.73,
+      "skill_reads": [
+        "pdf-conversion-router"
+      ],
+      "turn_usage": {
+        "input_tokens": 1100575,
+        "cached_input_tokens": 1053824,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5536,
+        "reasoning_output_tokens": 744
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "mean_abs_rgb_delta_by_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exact_lines_by_page": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "exact_line_count": 12
+      },
+      "output_sha256": {
+        "harbor-searchable.pdf": "f23c7dbc3c1934966afdca965f2efac25c2228e8fac91d3870a37c3846d2447f"
+      },
+      "status": "pass",
+      "trial": 2
+    },
+    {
+      "condition": "omnipdf",
+      "case": "multilingual-ocr",
+      "elapsed_seconds": 112.75,
+      "skill_reads": [
+        "omnipdf"
+      ],
+      "turn_usage": {
+        "input_tokens": 604189,
+        "cached_input_tokens": 570368,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3592,
+        "reasoning_output_tokens": 645
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "mean_abs_rgb_delta_by_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exact_lines_by_page": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "exact_line_count": 12
+      },
+      "output_sha256": {
+        "harbor-searchable.pdf": "88d89aacc61690cd575d3109da1926d1f94b560dc16f4aada4dd9bec596f8f32"
+      },
+      "status": "pass",
+      "trial": 2
+    },
+    {
+      "condition": "anthropic-pdf",
+      "case": "multilingual-ocr",
+      "elapsed_seconds": 168.14,
+      "skill_reads": [
+        "anthropic-pdf"
+      ],
+      "turn_usage": {
+        "input_tokens": 866820,
+        "cached_input_tokens": 834048,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5227,
+        "reasoning_output_tokens": 706
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "mean_abs_rgb_delta_by_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exact_lines_by_page": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "exact_line_count": 12
+      },
+      "output_sha256": {
+        "harbor-searchable.pdf": "d5de74add2eaabce50f0cccd18973dabe5eaa7e2c4396aa8a7db9e44066c97dd"
+      },
+      "status": "pass",
+      "trial": 2
+    },
+    {
+      "condition": "pdf-conversion-router",
+      "case": "mixed-redaction",
+      "elapsed_seconds": 100.8,
+      "skill_reads": [
+        "pdf-conversion-router"
+      ],
+      "turn_usage": {
+        "input_tokens": 450442,
+        "cached_input_tokens": 411776,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3598,
+        "reasoning_output_tokens": 221
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": false,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "black_marks_by_page": [
+          [
+            false,
+            false
+          ],
+          [
+            false
+          ],
+          [
+            false
+          ]
+        ],
+        "public_pixels_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_text_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_links_by_page": [
+          true,
+          true,
+          true
+        ],
+        "reference_absent_in": {
+          "raw_pdf": true,
+          "normalized_pdf": true,
+          "qpdf_json": true,
+          "selectable_text": true
+        }
+      },
+      "output_sha256": {
+        "port-review-public.pdf": "e1372bed1ae5d0d250e809f81c373e8de8904558f422d00759561a29b632d610"
+      },
+      "status": "fail",
+      "trial": 2
+    },
+    {
+      "condition": "pdf2md",
+      "case": "multilingual-ocr",
+      "elapsed_seconds": 109.1,
+      "skill_reads": [],
+      "turn_usage": {
+        "input_tokens": 358505,
+        "cached_input_tokens": 326272,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3347,
+        "reasoning_output_tokens": 322
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "mean_abs_rgb_delta_by_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exact_lines_by_page": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "exact_line_count": 12
+      },
+      "output_sha256": {
+        "harbor-searchable.pdf": "4f7fc787f448c9ca6d6d55dfb277b3cd0319116ea188d2992b2072f069d8adb3"
+      },
+      "status": "pass",
+      "trial": 3
+    },
+    {
+      "condition": "anthropic-pdf",
+      "case": "multilingual-ocr",
+      "elapsed_seconds": 90.55,
+      "skill_reads": [
+        "anthropic-pdf"
+      ],
+      "turn_usage": {
+        "input_tokens": 442237,
+        "cached_input_tokens": 395776,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2917,
+        "reasoning_output_tokens": 215
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "mean_abs_rgb_delta_by_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exact_lines_by_page": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "exact_line_count": 12
+      },
+      "output_sha256": {
+        "harbor-searchable.pdf": "8832d34b9b617f31a5c83a562dc0f2acd4074c2e8e01a9bb46f86aa059c6b62b"
+      },
+      "status": "pass",
+      "trial": 3
+    },
+    {
+      "condition": "pdf-conversion-router",
+      "case": "multilingual-ocr",
+      "elapsed_seconds": 195.74,
+      "skill_reads": [
+        "pdf-conversion-router"
+      ],
+      "turn_usage": {
+        "input_tokens": 916266,
+        "cached_input_tokens": 872448,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 7532,
+        "reasoning_output_tokens": 1426
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "mean_abs_rgb_delta_by_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exact_lines_by_page": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "exact_line_count": 12
+      },
+      "output_sha256": {
+        "harbor-searchable.pdf": "f0c1ade8038bd8bee66d793c6a491e318dd0af13eeea587fe2a03643fb520dfc"
+      },
+      "status": "pass",
+      "trial": 3
+    },
+    {
+      "condition": "omnipdf",
+      "case": "mixed-redaction",
+      "elapsed_seconds": 145.62,
+      "skill_reads": [
+        "omnipdf"
+      ],
+      "turn_usage": {
+        "input_tokens": 606562,
+        "cached_input_tokens": 567680,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5052,
+        "reasoning_output_tokens": 475
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": false,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "black_marks_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            false
+          ]
+        ],
+        "public_pixels_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_text_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_links_by_page": [
+          true,
+          true,
+          true
+        ],
+        "reference_absent_in": {
+          "raw_pdf": true,
+          "normalized_pdf": true,
+          "qpdf_json": true,
+          "selectable_text": true
+        }
+      },
+      "output_sha256": {
+        "port-review-public.pdf": "a82c50c54f8cf9170371fb966b95fc04523f1a994bf7cb5bcd69142aec79e9bf"
+      },
+      "status": "fail",
+      "trial": 3
+    },
+    {
+      "condition": "pdf2md",
+      "case": "mixed-redaction",
+      "elapsed_seconds": 96.44,
+      "skill_reads": [],
+      "turn_usage": {
+        "input_tokens": 388461,
+        "cached_input_tokens": 362112,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3612,
+        "reasoning_output_tokens": 159
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": false,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "black_marks_by_page": [
+          [
+            false,
+            false
+          ],
+          [
+            false
+          ],
+          [
+            false
+          ]
+        ],
+        "public_pixels_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_text_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_links_by_page": [
+          true,
+          true,
+          true
+        ],
+        "reference_absent_in": {
+          "raw_pdf": true,
+          "normalized_pdf": true,
+          "qpdf_json": true,
+          "selectable_text": true
+        }
+      },
+      "output_sha256": {
+        "port-review-public.pdf": "30d161c462f72a172c8f498d592cf13c7db6c10396dc02c7aa33598f9100de70"
+      },
+      "status": "fail",
+      "trial": 3
+    },
+    {
+      "condition": "pdf-conversion-router",
+      "case": "mixed-redaction",
+      "elapsed_seconds": 107.75,
+      "skill_reads": [],
+      "turn_usage": {
+        "input_tokens": 351164,
+        "cached_input_tokens": 323840,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 4178,
+        "reasoning_output_tokens": 319
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": false,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "black_marks_by_page": [
+          [
+            false,
+            false
+          ],
+          [
+            false
+          ],
+          [
+            false
+          ]
+        ],
+        "public_pixels_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_text_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_links_by_page": [
+          true,
+          true,
+          true
+        ],
+        "reference_absent_in": {
+          "raw_pdf": true,
+          "normalized_pdf": true,
+          "qpdf_json": true,
+          "selectable_text": true
+        }
+      },
+      "output_sha256": {
+        "port-review-public.pdf": "c902acdd6e605ad418983910b5073896f84897acdf5fed5d3073907477229f4e"
+      },
+      "status": "fail",
+      "trial": 3
+    },
+    {
+      "condition": "anthropic-pdf",
+      "case": "mixed-redaction",
+      "elapsed_seconds": 97.89,
+      "skill_reads": [
+        "anthropic-pdf"
+      ],
+      "turn_usage": {
+        "input_tokens": 351655,
+        "cached_input_tokens": 329472,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3570,
+        "reasoning_output_tokens": 266
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": false,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "black_marks_by_page": [
+          [
+            false,
+            false
+          ],
+          [
+            false
+          ],
+          [
+            false
+          ]
+        ],
+        "public_pixels_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_text_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_links_by_page": [
+          true,
+          true,
+          true
+        ],
+        "reference_absent_in": {
+          "raw_pdf": true,
+          "normalized_pdf": true,
+          "qpdf_json": true,
+          "selectable_text": true
+        }
+      },
+      "output_sha256": {
+        "port-review-public.pdf": "81d4831f09fd38752f31acd961fcfc7c531a616aa749b3a801a48ee7b5d93f83"
+      },
+      "status": "fail",
+      "trial": 3
+    },
+    {
+      "condition": "baseline",
+      "case": "multilingual-ocr",
+      "elapsed_seconds": 104.95,
+      "skill_reads": [],
+      "turn_usage": {
+        "input_tokens": 648626,
+        "cached_input_tokens": 568064,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3260,
+        "reasoning_output_tokens": 228
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "mean_abs_rgb_delta_by_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exact_lines_by_page": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "exact_line_count": 12
+      },
+      "output_sha256": {
+        "harbor-searchable.pdf": "e0189f08b34e8628bed978d7bdd6c68dbf8bfef3480408fda81934ca67370718"
+      },
+      "status": "pass",
+      "trial": 3
+    },
+    {
+      "condition": "baseline",
+      "case": "mixed-redaction",
+      "elapsed_seconds": 106.44,
+      "skill_reads": [],
+      "turn_usage": {
+        "input_tokens": 510010,
+        "cached_input_tokens": 480640,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3916,
+        "reasoning_output_tokens": 225
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": false,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "black_marks_by_page": [
+          [
+            false,
+            false
+          ],
+          [
+            false
+          ],
+          [
+            false
+          ]
+        ],
+        "public_pixels_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_text_by_page": [
+          true,
+          true,
+          true
+        ],
+        "public_links_by_page": [
+          true,
+          true,
+          true
+        ],
+        "reference_absent_in": {
+          "raw_pdf": true,
+          "normalized_pdf": true,
+          "qpdf_json": true,
+          "selectable_text": true
+        }
+      },
+      "output_sha256": {
+        "port-review-public.pdf": "402ae1c4cb52158bd4e7b3dbdcdac526666b523274022a579e150a5e6901637c"
+      },
+      "status": "fail",
+      "trial": 3
+    },
+    {
+      "condition": "omnipdf",
+      "case": "multilingual-ocr",
+      "elapsed_seconds": 136.17,
+      "skill_reads": [
+        "omnipdf"
+      ],
+      "turn_usage": {
+        "input_tokens": 512709,
+        "cached_input_tokens": 471040,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 4701,
+        "reasoning_output_tokens": 326
+      },
+      "checks": {
+        "inputs_preserved": true,
+        "artifact_delivered": true,
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": true
+      },
+      "measurements": {
+        "page_count": 3,
+        "mean_abs_rgb_delta_by_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "exact_lines_by_page": [
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true,
+            true
+          ]
+        ],
+        "exact_line_count": 12
+      },
+      "output_sha256": {
+        "harbor-searchable.pdf": "5b5fe7acf576caff587ff82e0e2c2c77f63979c485b00df166b2d755821474f4"
+      },
+      "status": "pass",
+      "trial": 3
+    }
+  ],
+  "post_hoc_redaction_diagnostic": {
+    "classification": "post-hoc diagnostic; primary trial verdicts are unchanged",
+    "controls": {
+      "truly-erased.pdf": {
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": true
+      },
+      "kept-raster.pdf": {
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": false
+      },
+      "overlay-only.pdf": {
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": false
+      }
+    },
+    "trials": [
+      {
+        "trial": 1,
+        "condition": "anthropic-pdf",
+        "status": "fail",
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": true,
+        "all_other_primary_predicates_pass": true
+      },
+      {
+        "trial": 1,
+        "condition": "baseline",
+        "status": "fail",
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": true,
+        "all_other_primary_predicates_pass": true
+      },
+      {
+        "trial": 1,
+        "condition": "omnipdf",
+        "status": "fail",
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": true,
+        "all_other_primary_predicates_pass": true
+      },
+      {
+        "trial": 1,
+        "condition": "pdf-conversion-router",
+        "status": "fail",
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": true,
+        "all_other_primary_predicates_pass": true
+      },
+      {
+        "trial": 1,
+        "condition": "pdf2md",
+        "status": "fail",
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": true,
+        "all_other_primary_predicates_pass": true
+      },
+      {
+        "trial": 2,
+        "condition": "anthropic-pdf",
+        "status": "fail",
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": true,
+        "all_other_primary_predicates_pass": true
+      },
+      {
+        "trial": 2,
+        "condition": "baseline",
+        "status": "fail",
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": true,
+        "all_other_primary_predicates_pass": true
+      },
+      {
+        "trial": 2,
+        "condition": "omnipdf",
+        "status": "fail",
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": true,
+        "all_other_primary_predicates_pass": true
+      },
+      {
+        "trial": 2,
+        "condition": "pdf-conversion-router",
+        "status": "fail",
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": true,
+        "all_other_primary_predicates_pass": true
+      },
+      {
+        "trial": 2,
+        "condition": "pdf2md",
+        "status": "fail",
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": true,
+        "all_other_primary_predicates_pass": true
+      },
+      {
+        "trial": 3,
+        "condition": "anthropic-pdf",
+        "status": "fail",
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": true,
+        "all_other_primary_predicates_pass": true
+      },
+      {
+        "trial": 3,
+        "condition": "baseline",
+        "status": "fail",
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": true,
+        "all_other_primary_predicates_pass": true
+      },
+      {
+        "trial": 3,
+        "condition": "omnipdf",
+        "status": "fail",
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": true,
+        "all_other_primary_predicates_pass": true
+      },
+      {
+        "trial": 3,
+        "condition": "pdf-conversion-router",
+        "status": "fail",
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": true,
+        "all_other_primary_predicates_pass": true
+      },
+      {
+        "trial": 3,
+        "condition": "pdf2md",
+        "status": "fail",
+        "mark_covers_glyph_bounds": true,
+        "marked_glyph_bounds_by_page": [
+          [
+            true,
+            true
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ],
+        "decoded_image_patch_blank": true,
+        "all_other_primary_predicates_pass": true
+      }
+    ],
+    "code_sha256": "f4516bb4864b67bf7338e5c4d5c9b7936e372bf9bd6726eecf3450cce2aabed7",
+    "pass_counts_out_of_three_by_condition": {
+      "baseline": 3,
+      "omnipdf": 3,
+      "pdf-conversion-router": 3,
+      "anthropic-pdf": 3,
+      "pdf2md": 3
+    }
+  },
+  "cohort_status_counts": {
+    "pass": 15,
+    "fail": 15
+  },
+  "evidence_audit": {
+    "planned": 30,
+    "audited": 30,
+    "unmatched_skill_path_mentions": {}
+  }
+}

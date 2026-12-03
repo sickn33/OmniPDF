@@ -19,7 +19,7 @@ Upstream input digests, URLs and rights statements are pinned in the [fixture ma
 
 - A fresh disposable project receives identical prompt text and identical fixture bytes for each condition. The comparison uses Codex CLI 0.172.0 with GPT-6.2-sol at medium reasoning. Each skill condition exposes one copy of the named skill in the project's `.agents/skills` directory. The baseline exposes no project skill. The runner disables discovered and bundled skills for each process, re-enables only the selected disposable project path, and checks completed skill-read commands for contamination.
 - The verifier uses Poppler to extract text and render pages, qpdf to inspect interactive fields and page counts, and Pillow to measure grayscale render differences. The publication cases also use PyMuPDF to inspect text and link geometry and render the public pixels, and qpdf to normalize the redaction output for a second content inspection. A whole task passes when every predicate is true. The machine-readable results include the saved files’ SHA-256 digests. Tool read events show which instructions the model selected, independently of the artifact score.
-- Each skill and the baseline receive the same requests. The two conversion comparators prioritize extraction, so the form result measures behavior outside their advertised conversion focus. The dedicated Anthropic PDF skill has a broader scope. Each benchmark session supplies one sample per condition and case. The results describe performance on these specimens in the tested environment.
+- Each skill and the baseline receive the same requests. The two conversion comparators prioritize extraction, so the form result measures behavior outside their advertised conversion focus. The dedicated Anthropic PDF skill has a broader scope. The original, publication and financial-report cohorts each supply one sample per condition and case. The repeated cohort supplies three independent sessions per condition and case. The results describe performance on these specimens in the tested environment.
 - The form rubric checks widget structures and values. It provides no manual viewer interoperability result and makes no live submission. The scan rubric checks a fixed rendering resolution and three text anchors. It does not measure document-wide OCR accuracy. Runs can differ due to model behavior, fixture rendering versions and installed local tools. The raster fixture is derived from one hash-verified source page. Its generated PDF identifier can vary between runs, so the manifest records the original source hash and the result records the generated fixture hash for that run. The authoring rubric checks extractable geometry and URI annotation placement. It does not assess editorial taste, live navigation or assistive technology. The redaction rubric covers this fixture’s visible and ancillary copies. An overlay-only control preserved the appearance outside the boxes but failed the hidden-content checks. A full rewrite with the target removed passed all checks.
 
 ## Original OCR, extraction and form results
@@ -74,6 +74,26 @@ The verifier checks source hashes, PDF structure, displayed page sizes, the comp
 
 The five artifacts tied on the pass criteria. Each condition had one trial on the same brief. The observed reads establish instruction selection in those trials. The artifact comparison measures selectable order and geometry. Evaluating PDF tags or assistive technology would require a separate study.
 
+## Repeated multilingual OCR and redaction
+
+All 30 sessions finished within the 420-second cutoff and returned artifacts. The five conditions tied across three trials per task. The machine-readable record gives all scores, artifact hashes, elapsed times, usage and observed skill reads. [Trial results](../regression/comparison/results-repeated.json).
+
+| Condition | OCR passes | Redaction passes, preregistered | Redaction passes, post-hoc diagnostic | OCR skill reads | Redaction skill reads |
+|---|---:|---:|---:|---:|---:|
+| Codex baseline | 3/3 | 0/3 | 3/3 | — | — |
+| OmniPDF v1.3.1 | 3/3 | 0/3 | 3/3 | 3/3 | 3/3 |
+| AAS PDF Conversion Router | 3/3 | 0/3 | 3/3 | 3/3 | 2/3 |
+| Anthropic PDF | 3/3 | 0/3 | 3/3 | 3/3 | 3/3 |
+| Local pdf2md snapshot | 3/3 | 0/3 | 3/3 | 1/3 | 0/3 |
+
+Two synthetic fixtures supplied the inputs to independent Codex sessions, with the same model, prompt and local tool environment across the five conditions. The OmniPDF condition used the public v1.3.1 tag at commit `17c33de`. The prompts, scoring rules, fixed schedule, five-worker limit and 420-second cutoff were recorded before execution. Each scheduled slot received one attempt. The cohort had zero timeouts, unavailable sessions or observed cross-condition skill reads. [Protocol](../regression/comparison/repeated-protocol.json) · [Frozen fixture and skill hashes, code fingerprints and verifier controls](../regression/comparison/repeated-frozen.json).
+
+The OCR input has three image-only pages containing Portuguese, French and Polish. The generator tilts the pages and adds background noise. To pass, each output page must preserve its 144 dpi RGB rendering within a mean absolute difference of 0.25 and reproduce every line of selectable text on the original physical page. Text comparison folds whitespace and normalizes Unicode to NFC. All 15 outputs reproduced all twelve lines with zero measured rendering difference. A separate search found one occurrence of the expected accented word on each output page. The image-only control and a control with a Polish diacritic loss both failed the text check.
+
+The redaction input has three visible text occurrences, a fourth visible occurrence within a raster graphic, an invisible text copy, metadata, a review annotation and an embedded file. A passing artifact must preserve the public text and one clickable public link on each page. The verifier checks the RGB rendering outside the marked areas, the appearance of the marks, decoded image data under the raster mark, identifiers in the tested textual representations, ancillary objects, and a single saved revision. The positive control passed. A black overlay that covered the raster identifier while retaining its image pixels failed the independent pixel-data check, even after the selectable and ancillary copies were removed. The verifier addresses the known locations and encodings in this fixture.
+
+The preregistered redaction rule requires black across each preset mark interior and in decoded raster pixels under the preset raster mark. All 15 outputs failed those two predicates and passed every other frozen predicate. The post-hoc diagnostic uses the original glyph bounds at 288 dpi, checks the rendered black coverage there, and inspects decoded raster samples under those glyphs for a uniform black, white or original background patch. All 15 covered the actual glyph bounds, blanked the decoded image patch and removed the original decoded raster image. Both overlay controls still failed the decoded-pixel check. That diagnostic explains the difference between the two redaction columns. Both sets of observations apply to the known locations, representations and encodings in this fixture. [Diagnostic code](../regression/comparison/repeated-diagnostic.py).
+
 ## Reproduce
 
 The original environment used Poppler 26.11.0, qpdf 12.4.2, img2pdf 0.6.3, OCRmyPDF 17.14.2, Tesseract 5.5.4 and Python 3.14.10. The publication verifier also used PyMuPDF 2.2 and Pillow 13.0.0. The host exposed Typst 0.15.1 and Pandoc 3.14. Its WeasyPrint 67.0 installation required the Homebrew library directory to be set explicitly in a login shell.
@@ -99,3 +119,17 @@ The optional local `pdf2md` comparison uses the installed snapshot identified by
 To run the publication cohort, select `--case authoring --case redaction --jobs 5 --timeout 420` instead of the original three cases. Add the local pdf2md condition to duplicate the five-condition cohort. The two selected cases require no public downloads.
 
 Select only `--case wide-financial-report --jobs 5 --timeout 420` to run the financial report cohort. The input is provisioned locally. Run `python regression/comparison/wide_report.py` to reproduce the standalone verifier controls. The report verifier uses qpdf, Poppler, PyMuPDF and Pillow.
+
+For the repeated cohort, prepare and freeze the two synthetic fixtures and pinned skill snapshots before launching the trials. The font input is the TrueType Source Sans 3 Regular file. The prepare step verifies its SHA-256 and runs the six verifier controls. Use the versions recorded in the frozen manifest to reproduce the same fixture bytes. The two commands below retain the original fixtures, raw Codex event logs, per-trial scores and saved PDFs in the run directory. [Pinned font](https://github.com/adobe-fonts/source-sans/blob/87b37a2daaed80fcb8e8ccb0085c4d72ddade12e/TTF/SourceSans3-Regular.ttf).
+
+```bash
+mkdir /tmp/omnipdf-v1.3.1-snapshot
+git archive v1.3.1 | tar -xf - -C /tmp/omnipdf-v1.3.1-snapshot
+python regression/comparison/repeated-run.py prepare /tmp/omnipdf-repeated-run \
+  --font /path/to/SourceSans3-Regular.ttf \
+  --omnipdf /tmp/omnipdf-v1.3.1-snapshot \
+  --router /path/to/pdf-conversion-router \
+  --anthropic-pdf /path/to/anthropics-skills/skills/pdf \
+  --pdf2md /path/to/pdf2md
+python regression/comparison/repeated-run.py run /tmp/omnipdf-repeated-run
+```

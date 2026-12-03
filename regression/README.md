@@ -98,3 +98,5 @@ The runtime ZIP installs the skill and examples. The full ZIP includes the runti
 The build checks relative Markdown file links, rejects symlinks and obvious local-machine paths, and checks published binary assets against recorded digests. Review new public files before adding them to `release-files.json` or `fixtures-v2.json`. The ZIP writer fixes the member order, metadata and storage method so the same source bytes produce the same checksums.
 
 Version 1.3.1 includes [macOS](evidence/macos-1.3.1.json), [Ubuntu](evidence/linux-1.3.1.json) and [Windows](evidence/windows-1.3.1.json) results. The [Ubuntu 1.3.0 results](evidence/linux-1.3.0.json) were reconstructed from the release commit’s CI log.
+
+Version 1.3.2 includes [macOS](evidence/macos-1.3.2.json), [Ubuntu](evidence/linux-1.3.2.json) and [Windows](evidence/windows-1.3.2.json) results, plus the [30-trial OCR and redaction study](../references/benchmark.md#repeated-multilingual-ocr-and-redaction).

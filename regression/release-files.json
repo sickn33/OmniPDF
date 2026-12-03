@@ -136,6 +136,8 @@
     "regression/comparison/results.json",
     "regression/comparison/repeated-protocol.json",
     "regression/comparison/repeated-frozen.json",
+    "regression/comparison/repeated-diagnostic.py",
+    "regression/comparison/results-repeated.json",
     "regression/comparison/repeated-run.py",
     "regression/comparison/repeated.py",
     "regression/comparison/run.py",

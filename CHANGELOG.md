@@ -4,6 +4,7 @@
 
 - The thesis preflight accepts the title page without a running head. Subsequent pages and explicit page-specific heading assertions are still checked.
 - Letter profiles distinguish sender and recipient addresses in both engines. The WeasyPrint thesis contents page uses the same heading scale, neutral link color and entry hierarchy as Typst.
+- Published the fixed 30-trial benchmark for multilingual OCR and redaction, including all trial results and separate diagnostics for redaction mark geometry.
 
 ## 1.3.1 · 2026-12-03
 
