@@ -6,6 +6,66 @@ env:
   PYTHONUTF8: '1'
   PIP_DISABLE_PIP_VERSION_CHECK: '1'
 jobs:
+  conda-quickstart:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            installer: Linux-x86_64.sh
+            sha256: bbaf16b3897da24c4be50315934ba74848f617b4495982841d6a0a60e0edbbdf
+          - os: ubuntu-24.04-arm
+            installer: Linux-aarch64.sh
+            sha256: 1adf18b530e4ffb00886ce6d5bd2eb1fa6311d2f14709b13bd154d8cd98d94c8
+          - os: windows-2025
+            installer: Windows-x86_64.exe
+            sha256: 9d83983669bc5d3b5dd4c631454bf953c3caf4ac78b9c9ada9971e5b021d83c3
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      CONDA_ALWAYS_YES: 'true'
+      INSTALLER: ${{ matrix.installer }}
+      INSTALLER_SHA256: ${{ matrix.sha256 }}
+      MINIFORGE_VERSION: '26.9.4-2'
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Install verified Miniforge on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          source_url="https://github.com/conda-forge/miniforge/releases/download/$MINIFORGE_VERSION"
+          file="$RUNNER_TEMP/miniforge.sh"
+          curl --retry 3 -fsSLo "$file" "$source_url/Miniforge3-$MINIFORGE_VERSION-$INSTALLER"
+          printf '%s  %s\n' "$INSTALLER_SHA256" "$file" | sha256sum --check
+          bash "$file" -b -p "$RUNNER_TEMP/miniforge"
+          echo "$RUNNER_TEMP/miniforge/condabin" >> "$GITHUB_PATH"
+      - name: Install verified Miniforge on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $file = Join-Path $env:RUNNER_TEMP 'miniforge.exe'
+          $prefix = Join-Path $env:RUNNER_TEMP 'miniforge'
+          $source = "https://github.com/conda-forge/miniforge/releases/download/$env:MINIFORGE_VERSION"
+          Invoke-WebRequest "$source/Miniforge3-$env:MINIFORGE_VERSION-$env:INSTALLER" -OutFile $file
+          if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $env:INSTALLER_SHA256) { throw 'Miniforge checksum mismatch' }
+          $installer = Start-Process -FilePath $file -ArgumentList @('/S', '/InstallationType=JustMe', '/AddToPath=0', '/RegisterPython=0', "/D=$prefix") -Wait -PassThru
+          if ($installer.ExitCode -ne 0) { throw "Miniforge setup failed with exit code $($installer.ExitCode)" }
+          "$prefix\condabin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Run the README quickstart on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          conda create -n omnipdf --override-channels -c conda-forge python=3.12 pip "pandoc>=3.14" "typst>=0.15" qpdf poppler
+          conda run -n omnipdf python -m pip install "PyMuPDF==1.27.1"
+          conda run -n omnipdf python scripts/first_report.py
+      - name: Run the README quickstart on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          conda create -n omnipdf --override-channels -c conda-forge python=3.12 pip "pandoc>=3.14" "typst>=0.15" qpdf poppler
+          conda run -n omnipdf python -m pip install "PyMuPDF==1.27.1"
+          conda run -n omnipdf python scripts/first_report.py
   smoke:
     strategy:
       fail-fast: false
@@ -26,9 +86,13 @@ jobs:
         run: python regression/suite.py --group doctor --group smoke --json
       - name: Build and verify a Markdown report on macOS
         if: runner.os == 'macOS'
+        shell: bash
         run: |
-          brew install pandoc typst qpdf poppler
-          python scripts/first_report.py "$RUNNER_TEMP/first-report.pdf"
+          export PATH="$(brew --prefix)/bin:$PATH"
+          brew install python pandoc typst qpdf poppler
+          python3 -m venv .venv
+          .venv/bin/python -m pip install "PyMuPDF==1.27.1"
+          .venv/bin/python scripts/first_report.py
       - name: Install verified native Windows qpdf
         if: runner.os == 'Windows'
         shell: pwsh

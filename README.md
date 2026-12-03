@@ -126,12 +126,15 @@ Run `scripts/doctor.py` with the Python interpreter the agent will use. The defa
 
 ## Compatibility and evidence
 
-The v1.5.0 release at commit `61bbca4` passed 199 local macOS checks with zero skips. Its Linux regression job and smoke jobs on Windows, macOS and Ubuntu all passed. The Linux job also compiled a LaTeX preprint and tested the extracted runtime ZIP. [Release v1.5.0](https://github.com/sickn33/OmniPDF/releases/tag/v1.5.0) · [Release CI](https://github.com/sickn33/OmniPDF/actions/runs/47170996029)
+The v1.6.0 release at commit `8ba9df9` passed all 214 local macOS checks. Its Linux regression job and Ubuntu, macOS and Windows smoke jobs passed. The Linux job compiled a LaTeX preprint and tested an extracted runtime ZIP. [Release v1.6.0](https://github.com/sickn33/OmniPDF/releases/tag/v1.6.0) · [Release CI](https://github.com/sickn33/OmniPDF/actions/runs/47181790604)
+
+The v1.6.1 patch adds regression checks for contents links, footnotes and revisions that change pagination. Its verification archive includes the six long-document PDFs from v1.6.0, their page-by-page review records and receipts, and the original one-page Codex delivery exercise. [Latest release and verification downloads](https://github.com/sickn33/OmniPDF/releases/latest) · [Long-document verification](references/long-document-verification.md)
 
 ### Historical results
 
 | Environment | Recorded evidence |
 |---|---|
+| v1.5.0 (`61bbca4`) | 199 local macOS checks and passing Linux regression and Ubuntu, macOS and Windows smoke jobs. [Release CI](https://github.com/sickn33/OmniPDF/actions/runs/47170996029) |
 | macOS ARM64 | 170 regression checks passed, including OCR, signing, profile validation and typesetting. [macOS results](https://github.com/sickn33/OmniPDF/blob/v1.3.2/regression/evidence/macos-1.3.2.json) |
 | Ubuntu 24.04 x64 | 142 regression checks passed. CI also rebuilt twelve gallery entries and compared release archive checksums. [Linux results](https://github.com/sickn33/OmniPDF/blob/v1.3.2/regression/evidence/linux-1.3.2.json) |
 | Linux ARM64 (1.2.0) | Native Alpine checks and Ubuntu 24.04 userspace regression tests, including layout, PDF editing and rebuilding all twelve gallery entries |

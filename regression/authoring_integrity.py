@@ -140,7 +140,7 @@ def publication_rejects_missing_image(work):
     return "An unavailable image stopped the publication build and produced an incomplete status"
 
 
-def compare_source(source, candidate):
+def compare_source(source, candidate, *, toc=False):
     import pymupdf
     sys.path.insert(0, str(SCRIPT.parent))
     from source_fidelity import source_checks
@@ -148,11 +148,180 @@ def compare_source(source, candidate):
 
     tools = lambda name: os.environ.get("OMNIPDF_" + name.upper(), name)
     ast = subprocess.check_output([tools("pandoc"), "-f", "markdown+smart", "-t", "json", source], timeout=30)
+    manuscript = json.loads(ast)
+    if toc:
+        manuscript["meta"]["omni-toc"] = {"t": "MetaString", "c": "2"}
     layout = subprocess.check_output([tools("pdftotext"), "-layout", candidate, "-"], encoding="utf-8", timeout=30)
     structure = subprocess.check_output([tools("pdfinfo"), "-enc", "UTF-8", "-struct-text", candidate],
                                          encoding="utf-8", timeout=30)
     with pymupdf.open(candidate) as document:
-        return source_checks(document, json.loads(ast), ast_nodes, meta_text, layout, structure_text=structure)
+        return source_checks(document, manuscript, ast_nodes, meta_text, layout, structure_text=structure)
+
+
+def contents_with_body_link(work, engine):
+    import pymupdf
+
+    source, target = work / "contents.md", work / "contents.pdf"
+    text = """---
+title: Navigation trial
+---
+
+# Overview
+
+[Back to overview](#overview)
+
+## Details
+
+The two sections must remain visible and independently verifiable.
+"""
+    source.write_text(text, encoding="utf-8")
+    result = cli(source, target, "--engine", engine, "--toc", "--quality", "publication")
+    assert result.returncode == 0, result.stderr
+    report = json.loads(target.with_suffix(".qa.json").read_text())["checks"]["source_anchors"]
+    assert report["checked"]["plain paragraphs"] == 2 and not report["findings"], report
+    with pymupdf.open(target) as pdf:
+        page = pdf[0]
+        label = page.search_for("Back to overview")[0]
+        link = next(link for link in page.get_links() if link["from"].intersects(label))
+        direct = work / "explicit-destination.pdf"
+        with pymupdf.open(target) as converted:
+            converted[0].delete_link(link)
+            converted[0].insert_link({"kind": pymupdf.LINK_GOTO, "from": label, "page": 0,
+                                      "to": pymupdf.Point(68, 200)})
+            converted.save(direct)
+        assert not compare_source(source, direct, toc=True)["findings"], "Explicit body destination hid the link text"
+        for name, region, expected in (
+            ("without-link", label, "Back to overview"),
+            ("without-heading", page.search_for("Details")[-1], "Details"),
+        ):
+            negative = work / f"{name}.pdf"
+            with pymupdf.open(target) as damaged:
+                damaged[0].add_redact_annot(region, fill=False)
+                damaged[0].apply_redactions()
+                damaged.save(negative)
+            findings = compare_source(source, negative, toc=True)["findings"]
+            assert any(item["assessment"] == "text-not-found" and item["expected"] == expected
+                       for item in findings), findings
+    return f"{engine} retained the body link and rejected missing link text and a heading echoed in the contents"
+
+
+def footnote_between_pages(work):
+    import pymupdf
+
+    note = "The field log excludes windows that never opened."
+    first = "The audited allocation was exactly 42000 euros across three sites."
+    second = "The committee retained this amount for the following review."
+    expected = f"{first} {second}"
+    source = work / "allocation.md"
+    source.write_text(f"# Allocation\n\nThe field log follows the published sampling rule.[^log]\n\n"
+                      f"{expected}\n\n[^log]: {note}\n", encoding="utf-8")
+    for kind, body, marker, assessment in (
+        ("complete", first, "1. ", None),
+        ("unmarked", first, "", "inconclusive"),
+        ("changed-amount", first.replace("42000", "4200"), "1. ", "text-not-found"),
+        ("missing-word", first.replace("exactly ", ""), "1. ", "text-not-found"),
+    ):
+        candidate = work / f"{kind}.pdf"
+        with pymupdf.open() as pdf:
+            page = pdf.new_page(width=595, height=842)
+            page.insert_text((72, 90), "Allocation")
+            page.insert_text((72, 120), "The field log follows the published sampling rule.1")
+            page.insert_text((72, 745), body)
+            page.insert_text((72, 775), marker + note, fontsize=9)
+            page.insert_text((296, 810), "1")
+            page = pdf.new_page(width=595, height=842)
+            page.insert_text((72, 34), "Allocation")
+            page.insert_text((72, 90), second)
+            pdf.save(candidate)
+        report = compare_source(source, candidate)
+        if assessment is None:
+            assert not report["findings"] and report["checked"]["plain paragraphs"] == 1, report
+        else:
+            assert [(item["expected"], item["assessment"]) for item in report["findings"]] == [
+                (expected, assessment)], report
+    return "A numbered footnote was separated, an ambiguous boundary stayed inconclusive, and both content changes failed"
+
+
+def flowing_footnote(work, engine):
+    import pymupdf
+
+    source, target = work / "allocation.md", work / "allocation.pdf"
+    paragraph = " ".join(
+        f"Record {i:03d} confirms the certified allocation and the audit rule for the entire operating window."
+        for i in range(1, 81)
+    )
+    source.write_text("# Allocation\n\nThe field log follows the published sampling rule.[^log]\n\n"
+                      f"{paragraph}\n\n[^log]: The field log excludes windows that never opened.\n", encoding="utf-8")
+    result = cli(source, target, "--engine", engine, "--running-head", "--quality", "publication")
+    report = json.loads(target.with_suffix(".qa.json").read_text())
+    assert result.returncode == 0, (result.stderr, report["checks"])
+    assert report["checks"]["source_anchors"]["checked"]["plain paragraphs"] == 1, report["checks"]
+    with pymupdf.open(target) as pdf:
+        assert len(pdf) > 1 and "Record 001" in pdf[0].get_text(), "Paragraph did not start on the note page"
+        assert "excludes windows" in " ".join(pdf[0].get_text().split())
+        assert "Record 080" in " ".join(pdf[-1].get_text().split()), "Fixture did not flow"
+    return f"{engine} verified a complete paragraph split across pages with a footnote on the first page"
+
+
+def revision_reflows(work):
+    import re
+    import pymupdf
+
+    results = []
+    for label, paragraphs, readings in (("baseline", 2, 20), ("revision", 28, 105)):
+        source, candidate = work / f"{label}.md", work / f"{label}.pdf"
+        opening = "\n\n".join(
+            f"Study log {i:03d}. The recorder verifies the sensor and checks the calibration target before logging an "
+            "observation. Each window has its own identifier so the supervisor can review the observation against the ledger. "
+            "The value remains paired with the original identifier until the review is complete."
+            for i in range(1, paragraphs + 1)
+        )
+        rows = [f"| REF-{i:03d} | {1370 + 13*i} |" for i in range(1, readings + 1)]
+        table = "\n".join(["| Record | Certified value |", "|---|---:|", *rows])
+        source.write_text("---\ntitle: Calibration Ledger\nauthor: Test Documentation Lab\n---\n\n# Collection protocol\n\n"
+                          "[Open the conclusion](#conclusion)\n\n"
+                          f"{opening}\n\n# Reading register\n\n{table}\n\n# Conclusion\n\n"
+                          "The complete register remains the authority for every certified value. Review the full sequence "
+                          "of record identifiers before comparing the readings with the signed ledger. The supervisor must "
+                          "record the matching identifier before approving a value or recording an exception.\n\n"
+                          "Retain the original value alongside any correction so the next reviewer can follow the decision. "
+                          "Compare the two documents at the recorded chapter opening and inspect the register header on "
+                          "each continuation page.\n", encoding="utf-8")
+        result = cli(source, candidate, "--engine", "typst", "--profile", "thesis", "--paper", "a4",
+                     "--toc", "--running-head", "--allow-blank", "1", "--quality", "publication")
+        report = json.loads(candidate.with_suffix(".qa.json").read_text())
+        assert result.returncode == 0, (result.stderr, report["checks"], report["layout"]["findings"])
+        assert report["checks"]["source_anchors"]["checked"]["simple table rows"] == readings + 1, report["checks"]
+        with pymupdf.open(candidate) as pdf:
+            bookmarks = {title: page for _, title, page in pdf.get_toc()}
+            titles = ("Collection protocol", "Reading register", "Conclusion")
+            pages = [bookmarks[title] for title in titles]
+            assert pages == sorted(set(pages)), pages
+            for title, page in zip(titles, pages):
+                opening_page = pdf[page - 1]
+                assert title in opening_page.get_textbox(pymupdf.Rect(0, 0, opening_page.rect.width, 48))
+                assert title in opening_page.get_textbox(pymupdf.Rect(0, 48, opening_page.rect.width, 140))
+                toc_row = next(line for page in pdf.pages(0, pages[0] - 1) for line in page.get_text().splitlines()
+                               if line.lstrip().startswith(title) and " . " in line)
+                assert int(re.search(r"\d+$", toc_row)[0]) == page, toc_row
+            first = pdf[pages[0] - 1]
+            link_text = first.search_for("Open the conclusion")[0]
+            assert any(link["from"].intersects(link_text) and link.get("page") == pages[-1] - 1
+                       for link in first.get_links()), first.get_links()
+            observed = []
+            table_pages = 0
+            for page in pdf:
+                pairs = re.findall(r"(REF-\d{3})\s+(\d+)", page.get_text(sort=True))
+                if pairs:
+                    table_pages += 1
+                    assert "Certified value" in page.get_text(), "Table header did not repeat"
+                    observed.extend(pairs)
+            assert observed == [(f"REF-{i:03d}", str(1370 + i*13)) for i in range(1, readings + 1)], observed
+            results.append((len(pdf), pages[1], pages[2], table_pages))
+    base, revised = results
+    assert all(after > before for before, after in zip(base, revised)), results
+    return (f"Reflowed from {base[0]} to {revised[0]} pages and from {base[3]} to {revised[3]} table pages. "
+            "Checked shifted chapter openings, contents numbers, internal link, running heads and every table value.")
 
 
 def missing_list_items(work):
@@ -313,6 +482,14 @@ def main():
         ("publication blocks missing images", publication_rejects_missing_image, ("weasyprint",)),
         ("compact lists and block quotes", missing_list_items, ("weasyprint", "qpdf", "pdffonts")),
         ("ordered body text across pages", ordered_prose, ("pdfinfo",)),
+        ("Typst contents and body links", lambda work: contents_with_body_link(work, "typst"), ("typst", "pdfinfo")),
+        ("WeasyPrint contents and body links", lambda work: contents_with_body_link(work, "weasyprint"),
+         ("weasyprint", "pdfinfo")),
+        ("footnote between paragraph pages", footnote_between_pages, ("pdfinfo",)),
+        ("flowing Typst footnote", lambda work: flowing_footnote(work, "typst"), ("typst", "qpdf", "pdffonts")),
+        ("flowing WeasyPrint footnote", lambda work: flowing_footnote(work, "weasyprint"),
+         ("weasyprint", "qpdf", "pdffonts")),
+        ("revision reflows a thesis", revision_reflows, ("typst", "qpdf", "pdffonts", "pdfinfo")),
         ("wrapped cells and row associations", wrapped_cells, ("weasyprint", "pdfinfo", "qpdf", "pdffonts")),
         ("nested recto book chapters", lambda work: nested_chapters(work, "book"), ("typst",)),
         ("nested thesis chapter openings", lambda work: nested_chapters(work, "thesis"), ("typst",)),

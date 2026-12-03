@@ -1,5 +1,12 @@
 # OmniPDF release history
 
+## 1.6.1 · 2026-12-03
+
+- Verify body links when a document includes a table of contents. Generated entries no longer stand in for missing body headings.
+- Separate identifiable footnotes from paragraphs that continue onto another page. Report inconclusive matches when the note boundary is ambiguous.
+- Exercise a thesis revision that moves chapter openings, contents entries and link destinations and extends its register across more pages.
+- Publish page-by-page visual reviews and delivery receipts for the six long-document PDFs introduced in 1.6.0.
+
 ## 1.6.0 · 2026-12-03
 
 - Bind visual review notes and page previews to the exact PDF and publication report in a delivery receipt.

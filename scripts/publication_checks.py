@@ -71,7 +71,8 @@ def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text,
             manuscript = json.loads(ast.read_text(encoding="utf-8"))
             text = run([tool("pdftotext"), "-layout", candidate, "-"], capture_output=True).stdout
             structure = ""
-            if any(node["t"] == "Table" for node in nodes(manuscript["blocks"])):
+            if (manuscript.get("meta", {}).get("omni-toc")
+                    or any(node["t"] == "Table" for node in nodes(manuscript["blocks"]))):
                 pdfinfo = tool("pdfinfo")
                 version = run([pdfinfo, "-v"], capture_output=True)
                 report["tools"]["pdfinfo"] = (version.stdout or version.stderr).splitlines()[0]

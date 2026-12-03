@@ -3,6 +3,7 @@ from collections import Counter
 from contextlib import redirect_stdout
 from dataclasses import dataclass
 import re
+from statistics import median
 import sys
 from types import SimpleNamespace
 import unicodedata
@@ -13,6 +14,7 @@ from check_layout import page_frame
 EXTRACTION_CHARACTERS = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "‐": "-"})
 INLINE_REVIEW = {"Math", "Note", "Image", "Cite", "RawInline"}
 LIST_PREFIX = r"(?:[•◦▪–—*+-]|\(?\d+(?:\.\d+)*[.)]|[A-Za-z][.)])\s+"
+TOC_LEADER = re.compile(r"(?:\.\s*){4,}(?:\u2060?\d+)?$")
 
 
 def normalized(text):
@@ -89,32 +91,117 @@ def inventory(ast, nodes, inline_text):
     return anchors, tables, manual
 
 
-def body_lines(document, layout_text, profile, paper, has_toc):
-    from pymupdf import LINK_GOTO, Rect, TEXTFLAGS_DICT, TEXT_PRESERVE_IMAGES
+def toc_annotations(structure_text):
+    """Use link object references inside tagged contents entries."""
+    depth = None
+    objects = set()
+    for line in structure_text.splitlines():
+        value = line.lstrip(" ")
+        indent = len(line) - len(value)
+        if depth is not None and indent <= depth:
+            depth = None
+        if re.match(r"TOC(?:\s|:|$)", value) and depth is None:
+            depth = indent
+        elif depth is not None and (match := re.fullmatch(r"Object (\d+) \d+", value)):
+            objects.add(int(match[1]))
+    return objects
+
+
+def contents_regions(page, lines, width, toc_objects):
+    from pymupdf import LINK_GOTO, LINK_NAMED
+
+    links = [link for link in page.get_links() if link["kind"] in (LINK_GOTO, LINK_NAMED)]
+    if toc_objects:
+        return [link["from"] for link in links if link["xref"] in toc_objects]
+    # WeasyPrint exposes the generated navigation as a tagged list. Its links
+    # cover a long dotted leader and the page number as well as the label.
+    leaders = [(box, text) for box, text in lines if box.width >= width / 4 and TOC_LEADER.search(text)]
+    page_numbers = [box for box, text in lines if text.isdecimal()]
+    regions = []
+    for link in links:
+        region = link["from"]
+        for box, text in leaders:
+            if covers_line(region, box) and (text[-1].isdecimal() or any(
+                covers_line(region, number) and 0 <= number.x0 - box.x1 <= 8
+                and abs(number.y0 - box.y0) < 2 for number in page_numbers
+            )):
+                regions.append(region)
+                break
+    return regions
+
+
+def covers_line(region, line):
+    middle = (line.y0 + line.y1) / 2
+    return (region.y0 - 1 <= middle <= region.y1 + 1
+            and min(region.x1, line.x1) - max(region.x0, line.x0) >= 0.8 * line.width)
+
+
+def note_patterns(ast, nodes, inline_text):
+    patterns = []
+    for node in nodes(ast["blocks"]):
+        if node["t"] != "Note":
+            continue
+        blocks = node["c"]
+        if any(block["t"] not in {"Plain", "Para"} for block in blocks):
+            continue
+        content = normalized(" ".join(inline_text(block) for block in blocks))
+        if content:
+            expression = r"\s+".join(map(word_pattern, content.split()))
+            patterns.append(re.compile(rf"(?P<marker>\d+[.)]?\s*)?{expression}"))
+    return patterns
+
+
+def footnote_regions(lines, patterns, bottom):
+    """Separate source-matched trailing notes using typography and position."""
+    if not patterns:
+        return [], []
+    trailing = sorted(((box, text) for box, text in lines if box.y1 >= bottom - 100),
+                      key=lambda line: (line[0].y0, line[0].x0))
+    if not trailing or trailing[-1][0].y1 < bottom - 18:
+        return [], []
+    body_heights = [box.height for box, _ in lines if box.y1 < bottom - 100]
+    body_height = median(body_heights) if body_heights else 0
+    confirmed, ambiguous = [], []
+    while trailing:
+        for start in range(len(trailing) - 1, -1, -1):
+            tail = trailing[start:]
+            text = "\n".join(line for _, line in tail)
+            match = next((match for pattern in patterns if (match := pattern.fullmatch(text))), None)
+            if match:
+                smaller = all(box.height <= body_height * .95 for box, _ in tail)
+                regions = confirmed if match["marker"] and smaller else ambiguous
+                regions.extend(box for box, _ in tail)
+                del trailing[start:]
+                break
+        else:
+            break
+    return confirmed, ambiguous
+
+
+def body_lines(document, layout_text, profile, paper, has_toc, toc_objects, notes):
+    from pymupdf import Rect, TEXTFLAGS_DICT, TEXT_PRESERVE_IMAGES
 
     args = SimpleNamespace(profile=profile, paper=paper, gallery=False, margins=None)
     weasy = document.metadata.get("producer", "").startswith("WeasyPrint")
-    orderings = ([], [])
+    orderings = (([], []), ([], []))
     layout_pages = layout_text.split("\f")
     for number, page in enumerate(document, 1):
-        _, (top, _, bottom, _) = page_frame(args, page.rect, number, weasy)
-        # Generated contents entries are linked to an internal destination.
-        contents_links = [link["from"] for link in page.get_links() if link["kind"] == LINK_GOTO] if has_toc else []
+        _, (top, right, bottom, left) = page_frame(args, page.rect, number, weasy)
+        bottom = page.rect.height - bottom
         layout_page = layout_pages[number - 1] if number <= len(layout_pages) else ""
         # Typst can encode a discretionary hyphen as an empty MuPDF span.
         # Poppler retains the soft hyphen. Only reattach it on matching lines.
         poppler_hyphens = Counter(normalized(line) for line in layout_page.splitlines()
                                   if line.rstrip().endswith("\u00ad"))
-        for sort, output in zip((False, True), orderings):
+        for sort, (output, tentative) in zip((False, True), orderings):
             soft_breaks = poppler_hyphens.copy()
             blocks = page.get_text("dict", sort=sort, flags=TEXTFLAGS_DICT & ~TEXT_PRESERVE_IMAGES)["blocks"]
+            lines = []
             for block in blocks:
                 for line in block.get("lines", ()):
                     box = Rect(line["bbox"]) * page.rotation_matrix
                     middle = (box.y0 + box.y1) / 2
-                    if not top - 1 <= middle <= page.rect.height - bottom + 1:
-                        continue
-                    if any((box & link).get_area() >= 0.8 * box.get_area() for link in contents_links):
+                    if not top - 1 <= middle <= bottom + 1:
                         continue
                     raw = "".join(span["text"] for span in line["spans"])
                     text = normalized(raw)
@@ -122,7 +209,15 @@ def body_lines(document, layout_text, profile, paper, has_toc):
                         hyphenated = raw.rstrip().endswith("\u00ad") or soft_breaks[text] > 0
                         if hyphenated:
                             soft_breaks[text] -= 1
-                        output.append(text + "\u00ad" if hyphenated else text)
+                        lines.append((box, text + "\u00ad" if hyphenated else text))
+            toc = contents_regions(page, lines, page.rect.width - left - right, toc_objects) if has_toc else ()
+            footnotes, ambiguous = footnote_regions(lines, notes, bottom)
+            for box, text in lines:
+                if box in footnotes or any(covers_line(region, box) for region in toc):
+                    continue
+                output.append(text)
+                if box not in ambiguous:
+                    tentative.append(text)
     return orderings
 
 
@@ -160,6 +255,16 @@ def prose_findings(anchors, flow):
                 "assessment": "inconclusive" if seen else "text-not-found",
                 "kind": kind, "source_occurrence": index, "expected": expected,
             })
+    return findings
+
+
+def assess_prose(anchors, lines, tentative):
+    findings = prose_findings(anchors, "\n".join(lines))
+    if findings and len(lines) != len(tentative):
+        unverified = {item["source_occurrence"] for item in prose_findings(anchors, "\n".join(tentative))}
+        for item in findings:
+            if item["source_occurrence"] not in unverified:
+                item.update(assessment="inconclusive", reason="Footnote boundary could not be established.")
     return findings
 
 
@@ -278,9 +383,11 @@ def source_checks(document, ast, nodes, inline_text, layout_text, *, profile="re
     checked = Counter()
     problems = []
     if anchors:
-        body = body_lines(document, layout_text, profile, paper, bool(ast.get("meta", {}).get("omni-toc")))
-        attempts = (prose_findings(anchors, "\n".join(lines)) for lines in body)
-        prose = min(attempts, key=len)
+        has_toc = bool(ast.get("meta", {}).get("omni-toc"))
+        body = body_lines(document, layout_text, profile, paper, has_toc,
+                          toc_annotations(structure_text) if has_toc else (), note_patterns(ast, nodes, inline_text))
+        attempts = (assess_prose(anchors, lines, tentative) for lines, tentative in body)
+        prose = min(attempts, key=lambda items: (len(items), sum(item["assessment"] != "inconclusive" for item in items)))
         checked.update(kind for kind, _ in anchors)
         checked.subtract(finding["kind"] for finding in prose)
         problems.extend(prose)
