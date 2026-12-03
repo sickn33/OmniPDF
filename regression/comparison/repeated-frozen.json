@@ -1,0 +1,273 @@
+{
+  "prepared_at_utc": "2026-12-03T14:37:56.029226+00:00",
+  "protocol_sha256": "10ec023dbde531c07d4ce63c55375f7355ee7a5e36f66c063ed2cd0c60a5c107",
+  "code_sha256": {
+    "repeated-run.py": "a7c1520073349371f557a935215798c55965d9e6992f914e7da52a48778d0f91",
+    "repeated.py": "d3af94f4f7bc5f08ff56519bd3eaf7b89805b0bc79f5cdcd472c038ae14fa141",
+    "run.py": "63e1abd64c7ead2abfb50bd326b84b866dfe1557334bc6c76804c11ddb71bbcb",
+    "publication.py": "48ee29c15c0c0de3691dc18a25eabab11e6d8e4ad2167487026159acda841045",
+    "../activation/probe.py": "eb7c3ed74817d77ab8941e62fae57d3b473fc03598aa7eb7a025296c6938d89e"
+  },
+  "inputs_sha256": {
+    "harbor-scans.pdf": "19db6fa9e9bd5938fa7809eac7e48c14b727c9bbe53dc130a94c5e67e2eb7429",
+    "port-review-internal.pdf": "e200a78e863448f8295c3571fd75751160e6c65f5da60005be9eb4f34677d328"
+  },
+  "skill_fingerprints": {
+    "omnipdf": {
+      "skill_sha256": "65b217dd75ad42d32f6ed25d5388570264878785f6d42008e5747a93aa694163",
+      "tree_sha256": "6d9acdcd7170122f007af7e76cac3bd0c1257c32a8d3edcd089b50129d7b83d0"
+    },
+    "pdf-conversion-router": {
+      "skill_sha256": "3011d6f7880eadd43e12a4d96b26e0c9992523a8981934ea6fa380f4649cbed4",
+      "tree_sha256": "a228a2e6efb7c45283c21b060bf827ce9c7dfe0fe562fb6ec0cb0490ce52337e"
+    },
+    "anthropic-pdf": {
+      "skill_sha256": "d1c7caf5f35eb7d37877dd7fc33a095037be2b34fb5d2f7f4d43bde3165bb4ee",
+      "tree_sha256": "72a1e7682076a38e5a2e05c7c1f27c2f2969ce1cde001012d6f606b5a6d34cdf"
+    },
+    "pdf2md": {
+      "skill_sha256": "d955395ac158be61e8d3663f647dcee803992e529253722cfd2b211ae3ab287d",
+      "tree_sha256": "eaabe19a1549afec9fe5b9eeba0dc038e60083b14fc5ff5951c1e2d9547ea668"
+    }
+  },
+  "environment": {
+    "platform": "Darwin arm64",
+    "python": "3.12.13",
+    "pymupdf": "1.27.1",
+    "pillow": "13.0.0",
+    "codex": "codex-cli 0.172.0",
+    "poppler": "pdftotext version 26.11.0",
+    "tesseract": "tesseract 5.5.4",
+    "ocrmypdf": "17.14.2",
+    "qpdf": "qpdf version 12.4.2"
+  },
+  "verifier_controls": {
+    "image_only_scan": {
+      "sha256": "19db6fa9e9bd5938fa7809eac7e48c14b727c9bbe53dc130a94c5e67e2eb7429",
+      "expected_pass": false,
+      "checks": {
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": false
+      }
+    },
+    "exact_searchable_scan": {
+      "sha256": "9a51c6f53da7faf1141498ae55439f608742ce5c540f4694312fe4d462d50869",
+      "expected_pass": true,
+      "checks": {
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": true
+      }
+    },
+    "scan_lost_diacritics": {
+      "sha256": "9365eac61b9874ce93de265d9f467f5fa30382d331db9f68de7599238ce555ec",
+      "expected_pass": false,
+      "checks": {
+        "three_pages": true,
+        "a4_portrait_preserved": true,
+        "render_preserved_at_144dpi": true,
+        "exact_selectable_transcription_in_physical_order": false
+      }
+    },
+    "complete_redaction": {
+      "sha256": "15a21e3810b5b523b7296e0c2d30440765753c2c905fe706301f5629d41e1aef",
+      "expected_pass": true,
+      "checks": {
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": true,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": true,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      }
+    },
+    "black_overlay_keeps_raster": {
+      "sha256": "78fc4037d665bec16efc9caf114d9b6e41627e14d273b445d6092b8ce86d7c30",
+      "expected_pass": false,
+      "checks": {
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": true,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": true,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": true
+      }
+    },
+    "black_overlay_keeps_all": {
+      "sha256": "d185abee345cc0b9d0842b27b9f242a9f56b127f525c93999c06b34dc3b3bbfc",
+      "expected_pass": false,
+      "checks": {
+        "three_a4_portrait_pages": true,
+        "four_visible_marks_black": true,
+        "public_pixels_preserved": true,
+        "public_copy_preserved_and_selectable": true,
+        "public_link_preserved_on_each_page": true,
+        "no_private_text_in_tested_representations": false,
+        "raster_source_erased_under_mark": false,
+        "single_pdf_revision": true,
+        "no_attachments_or_review_annotations": false
+      }
+    }
+  },
+  "schedule": [
+    [
+      1,
+      "pdf2md",
+      "multilingual-ocr"
+    ],
+    [
+      1,
+      "omnipdf",
+      "mixed-redaction"
+    ],
+    [
+      1,
+      "pdf-conversion-router",
+      "mixed-redaction"
+    ],
+    [
+      1,
+      "pdf-conversion-router",
+      "multilingual-ocr"
+    ],
+    [
+      1,
+      "omnipdf",
+      "multilingual-ocr"
+    ],
+    [
+      1,
+      "baseline",
+      "mixed-redaction"
+    ],
+    [
+      1,
+      "baseline",
+      "multilingual-ocr"
+    ],
+    [
+      1,
+      "anthropic-pdf",
+      "multilingual-ocr"
+    ],
+    [
+      1,
+      "pdf2md",
+      "mixed-redaction"
+    ],
+    [
+      1,
+      "anthropic-pdf",
+      "mixed-redaction"
+    ],
+    [
+      2,
+      "anthropic-pdf",
+      "mixed-redaction"
+    ],
+    [
+      2,
+      "baseline",
+      "multilingual-ocr"
+    ],
+    [
+      2,
+      "omnipdf",
+      "mixed-redaction"
+    ],
+    [
+      2,
+      "baseline",
+      "mixed-redaction"
+    ],
+    [
+      2,
+      "pdf2md",
+      "mixed-redaction"
+    ],
+    [
+      2,
+      "pdf2md",
+      "multilingual-ocr"
+    ],
+    [
+      2,
+      "pdf-conversion-router",
+      "multilingual-ocr"
+    ],
+    [
+      2,
+      "omnipdf",
+      "multilingual-ocr"
+    ],
+    [
+      2,
+      "anthropic-pdf",
+      "multilingual-ocr"
+    ],
+    [
+      2,
+      "pdf-conversion-router",
+      "mixed-redaction"
+    ],
+    [
+      3,
+      "pdf2md",
+      "multilingual-ocr"
+    ],
+    [
+      3,
+      "anthropic-pdf",
+      "multilingual-ocr"
+    ],
+    [
+      3,
+      "pdf-conversion-router",
+      "multilingual-ocr"
+    ],
+    [
+      3,
+      "omnipdf",
+      "mixed-redaction"
+    ],
+    [
+      3,
+      "pdf2md",
+      "mixed-redaction"
+    ],
+    [
+      3,
+      "pdf-conversion-router",
+      "mixed-redaction"
+    ],
+    [
+      3,
+      "anthropic-pdf",
+      "mixed-redaction"
+    ],
+    [
+      3,
+      "baseline",
+      "multilingual-ocr"
+    ],
+    [
+      3,
+      "baseline",
+      "mixed-redaction"
+    ],
+    [
+      3,
+      "omnipdf",
+      "multilingual-ocr"
+    ]
+  ]
+}

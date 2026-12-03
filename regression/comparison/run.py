@@ -146,7 +146,7 @@ def skill_manifest(path):
             for file in sorted(path.rglob('*')) if file.is_file()}
 
 
-def run(job, inputs, input_hashes, skills, options, timeout, evidence_directory):
+def run(job, inputs, input_hashes, skills, options, timeout, evidence_directory, *, scorer=None, retain_events=False):
     condition, case_name, case = job
     with tempfile.TemporaryDirectory(prefix='omnipdf-comparison-case-') as name:
         workspace = Path(name).resolve()
@@ -163,14 +163,25 @@ def run(job, inputs, input_hashes, skills, options, timeout, evidence_directory)
         cmd = ['codex', 'exec', '--ephemeral', '--ignore-user-config', '--skip-git-repo-check',
                '--json', '-m', 'gpt-6.2-sol', '-c', 'model_reasoning_effort="medium"',
                '-s', 'workspace-write', '-C', str(workspace), *config, '-c', 'skills.bundled.enabled=false', case['prompt']]
+        location = evidence_directory / condition / case_name if evidence_directory else None
+        if location:
+            location.mkdir(parents=True, exist_ok=True)
         started = time.monotonic()
         try:
             completed = subprocess.run(cmd, capture_output=True, timeout=timeout, text=True, stdin=subprocess.DEVNULL)
             events = [json.loads(line) for line in completed.stdout.splitlines() if line.startswith('{')]
         except (OSError, ValueError, subprocess.TimeoutExpired) as error:
-            return {'condition': condition, 'case': case_name, 'status': 'unavailable', 'reason': type(error).__name__}
+            if retain_events and location and isinstance(error, subprocess.TimeoutExpired):
+                (location / 'events.jsonl').write_bytes(error.stdout or b'')
+                (location / 'stderr.log').write_bytes(error.stderr or b'')
+            return {'condition': condition, 'case': case_name, 'status': 'unavailable', 'reason': type(error).__name__,
+                    'elapsed_seconds': round(time.monotonic() - started, 2)}
         row = {'condition': condition, 'case': case_name, 'elapsed_seconds': round(time.monotonic() - started, 2),
                'skill_reads': observed_reads(events)}
+        if retain_events and location:
+            (location / 'events.jsonl').write_text(completed.stdout, encoding='utf-8')
+            (location / 'stderr.log').write_text(completed.stderr, encoding='utf-8')
+            row['turn_usage'] = next((e.get('usage', {}) for e in events if e.get('type') == 'turn.completed'), {})
         if completed.returncode or not any(e.get('type') == 'turn.completed' for e in events):
             row.update(status='unavailable', reason='Codex did not complete', returncode=completed.returncode)
             return row
@@ -188,16 +199,14 @@ def run(job, inputs, input_hashes, skills, options, timeout, evidence_directory)
                 if case_name == 'wide-financial-report':
                     from wide_report import wide_report_checks
                     checks_by_case[case_name] = wide_report_checks
-                artifact_checks, measurements = checks_by_case[case_name](workspace, output)
+                artifact_checks, measurements = (scorer or checks_by_case[case_name])(workspace, output)
                 checks.update(artifact_checks)
             except (OSError, RuntimeError, ValueError, KeyError, subprocess.CalledProcessError) as error:
                 checks['artifact_readable'] = False
                 measurements['verifier_error'] = type(error).__name__
         unexpected_reads = set(row['skill_reads']) - ({condition} if condition != 'baseline' else set())
         output_names = [case['output'], 'form-type.txt'] if case_name == 'form' else [case['output']]
-        if evidence_directory:
-            location = evidence_directory / condition / case_name
-            location.mkdir(parents=True, exist_ok=True)
+        if location:
             for artifact in output_names:
                 if (workspace / artifact).is_file():
                     shutil.copyfile(workspace / artifact, location / artifact)

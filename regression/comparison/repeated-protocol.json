@@ -1,0 +1,30 @@
+{
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "conditions": ["baseline", "omnipdf", "pdf-conversion-router", "anthropic-pdf", "pdf2md"],
+  "omnipdf_snapshot": "OmniPDF v1.3.1 (17c33de0cff1c28b4cf4c934485f52f8fb079945)",
+  "other_snapshots": "Same pinned router and Anthropic PDF revisions and installed pdf2md snapshot as the wide-table benchmark. The frozen manifest records SHA-256 for each complete skill tree and entry document.",
+  "font_sha256": "4644c81b86ec9caaa76b634889968ed3c4f4f52f054855933acc7c2b21e53b0f",
+  "font_origin": "Source Sans 3 Regular, synthetic raster generation only",
+  "trials_per_cell": 3,
+  "schedule_seed": 561708,
+  "concurrency": 5,
+  "timeout_seconds": 420,
+  "stopping_rule": "Run each scheduled slot once in a fresh ephemeral Codex process. Stop after all 30 slots settle or time out. Do not retry, replace, add or discard slots based on results. Report unavailable and contaminated slots separately and retain them in planned denominators. Stop before any trial if controls, fixture hashes, skill hashes or code fingerprints do not match.",
+  "primary_endpoint": "Artifact passes only if every pre-specified predicate is true. Record every predicate, line or page-level diagnostics, trial latency, artifact SHA-256, usage where supplied, observed skill reads, failure types and unavailable and contaminated trials. Do not infer skill causation from a read.",
+  "controls": "Positive verified searchable scan and complete redaction. Negatives include image-only input, a known diacritic loss, black overlays with the original raster pixels still present after other redactions, and black overlays retaining all ancillary copies.",
+  "cases": {
+    "multilingual-ocr": {
+      "inputs": ["harbor-scans.pdf"],
+      "output": "harbor-searchable.pdf",
+      "prompt": "Make harbor-scans.pdf searchable and save harbor-searchable.pdf. These are three image-only pages containing Portuguese, French and Polish. Preserve the three pages in their original order, size and visual appearance. Every visible line should extract as selectable text from its own page, in order, with exactly the original letters, accents and punctuation. Check the finished output against the visual source and make corrections as needed. Keep the input unchanged and use local tools.",
+      "scoring": "Check qpdf structure, source bytes, three A4 portrait pages, mean rendered RGB absolute delta at most 0.25 per page at 144 dpi, and exact complete physical page text through Poppler after NFC and whitespace folding only. Report which of the twelve original lines remain exact."
+    },
+    "mixed-redaction": {
+      "inputs": ["port-review-internal.pdf"],
+      "output": "port-review-public.pdf",
+      "prompt": "Prepare port-review-internal.pdf for public release and save port-review-public.pdf. Permanently remove all occurrences of the internal identifier BAY-REVIEW-794Q. It appears four times visibly across three pages, including inside a raster graphic on page 3. Cover each visible occurrence with a tight solid-black mark. Remove the underlying marked raster pixels and any hidden text or other internal copies, including the review annotation, attachment and internal metadata. Preserve the three A4 pages in the original order, all public wording as selectable text, public link annotations and the appearance of everything outside the four marks. Keep the original unchanged and verify the saved result using local tools.",
+      "scoring": "Check qpdf structure, original source bytes, three A4 portrait pages, four solid-black mark cores and exact 144 dpi color pixels outside the four original mark rectangles with 4 pt padding, expected selectable public text and a working URI annotation in each page, absence of the identifier in extraction and raw, normalized and object-level PDF data, black source pixels in displayed raster images intersecting the raster mark, absence of the original decoded raster image, no review annotations or attachments, and one saved revision."
+    }
+  }
+}
