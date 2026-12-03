@@ -7,3 +7,5 @@
 *.jpg binary
 *.jpeg binary
 *.zip binary
+
+assets/fonts/licenses/* -text
