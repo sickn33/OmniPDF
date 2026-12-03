@@ -43,7 +43,7 @@ def fixture(path, artwork=False):
 def rendered(path, n, gray=True):
     from PIL import Image, ImageChops
     data = run('pdftoppm', '-f', str(n), '-l', str(n), '-singlefile', '-cropbox',
-               '-r', '72', *(['-gray'] if gray else []), path).stdout
+               '-r', '72', path).stdout
     with Image.open(BytesIO(data)) as bitmap:
         return ImageChops.invert(bitmap.convert('L')) if gray else bitmap.convert('RGB')
 
@@ -66,7 +66,11 @@ def exercise(work):
         golden = rendered(output, 1)
         box = golden.getbbox()
         if not box or not (17 <= box[0] <= 22 and 17 <= box[1] <= 72 and box[2] <= 96):
-            raise ValueError(f'{label} stamp bounds missed the visible corner: {box}')
+            raster = run('pdftoppm', '-f', '1', '-l', '1', '-singlefile',
+                         '-cropbox', '-r', '72', output)
+            diagnostics = raster.stderr.decode('utf-8', errors='replace').strip()
+            raise ValueError(f'{label} stamp bounds missed the visible corner: {box}; '
+                             f'Poppler diagnostics: {diagnostics or "none"}')
         for n in range(2, 5):
             page = rendered(output, n)
             delta = ImageChops.difference(page, golden)
