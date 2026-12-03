@@ -241,8 +241,8 @@ def thesis(pdf, size=US_LETTER, localized=False):
             "The contents lost its subsection indentation")
     require({3, 4} <= {link.get("page") for link in pdf[2].get_links()},
             "The contents lost links to the chapter pages")
-    require([1, 2, 1] == [level for level, title, _ in pdf.get_toc()
-                           if title in {"Sampling", "Depth measurements", "Discussion"}],
+    require([level for level, label, _ in pdf.get_toc()
+             if label in {"Sampling", "Depth measurements", "Discussion"}] == [1, 2, 1],
             "The PDF bookmarks lost their chapter hierarchy")
     require("north station was deepest" in words(pdf[3]), "The first chapter lost its subsection")
     require("surveyed after rain" in words(pdf[4]), "The second chapter did not open on a page")

@@ -183,8 +183,8 @@ $if(sender)$
 ]
 $endif$
 $if(recipient)$
-#context {
-  let right-to-left = text.dir == rtl
+#{
+  let right-to-left = plain([$dir$]) == "rtl"
   block(
     breakable: false,
     below: 14pt,
