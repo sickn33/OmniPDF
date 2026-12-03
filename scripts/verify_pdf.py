@@ -141,8 +141,10 @@ def visual(source, candidate, dpi, tolerant=False, cropbox=True, diff_dir=None):
     before, after = pages(source), pages(candidate)
     issues = [] if before == after else ['page count changed']
     changes = []
-    limit = max(before, after) if diff_dir is not None else min(before, after)
-    for page in range(1, limit + 1):
+    for page in range(1, max(before, after) + 1):
+        if diff_dir is None and (page > before or page > after):
+            changes.append({'page': page, 'added' if page > before else 'removed': True})
+            continue
         left = render(source, page, dpi, cropbox) if page <= before else None
         right = render(candidate, page, dpi, cropbox) if page <= after else None
         if left is None or right is None:

@@ -28,6 +28,7 @@ The test creates a two-page PDF, edits a separate copy, invokes OmniPDF's `inspe
 | qpdf-smoke | Native qpdf reordering, selective rotation and validation with independent checks |
 | typst-smoke | Native Typst article compilation, embedded math font and independent PDF checks |
 | typeset-profiles | Real Markdown conversion, source preservation, page and column geometry, citations, math, links and tags for the executable genre profiles. Requires PyMuPDF, Pandoc, Typst and WeasyPrint. |
+| authoring-integrity | Raw HTML routing, nested contents, profile-aware equation diagnostics and successful and rejected publication builds. |
 | general | Report creation, page operations, compression, OCR text and appearance, editing and redaction controls |
 | incremental | Signature detection across appended revisions, embedded PDFs and linearized files |
 | specialist | Forms, signatures, encryption, structured extraction, PDF/A, PDF/UA and keyboard links; see the [specialist suite](specialist/README.md) |
@@ -89,13 +90,16 @@ The [artifact benchmark](../references/benchmark.md) contains its fixture proven
 From the complete source directory, pass the version declared in `SKILL.md` and an output directory.
 
 ```sh
-python3 regression/build_release.py --version 1.2.0 --output-dir ./dist
+version="$(python3 -c 'from pathlib import Path; print(next(line.split(chr(34))[1] for line in Path("SKILL.md").read_text().splitlines() if line.startswith("  version:")))')"
+python3 regression/build_release.py --version "$version" --output-dir ./dist
 (cd ./dist && sha256sum --check SHA256SUMS)
 ```
 
 The runtime ZIP installs the skill and examples. The full ZIP includes the runtime and this regression kit. The kit ZIP adds the fixtures, checks and CI workflow when extracted into the same parent directory as the runtime ZIP. Every archive uses `omnipdf/` as its top-level directory.
 
 The build checks relative Markdown file links, rejects symlinks and obvious local-machine paths, and checks published binary assets against recorded digests. Review new public files before adding them to `release-files.json` or `fixtures-v2.json`. The ZIP writer fixes the member order, metadata and storage method so the same source bytes produce the same checksums.
+
+Use a fresh release version for changed archive bytes. Keep each published archive and checksum paired with its release commit.
 
 Version 1.3.1 includes [macOS](evidence/macos-1.3.1.json), [Ubuntu](evidence/linux-1.3.1.json) and [Windows](evidence/windows-1.3.1.json) results. The [Ubuntu 1.3.0 results](evidence/linux-1.3.0.json) were reconstructed from the release commit’s CI log.
 

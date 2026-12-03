@@ -12,7 +12,7 @@ Choose the **runtime ZIP** for the skill, helpers, fonts and editable templates.
 
 Start with an editable source and its rendered counterpart. The [scientific article](examples/scientific-article.pdf) includes mathematics; the [report](examples/report.pdf) organizes evidence for a decision; the [book](examples/book.pdf) demonstrates long-form reading. The [genre guide](references/genre-presets.md) lists the complete gallery, dimensions, type settings and the sources behind each choice.
 
-For your own Markdown manuscript, pass a genre to the authoring command. For example, `python scripts/typeset.py article.md article.pdf --profile scientific-article` sets up an article with native equations. Use `--profile letter` for correspondence or `--profile thesis` for a title page and chapters. [Authoring profiles](references/typeset-profiles.md) For LaTeX papers, use the [anonymous scientific preprint template](references/scientific-preprints.md) or compile your existing `.tex` source with Tectonic.
+For your own Markdown manuscript, pass a genre to the authoring command. For example, `python scripts/typeset.py article.md article.pdf --profile scientific-article --quality publication` builds an article with native equations, a QA report and page previews. Use `--profile letter` for correspondence or `--profile thesis` for a title page and chapters. For LaTeX papers, start with the anonymous preprint template or compile your existing `.tex` source with Tectonic. [Authoring profiles](references/typeset-profiles.md) · [LaTeX preprints](references/scientific-preprints.md)
 
 Try one of these requests with your document.
 
@@ -26,6 +26,17 @@ Try one of these requests with your document.
 1. Extract the runtime or full package. Keep the directory containing `SKILL.md`, `scripts/`, `references/` and `assets/` together and name it `omnipdf`. The full package adds the maintenance suite and its fixtures.
 2. Copy the whole `omnipdf` directory into a skills location supported by your agent. For a repository installation, use `.agents/skills/omnipdf/` in Codex or `.claude/skills/omnipdf/` in Claude Code. Open a new session if your host only loads skills at startup. [Codex skill locations](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills) · [Claude Code skill locations](https://code.claude.com/docs/en/skills#choose-where-skills-load)
 3. If the agent can read files but has no skills installer, put the directory in a workspace it can access. Ask it to read `omnipdf/SKILL.md` before starting and to open the linked references for the requested operation. Running helpers requires shell access and dependencies in the agent’s execution environment. You can also run the helpers directly in a terminal.
+
+## Build your first report
+
+Install Python 3.11 or newer, Pandoc 3.14 or newer, Typst 0.15 or newer, qpdf and Poppler. Install a recent PyMuPDF in the Python environment that runs the commands. See [platform-specific installation and overrides](references/dependencies.md).
+
+```sh
+python3 scripts/doctor.py --route typeset-typst --route publication
+python3 scripts/typeset.py examples/first-report.md first-report.pdf --engine typst --quality publication --expect-pages 1
+```
+
+In PowerShell, use the Python command for your environment. The sample contains a table, equation, footnote and external link. Open `first-report.qa.json` for the checks and review `first-report.qa-pages/` before delivering the PDF. [Verified authoring workflow](references/typeset-profiles.md#generate-with-publication-checks)
 
 ## Check the inspection workflow
 
@@ -81,7 +92,7 @@ Run `scripts/doctor.py` with the Python interpreter the agent will use. The defa
 
 ## Compatibility and evidence
 
-| Environment | Exercised on this release |
+| Environment | Recorded evidence |
 |---|---|
 | macOS ARM64 | 170 regression checks passed, including OCR, signing, profile validation and typesetting. [macOS results](https://github.com/sickn33/OmniPDF/blob/v1.3.2/regression/evidence/macos-1.3.2.json) |
 | Ubuntu 24.04 x64 | 142 regression checks passed. CI also rebuilt twelve gallery entries and compared release archive checksums. [Linux results](https://github.com/sickn33/OmniPDF/blob/v1.3.2/regression/evidence/linux-1.3.2.json) |

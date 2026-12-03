@@ -12,7 +12,7 @@ try:
 except ImportError:
     sys.exit("Use a Python environment with pikepdf.form and ExtendedAppearanceStreamGenerator installed.")
 
-from compression_candidates import check_rewrite_eligibility
+from rewrite_pdf import check_rewrite_eligibility
 from publish_pdf import publish_new
 
 

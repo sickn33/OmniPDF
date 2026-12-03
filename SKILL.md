@@ -1,7 +1,7 @@
 ---
 name: omnipdf
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
 license: MIT
 description: Create and typeset PDFs, merge, split, extract, reorder, rotate or delete pages, fill forms, watermark, stamp, sign, redact, encrypt, compress, compare and convert PDFs, scans, images, tables and Markdown. Use for PDF layout, scientific LaTeX preprints, OCR, PDF/A and accessible PDF/UA. In italiano, usa per impaginare, unire, dividere, estrarre, riordinare, ruotare, eliminare o numerare pagine, compilare, firmare, oscurare, comprimere o convertire PDF e rendere ricercabili le scansioni.
 ---
@@ -32,7 +32,7 @@ Choose the output by its intended use. A searchable facsimile preserves page app
 | Finding a tested command or identifying losses for an editing task | [Operation status](references/operation-status.md) |
 | Finding a tool, choosing a Python interpreter or recovering from a missing dependency | [Dependencies by operation](references/dependencies.md) |
 
-For a new PDF, read the matching authoring profile before choosing a renderer. Use its conventions as defaults and adapt to the intended reading task. Before delivery, render the complete PDF and verify the actual table, chart, instructions, or action the reader must find. Inspect at final size and check that all original values and associations survived.
+For a new PDF, read the matching authoring profile before choosing a renderer. For a finished manuscript, run `python3 scripts/typeset.py source.md output.pdf --quality publication`. Start review with the QA report and page previews. At final size, verify the original values and associations, charts, formulas and reader actions that need manual review. See the [verified authoring workflow](references/typeset-profiles.md#generate-with-publication-checks).
 
 The full distribution includes the maintenance kit. Run `python3 regression/suite.py` after changing the skill or its toolchain.
 

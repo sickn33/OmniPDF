@@ -7,7 +7,7 @@ import sys
 import tempfile
 
 from publish_pdf import publish_new
-from qpdf_json import qpdf_executable
+from rewrite_pdf import check_rewrite_eligibility
 from verify_pdf import (
     RedactionInputError, VerificationToolError, check_redaction_tools, load_redaction_spec, validate_redaction_spec,
 )
@@ -94,14 +94,11 @@ def main():
             redact(args.source, candidate, spec)
             check_redaction_tools()
             try:
-                subprocess.run([qpdf_executable(), '--check', str(candidate)], check=True,
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
-            except OSError:
-                raise VerificationToolError('Could not start qpdf. Check its installation and executable permissions.') from None
-            except subprocess.CalledProcessError:
-                raise VerificationToolError('The candidate failed qpdf validation. Inspect the source PDF locally.') from None
-            except subprocess.TimeoutExpired:
+                check_rewrite_eligibility(candidate)
+            except TimeoutError:
                 raise VerificationToolError('qpdf timed out while validating the candidate.') from None
+            except (OSError, ValueError):
+                raise VerificationToolError('qpdf could not verify an unsigned redaction derivative. Inspect the candidate locally.') from None
             failure = 'Could not complete independent verification. Run scripts/doctor.py --route redact to check prerequisites.'
             result = subprocess.run(
                 [sys.executable, str(Path(__file__).with_name('verify_pdf.py')), 'redaction',
@@ -117,8 +114,9 @@ def main():
             if result.returncode == 0 or review_candidate:
                 failure = 'Could not write the destination. Choose a fresh file in a writable directory with sufficient space.'
                 publish_new(candidate, args.output, mode=0o600)
-            if result.stdout:
-                print(result.stdout, end='')
+            if report:
+                report['signature_status'] = 'unsigned-derivative'
+                print(json.dumps(report, indent=2))
             if result.returncode == 2 and result.stderr.startswith('Check incomplete. '):
                 print(result.stderr, file=sys.stderr, end='')
             return result.returncode

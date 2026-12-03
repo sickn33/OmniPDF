@@ -15,6 +15,7 @@ GROUPS = {
     'qpdf-smoke': ('qpdf_smoke.py', ()),
     'typst-smoke': ('typst_smoke.py', ()),
     'typeset-profiles': ('typeset_profiles.py', ()),
+    'authoring-integrity': ('authoring_integrity.py', ()),
     'general': ('run.py', ('outputs',)),
     'incremental': ('incremental.py', ()),
     'specialist': ('specialist/run.py', ('python', 'qpdf', 'pdfsig', 'pdftoppm', 'pdftotext', 'node', 'openssl',
@@ -59,10 +60,9 @@ def exit_code(statuses):
 
 def run_group(group, args):
     relative, options = GROUPS[group]
-    # The tag/ID check imports pikepdf in its own process. General and live runners
-    # only require stdlib and manage their own tools or optional runtimes.
-    uses_pdf_libraries = group in ('smoke', 'qpdf-smoke', 'typst-smoke', 'typeset-profiles',
-                                   'tagged', 'inventory', 'layout')
+    # These groups run a PDF helper with the selected inspection runtime.
+    uses_pdf_libraries = group in ('smoke', 'qpdf-smoke', 'typst-smoke', 'typeset-profiles', 'authoring-integrity',
+                                   'tagged', 'inventory', 'layout', 'live')
     python = args.python if uses_pdf_libraries and args.python else sys.executable
     command = [python, str(ROOT / relative), '--json']
     for name in options:

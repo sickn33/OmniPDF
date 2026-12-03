@@ -57,6 +57,22 @@ def main():
             ok = ok and 'PRIVATE-042' not in output
         results.append({'name': name, 'status': 'pass' if ok else 'fail',
                         'detail': f'exit {result.returncode}' if ok else output[:900]})
+    if all(shutil.which(exe) for exe in requirements['visual']):
+        with tempfile.TemporaryDirectory() as work:
+            original = source / 'scan.pdf'
+            subset = Path(work) / 'subset.pdf'
+            build = subprocess.run(['qpdf', original, '--pages', '.', '1', '--', subset],
+                                   capture_output=True, timeout=30)
+            compare = subprocess.run([sys.executable, SCRIPT, 'visual', original, subset],
+                                     capture_output=True, text=True, timeout=120)
+            report = json.loads(compare.stdout) if compare.stdout else {}
+            ok = (build.returncode == 0 and compare.returncode == 1
+                  and any(item.get('page') == 2 and item.get('removed') for item in report.get('changed_pages', [])))
+            results.append({'name': 'visual reports removed pages without PNG export', 'status': 'pass' if ok else 'fail',
+                            'detail': str(report.get('changed_pages', compare.stderr))[:600]})
+    else:
+        results.append({'name': 'visual reports removed pages without PNG export', 'status': 'skip',
+                        'detail': 'missing qpdf or pdftoppm'})
     for codec in ('utf-8', 'utf-16-le', 'utf-16-be'):
         name = f'redaction reads {codec} attachment without echoing target'
         missing = [exe for exe in requirements['redaction'] if shutil.which(exe) is None]

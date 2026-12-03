@@ -63,12 +63,10 @@ function Pandoc(doc)
   local first = doc.blocks[1]
   local chapter = 1
   local h1s, h2s = 0, 0
-  for _, block in ipairs(doc.blocks) do
-    if block.t == "Header" then
-      if block.level == 1 then h1s = h1s + 1 end
-      if block.level == 2 then h2s = h2s + 1 end
-    end
-  end
+  doc:walk({Header = function(header)
+    if header.level == 1 then h1s = h1s + 1 end
+    if header.level == 2 then h2s = h2s + 1 end
+  end})
   local title_in_body = first and first.t == "Header" and first.level == 1
     and ((not meta.title and h1s == 1) or (meta.title and comparable_title(meta.title) == comparable_title(first)))
   if title_in_body and h1s == 1 and h2s > 0 then chapter = 2 end
@@ -118,9 +116,12 @@ function Pandoc(doc)
   local out = pandoc.List()
   local function append_toc()
     local depth = tonumber(stringify(meta["omni-toc"]))
-    local headings = doc.blocks:filter(function(block)
-      return block.t == "Header" and block.level <= depth and not block.classes:includes("unlisted")
-    end)
+    local headings = pandoc.List()
+    doc:walk({Header = function(header)
+      if header.level <= depth and not header.classes:includes("unlisted") then
+        headings:insert(header)
+      end
+    end})
     if #headings == 0 then return end
     if typst then
       out:insert(pandoc.RawBlock("typst", "#outline(depth: " .. depth .. ")"))
@@ -135,6 +136,12 @@ function Pandoc(doc)
   if want_toc and not title_in_body then append_toc() end
 
   for i, block in ipairs(doc.blocks) do
+    if block.t ~= "Header" then
+      block = block:walk({Header = function(header)
+        if header.level == chapter then header.classes:insert("chapter-opening") end
+        return header
+      end})
+    end
     local is_chapter = block.t == "Header" and block.level == chapter and not (i == 1 and title_in_body)
     local table_after = block.t == "Header" and doc.blocks[i + 1]
     local wide = block.t == "Table" and #block.colspecs >= 8
@@ -218,7 +225,7 @@ function Pandoc(doc)
     end,
     Math = function(math)
       if html then
-        error("Markdown equations require the Typst route. Use --engine typst without --css.")
+        error("WeasyPrint requires pre-rendered equations with alternative text for this source.")
       end
       if typst then
         local native = pandoc.write(pandoc.Pandoc({pandoc.Plain({math})}), "typst")

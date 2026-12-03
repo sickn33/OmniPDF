@@ -1,13 +1,47 @@
 """Replace an isolated text span or an image object in an unlocked PDF."""
 import argparse
+from collections import Counter
 import math
 from pathlib import Path
+import re
 import sys
 import tempfile
 
 import pymupdf as pdf
 
 from publish_pdf import publish_new
+from rewrite_pdf import check_rewrite_eligibility
+
+
+def link_state(link):
+    return tuple(sorted((key, tuple(round(v, 2) for v in value)
+                        if isinstance(value, (pdf.Rect, pdf.Point)) else value)
+                        for key, value in link.items() if key not in {'xref', 'id'}))
+
+
+def replacement_links(page, old_box, new_box):
+    document = page.parent
+    expected, replacements = Counter(), []
+    for link in page.get_links():
+        area = link['from']
+        if area.intersects(old_box):
+            xref = link['xref']
+            keys = set(document.xref_get_keys(xref)) if xref > 0 else set()
+            border = document.xref_get_key(xref, 'BS/W') if xref > 0 else ('null', 'null')
+            action = document.xref_get_key(xref, 'A')[1] if xref > 0 else ''
+            if (link['kind'] != pdf.LINK_URI or document.xref_get_key(document.pdf_catalog(), 'StructTreeRoot')[0] != 'null'
+                    or keys - {'Type', 'Subtype', 'Rect', 'A', 'BS', 'NM', 'P'}
+                    or border != ('int', '0') or set(re.findall(r'/([A-Za-z]+)\b', action.split('(', 1)[0])) != {'S', 'URI'}
+                    or document.xref_get_key(xref, 'A/Next')[0] != 'null'
+                    or document.xref_get_key(xref, 'A/IsMap')[0] != 'null'
+                    or any(abs(a - b) > 1 for a, b in zip(area, old_box))):
+                raise ValueError('The edit intersects a link whose action, styling, or structure cannot be preserved. Edit the native source.')
+            link = {'kind': pdf.LINK_URI, 'from': pdf.Rect(area.x0, area.y0, new_box.x1, area.y1), 'uri': link['uri']}
+            replacements.append(link)
+        elif area.intersects(new_box):
+            raise ValueError('The replacement would overlap a different link.')
+        expected[link_state(link)] += 1
+    return expected, replacements
 
 
 def replace_span(page, old, new, fontname, width):
@@ -33,17 +67,26 @@ def replace_span(page, old, new, fontname, width):
     advance = font.text_length(new, fontsize=span['size'])
     box = pdf.Rect(span['bbox'])
     limit = pdf.Rect(box.x0, box.y0, box.x0 + advance, box.y1)
+    if any((item['type'] == 3 or item['opacity'] == 0) and box.intersects(pdf.Rect(item['bbox']))
+           for item in page.get_texttrace()):
+        raise ValueError('The span intersects invisible text, possibly an OCR layer. Edit the image and rebuild OCR for a visual change.')
     if advance > width or limit not in page.rect:
         raise ValueError('Replacement extends beyond the approved width or visible page')
     if any((box.intersects(pdf.Rect(other['bbox'])) or limit.intersects(pdf.Rect(other['bbox'])))
            for other in spans if other is not span):
         raise ValueError('The edit area overlaps another text span')
+    if any((box | limit).intersects(item.rect) for item in [*page.annots(), *page.widgets()]):
+        raise ValueError('The replacement overlaps an annotation or a form field.')
+    expected_links, replacements = replacement_links(page, box, limit)
     page.add_redact_annot(box, fill=False, cross_out=False)
     page.apply_redactions(images=0, graphics=0)
     page.insert_text(span['origin'], new, fontname=fontname, fontsize=span['size'],
                      color=pdf.sRGB_to_pdf(span['color']))
+    for link in replacements:
+        page.insert_link(link)
     if page.get_text() != expected.replace(old, new):
         raise ValueError('The edit would change extracted text order; regenerate the block from source')
+    return expected_links
 
 
 def main():
@@ -68,14 +111,19 @@ def main():
         with pdf.open(args.source) as document:
             if not document.is_pdf or document.needs_pass or not 1 <= args.page <= len(document):
                 raise ValueError('Supply an unlocked PDF and its physical page number')
+            check_rewrite_eligibility(args.source)
             page = document[args.page - 1]
             if args.operation == 'text':
-                replace_span(page, args.old, args.new, args.font, args.max_width)
+                expected_links = replace_span(page, args.old, args.new, args.font, args.max_width)
             else:
                 if args.xref not in {image[0] for image in page.get_images()}:
                     raise ValueError('The chosen page does not reference that image xref')
                 page.replace_image(args.xref, filename=args.file)
             data = document.tobytes(garbage=4, deflate=True)
+        if args.operation == 'text':
+            with pdf.open(stream=data, filetype='pdf') as verified:
+                if Counter(map(link_state, verified[args.page - 1].get_links())) != expected_links:
+                    raise ValueError('The edit would change link destinations or active areas.')
         with tempfile.TemporaryDirectory(prefix='omnipdf-edit-') as scratch:
             candidate = Path(scratch) / 'candidate.pdf'
             candidate.write_bytes(data)

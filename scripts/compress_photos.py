@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import tempfile
 
-from compression_candidates import check_rewrite_eligibility
+from rewrite_pdf import check_rewrite_eligibility
 
 DEFAULT_TRIALS = ((240, 88), (200, 85), (180, 82), (150, 78), (120, 74))
 

@@ -201,11 +201,23 @@ def test_preprint(work, args):
         if stem != 'tectonic':
             return compile_tex(engine, stem, source)
         pdf = work / f'{name}.pdf'
-        invoke(sys.executable, SKILL / 'scripts/typeset.py', source, pdf, '--expect-pages', '1',
+        extra = ('--quality', 'publication', '--anonymous') if name == 'preprint' else ()
+        invoke(sys.executable, SKILL / 'scripts/typeset.py', source, pdf, '--expect-pages', '1', *extra,
                env={'OMNIPDF_TECTONIC': engine})
         return pdf
 
     pdf = render_case('preprint', manuscript)
+    if stem == 'tectonic':
+        report = json.loads(pdf.with_suffix('.qa.json').read_text(encoding='utf-8'))
+        require(report['status'] == 'ready-for-visual-review', 'Preprint verification did not finish')
+        missing = work / 'preprint-unresolved.tex'
+        missing.write_text(manuscript.replace(r'\eqref{eq:error}', r'\eqref{unresolved}'), encoding='utf-8')
+        rejected = missing.with_suffix('.pdf')
+        result = subprocess.run([sys.executable, SKILL / 'scripts/typeset.py', missing, rejected,
+                                 '--quality', 'publication'], capture_output=True, timeout=90,
+                                env={**os.environ, 'OMNIPDF_TECTONIC': engine})
+        require(result.returncode == 1 and not rejected.exists() and b'unresolved citation or reference' in result.stderr,
+                f'Unresolved equation failed without the expected diagnostic: {result.stderr!r}')
     checker = SKILL / 'scripts/check_layout.py'
     command = [sys.executable, str(checker), str(pdf), '--profile', 'latex-preprint', '--anonymous', '--strict']
     invoke(*command)
@@ -231,10 +243,14 @@ def main():
     parser.add_argument('--pdftotext', default='pdftotext')
     parser.add_argument('--opendataloader', default='opendataloader-pdf')
     parser.add_argument('--tex', help='tectonic, lualatex, xelatex or pdflatex executable')
+    parser.add_argument('--only-preprint', action='store_true', help='exercise only the scientific preprint')
     args = parser.parse_args()
     rows = []
-    for name, function in [('OCR on raster pages', test_ocr), ('OpenDataLoader', test_dataloader),
-                           ('TeX equation handout', test_tex), ('LaTeX scientific preprint', test_preprint)]:
+    checks = [('LaTeX scientific preprint', test_preprint)]
+    if not args.only_preprint:
+        checks = [('OCR on raster pages', test_ocr), ('OpenDataLoader', test_dataloader),
+                  ('TeX equation handout', test_tex), *checks]
+    for name, function in checks:
         try:
             with tempfile.TemporaryDirectory(prefix='omnipdf-live-') as tmp:
                 detail = function(Path(tmp), args)

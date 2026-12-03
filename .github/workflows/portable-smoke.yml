@@ -24,6 +24,12 @@ jobs:
         run: python scripts/doctor.py --route inspect --json
       - name: Test dependency discovery and portable PDF operations
         run: python regression/suite.py --group doctor --group smoke --json
+      - name: Build and verify a Markdown report on macOS
+        if: runner.os == 'macOS'
+        run: |
+          brew install pandoc typst qpdf poppler
+          python scripts/typeset.py examples/first-report.md "$RUNNER_TEMP/first-report.pdf" \
+            --engine typst --profile report --quality publication --expect-pages 1
       - name: Install verified native Windows qpdf
         if: runner.os == 'Windows'
         shell: pwsh
@@ -169,6 +175,15 @@ jobs:
           tar -xzf pandoc.tar.gz
           tar -xJf typst.tar.xz
           printf '%s\n' "$tools/pandoc-3.14/bin" "$tools/typst-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
+      - name: Install verified Tectonic and test the public preprint route
+        run: |
+          tools="$RUNNER_TEMP/omnipdf-tools"
+          curl --retry 3 -fsSLo "$tools/tectonic.tar.gz" \
+            'https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz'
+          printf '%s  %s\n' '8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7' \
+            "$tools/tectonic.tar.gz" | sha256sum --check
+          tar -xzf "$tools/tectonic.tar.gz" -C "$tools"
+          python regression/live.py --only-preprint --tex "$tools/tectonic" --json
       - name: Verify the native tools
         run: |
           qpdf --version
@@ -181,7 +196,7 @@ jobs:
         run: |
           python regression/suite.py --group qpdf-smoke --group typst-smoke --group general --group incremental \
             --group inventory --group tagged --group verifiers --group stamps --group layout \
-            --group typeset-profiles --json | tee "$RUNNER_TEMP/linux-layout-and-operations.json"
+            --group typeset-profiles --group authoring-integrity --json | tee "$RUNNER_TEMP/linux-layout-and-operations.json"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22.22.0'
@@ -213,3 +228,15 @@ jobs:
           cmp "$RUNNER_TEMP/package-a/SHA256SUMS" "$RUNNER_TEMP/package-b/SHA256SUMS"
           cd "$RUNNER_TEMP/package-a"
           sha256sum --check SHA256SUMS
+      - name: Typeset and verify from the isolated runtime ZIP
+        run: |
+          archive="$(find "$RUNNER_TEMP/package-a" -name '*-runtime.zip' -type f)"
+          kit="$(find "$RUNNER_TEMP/package-a" -name '*-regression-kit.zip' -type f)"
+          runtime="$RUNNER_TEMP/OmniPDF runtime café"
+          python -m zipfile -e "$archive" "$runtime"
+          cd "$runtime/omnipdf"
+          env -u PYTHONPATH python scripts/doctor.py --route typeset-typst --route publication --json
+          env -u PYTHONPATH python scripts/typeset.py examples/first-report.md first-report.pdf \
+            --engine typst --profile report --quality publication --expect-pages 1
+          python -m zipfile -e "$kit" "$runtime"
+          env -u PYTHONPATH python regression/suite.py --group authoring-integrity --json

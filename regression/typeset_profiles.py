@@ -593,7 +593,7 @@ def main():
             run_case(pymupdf, "scientific-article", "weasyprint", article_source,
                      expected_error="requires Typst"),
             run_case(pymupdf, "letter", "weasyprint", LETTER + "\nThe value is $x$.\n",
-                     description="letter with native math", expected_error="equations require the Typst route"),
+                     description="letter with native math", expected_error="cannot preserve live equations for letter"),
             run_case(pymupdf, "manual", "weasyprint", GENERAL, lambda pdf: geometry(pdf, 612, 1008),
                      ("--paper", "legal"), description="Legal-size manual"),
             run_case(pymupdf, "slides", "weasyprint", GENERAL, extra=("--paper", "a4"),

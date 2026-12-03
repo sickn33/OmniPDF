@@ -16,8 +16,8 @@ from qpdf_json import qpdf_executable
 # These entries cover the primary local route. See dependencies.md for alternatives.
 ROUTES = {
     "inspect": ["PyMuPDF"],
-    "page-edit": ["PyMuPDF"],
-    "merge-outlines": ["pikepdf"],
+    "page-edit": ["PyMuPDF", "qpdf"],
+    "merge-outlines": ["pikepdf", "qpdf"],
     "redact": ["PyMuPDF", "qpdf", "pdftotext", "pdftoppm", "pdfimages"],
     "merge-split": ["qpdf"],
     "images-to-pdf": ["img2pdf"],
@@ -29,6 +29,7 @@ ROUTES = {
     "html": ["weasyprint"],
     "markdown-footnotes": ["pandoc", "weasyprint"],
     "typeset-typst": ["pandoc", "typst"],
+    "publication": ["PyMuPDF", "qpdf", "pdffonts", "pdftotext"],
     "math": ["tectonic"],
     "office": ["soffice"],
     "forms": ["pikepdf.form", "qpdf"],
@@ -108,7 +109,7 @@ def inspect(name, python, overrides):
         path = python
     else:
         default = qpdf_executable() if name == "qpdf" else name
-        if name in {"pandoc", "typst", "weasyprint", "verapdf"}:
+        if name in {"pandoc", "tectonic", "typst", "weasyprint", "verapdf"}:
             default = os.environ.get("OMNIPDF_" + name.upper()) or default
         path = shutil.which(overrides.get(name, default))
     result = {"path": path, "version": None, "status": "missing", "detail": None}

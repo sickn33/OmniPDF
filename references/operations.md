@@ -2,6 +2,8 @@
 
 Work on a copy in a fresh directory. Resolve printed folios such as *iv* or *A-1* to physical, one-based page indexes before changing the file. Check which outlines, tags, links, named destinations, form values, labels, attachments and metadata must survive. See the [operation status matrix](operation-status.md) for tested routes and limits.
 
+Before calling a standalone tool that rewrites existing pages, run `python3 scripts/rewrite_pdf.py first.pdf second.pdf --json` on all inputs. A failed preflight means the rewrite needs an approved unsigned source or a signature-aware workflow. The redaction helper deliberately creates and verifies an unsigned derivative.
+
 ## Assemble or select pages
 
 Write the expected sequence for **each deliverable**. A request to merge A and B, split the merge and return pages 3, 1, 1 produces three outputs: the entire merge, a complete set of parts, and the separate selection.
@@ -37,7 +39,7 @@ Check the outline in a second reader, including entries at the same nesting leve
 
 ### Blank pages, CropBox, A4, n-up and booklet
 
-Use a Python environment with PyMuPDF. The first recipe inserts a blank A4 at the supplied one-based position, and accepts page count plus one to append. Crop coordinates are left, top, right and bottom in points measured on the currently visible, rotated page. Inspect the new box and the crop boundaries.
+Use a Python environment with PyMuPDF and qpdf. The page, edit and outline-merge helpers inspect the input for signatures, timestamps and ambiguous revisions before rewriting. If the check refuses an input, preserve the signed original and use the native source or an explicitly approved unsigned export for the edit. The first recipe inserts a blank A4 at the supplied one-based position, and accepts page count plus one to append. Crop coordinates are left, top, right and bottom in points measured on the currently visible, rotated page. Inspect the new box and the crop boundaries.
 
 ```sh
 python3 scripts/page_ops.py blank input.pdf with-blank.pdf --before 2
@@ -76,7 +78,7 @@ python3 scripts/edit_pdf.py image corrected.pdf revised.pdf --page 2 --xref 17 -
 qpdf --check revised.pdf
 ```
 
-The text command accepts one complete horizontal span on an unrotated page, uses the explicitly selected built-in font and preserves the baseline, size and color. It rejects overlapping text, overwide replacements and changes to the extracted text order. Proof the result against surrounding artwork and links. Source editing or block regeneration is the route for reflow, unavailable fonts, styled text with multiple spans or failed checks. Use the permanent redaction workflow for confidential removals.
+The text command accepts one complete horizontal span on an unrotated page, uses the selected built-in font and preserves the baseline, size and color. It checks extracted text order and preserves simple unstyled URI links that match the span, including their destinations and resized active areas. It stops for invisible OCR text, overlapping annotations, form fields and links that require structure or styling the command cannot preserve. For a visual change to a scanned caption, edit the raster artwork and rebuild its OCR layer. Proof the result against surrounding artwork and links. Use the permanent redaction workflow for confidential removals.
 
 Use the image object number reported by `pdfimages -list` for the relevant page. An object reused in several placements changes at every use. Supply the intended aspect ratio and check every placement. Inline images, isolated replacements of a shared object, and masks requiring separate changes need source editing or object-level analysis.
 

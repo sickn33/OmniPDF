@@ -50,11 +50,11 @@ def verify_bundled_fonts():
             raise ValueError(f"Unexpected bundled asset {relative}. Restore the OmniPDF font bundle.")
 
 
-def run(command, **kwargs):
+def run(command, *, check=True, **kwargs):
     if not kwargs.get("capture_output"):
         kwargs["stderr"] = subprocess.PIPE
-    result = subprocess.run(command, check=True, text=True, encoding="utf-8", **kwargs)
-    if result.stderr:
+    result = subprocess.run(command, check=check, text=True, encoding="utf-8", timeout=180, **kwargs)
+    if result.stderr and not kwargs.get("capture_output"):
         print(result.stderr.strip(), file=sys.stderr)
     return result
 
@@ -175,7 +175,42 @@ def markdown_metadata(args, source, pandoc):
         item["t"] == "Header" and item["c"][0] == 1 for item in doc["blocks"]
     ):
         meta["title"] = meta["pagetitle"]
-    return json.dumps(doc, ensure_ascii=False)
+    return doc
+
+
+def ast_nodes(node):
+    if isinstance(node, dict):
+        if "t" in node:
+            yield node
+        for value in node.values():
+            yield from ast_nodes(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from ast_nodes(value)
+
+
+def compatible_markdown(args, doc, engine, typst):
+    nodes = list(ast_nodes(doc))
+    raw_formats = {node["c"][0] for node in nodes if node["t"] in {"RawBlock", "RawInline"}}
+    has_math = any(node["t"] == "Math" for node in nodes)
+    html_formats = {"html", "html5"}
+    if (args.engine == "auto" and engine == "typst" and args.profile != "scientific-article"
+            and raw_formats and raw_formats <= html_formats and not has_math):
+        engine = "weasyprint"
+    accepted = {"typst"} if engine == "typst" else html_formats
+    incompatible = raw_formats - accepted
+    if incompatible:
+        detail = ", ".join(sorted(incompatible))
+        raise ValueError(f"{engine} cannot preserve Markdown raw content in {detail} format. "
+                         "Replace the raw block or inline with native Markdown, or use a profile and engine that support it.")
+    if engine == "weasyprint" and has_math:
+        suggestion = ("Use --engine typst without --css, or supply equations as described SVG images."
+                      if args.profile in TYPST_PROFILES and not raw_formats
+                      else "Provide the equations as pre-rendered SVGs with alternative text, or use a Typst-capable profile.")
+        if not typst and args.profile in TYPST_PROFILES and not raw_formats:
+            suggestion = "Install Typst 0.15 or newer and use --engine typst without --css, or use pre-rendered SVGs with alternative text."
+        raise ValueError(f"The WeasyPrint route cannot preserve live equations for {args.profile}. {suggestion}")
+    return engine
 
 
 def has_wide_table(node, minimum):
@@ -203,12 +238,13 @@ class HtmlMath(HTMLParser):
             raise ValueError("WeasyPrint cannot render live HTML mathematics. Supply a pre-rendered SVG with alternative text.")
 
 
-def render_markdown(args, source, intermediate, engine):
-    pandoc = tool("pandoc")
-    ast = markdown_metadata(args, source, pandoc)
+def render_markdown(args, source, intermediate, engine, doc, pandoc):
+    ast = json.dumps(doc, ensure_ascii=False)
     work = intermediate.parent
     command = [pandoc, "--from", "json", "--standalone", "--output", intermediate,
                "--resource-path", str(source.parent), "--lua-filter", ASSETS / "authoring.lua"]
+    if args.quality:
+        command.append("--fail-if-warnings")
     if engine == "typst":
         command += ["--to", "typst", "--template", ASSETS / "omnipdf.typst", "--extract-media", "media"]
     else:
@@ -263,8 +299,14 @@ def render_latex(args, source, work):
             or args.body_size or args.ragged_right or args.inline_slide_title or args.one_column
             or args.css or args.pdf_ua):
         raise ValueError("Set layout, metadata, bibliography and PDF standards in the LaTeX project.")
-    run([tool("tectonic"), "-X", "compile", "--untrusted", "--outdir", work, source.name],
-        cwd=source.parent)
+    command = [tool("tectonic"), "-X", "compile", "--untrusted", "--outdir", work]
+    if args.quality or args.keep_work:
+        command.append("--keep-logs")
+    run([*command, source.name], cwd=source.parent)
+    if args.quality:
+        log = (work / source.with_suffix(".log").name).read_text(encoding="utf-8", errors="replace")
+        if re.search(r"There were undefined (?:references|citations)|(?:Reference|Citation) .* undefined", log):
+            raise ValueError("The LaTeX build has an unresolved citation or reference. Inspect the compilation log.")
     return work / source.with_suffix(".pdf").name, "tectonic"
 
 
@@ -297,6 +339,9 @@ def render(args, source, work):
         raise ValueError("--inline-slide-title is available for Markdown slides.")
     if args.paper and args.profile == "slides":
         raise ValueError(f"The {args.profile} profile has a fixed page size.")
+    if markdown:
+        pandoc = tool("pandoc")
+        doc = markdown_metadata(args, source, pandoc)
     typst = typst_available() if (args.engine != "weasyprint" and supports_typst and not args.css
                                   and (markdown or native_typst)) else None
     engine = args.engine
@@ -305,6 +350,8 @@ def render(args, source, work):
         engine = "typst" if typst or native_typst or article else "weasyprint"
     if engine == "typst" and not supports_typst:
         raise ValueError(f"The {args.profile} profile requires WeasyPrint. Select --engine weasyprint.")
+    if markdown:
+        engine = compatible_markdown(args, doc, engine, typst)
     if engine == "typst" and not typst:
         raise ValueError("The Typst route requires Typst 0.15 or newer, a Markdown or Typst source, and no --css.")
     if engine == "weasyprint" and native_typst:
@@ -316,7 +363,9 @@ def render(args, source, work):
     candidate = work / "candidate.pdf"
     if markdown:
         intermediate = work / ("work.typ" if engine == "typst" else "work.html")
-        render_markdown(args, source, intermediate, engine)
+        render_markdown(args, source, intermediate, engine, doc, pandoc)
+        if args.quality or args.keep_work:
+            (work / "source.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
     else:
         intermediate = source
     if engine == "typst":
@@ -327,8 +376,7 @@ def render(args, source, work):
             command += ["--pdf-standard", "ua-1"]
         run([*command, intermediate, candidate])
     else:
-        if not markdown:
-            HtmlMath().feed(source.read_text(encoding="utf-8"))
+        HtmlMath().feed(intermediate.read_text(encoding="utf-8"))
         command = [tool("weasyprint"), "--base-url", source.parent.as_uri() + "/",
                    "--stylesheet", ASSETS / "print.css"]
         if markdown:
@@ -344,7 +392,9 @@ def render(args, source, work):
         if args.css:
             command += ["--stylesheet", args.css.resolve(strict=True)]
         command += ["--pdf-variant", "pdf/ua-1"] if args.pdf_ua else ["--pdf-tags"]
-        run([*command, intermediate, candidate], env=weasy_environment())
+        result = run([*command, intermediate, candidate], env=weasy_environment())
+        if args.quality and re.search(r"^ERROR:", result.stderr, re.MULTILINE):
+            raise ValueError("WeasyPrint reported an asset or rendering error. Review the renderer diagnostics.")
     return candidate, engine
 
 
@@ -380,10 +430,22 @@ def main():
     parser.add_argument("--citeproc", action="store_true", help="Use citeproc for inline references")
     parser.add_argument("--bibliography", type=Path, action="append")
     parser.add_argument("--csl", type=Path)
+    parser.add_argument("--quality", choices=("publication",),
+                        help="Check PDF structure, layout and observable source anchors before publishing")
+    parser.add_argument("--report", type=Path, help="QA report path, defaults to PDF stem with .qa.json")
+    parser.add_argument("--preview-dir", type=Path, help="Page PNG directory, defaults to PDF stem with .qa-pages")
+    parser.add_argument("--keep-work", type=Path, help="Save intermediates and logs in a fresh directory")
+    parser.add_argument("--anonymous", action="store_true", help="Check blank author metadata on a LaTeX preprint")
+    parser.add_argument("--allow-blank", type=int, action="append", default=[], metavar="PAGE",
+                        help="Allow an intentional blank or sparse page in the publication check")
+    parser.add_argument("--allow-missing-head", type=int, action="append", default=[], metavar="PAGE",
+                        help="Allow an intentional missing running head on this page")
+    parser.add_argument("--expect-head", action="append", default=[], metavar="PAGE=TEXT",
+                        help="Check the exact running-head text on this page")
     args = parser.parse_args()
     try:
         source = args.source.resolve(strict=True)
-        output = args.output.absolute()
+        output = args.output.parent.resolve() / args.output.name
         if output.suffix.lower() != ".pdf":
             raise ValueError("The output must have a .pdf extension.")
         if output.exists() or output.is_symlink():
@@ -392,19 +454,30 @@ def main():
             raise ValueError("--validator is used with --pdf-ua.")
         if args.expect_pages is not None and args.expect_pages < 1:
             raise ValueError("--expect-pages must be a positive integer.")
+        if any((args.report, args.preview_dir, args.allow_blank, args.allow_missing_head, args.expect_head)) and not args.quality:
+            raise ValueError("QA artifacts and layout review options require --quality publication.")
+        if args.anonymous and (not args.quality or source.suffix.lower() != ".tex"):
+            raise ValueError("--anonymous requires a LaTeX source and --quality publication.")
+        paths = [output]
+        if args.quality:
+            report_path = args.report or output.with_suffix(".qa.json")
+            preview_path = args.preview_dir or output.with_suffix(".qa-pages")
+            args.report = report_path.parent.resolve() / report_path.name
+            args.preview_dir = preview_path.parent.resolve() / preview_path.name
+            paths.extend((args.report, args.preview_dir))
+        if args.keep_work:
+            args.keep_work = args.keep_work.parent.resolve() / args.keep_work.name
+            paths.append(args.keep_work)
+        if (len(set(paths)) != len(paths) or
+                any(path in other.parents for path in paths for other in paths if path != other)):
+            raise ValueError("Choose distinct output, report, preview and work paths.")
+        for path in paths[1:]:
+            if path.exists() or path.is_symlink() or not path.parent.is_dir():
+                raise ValueError(f"Choose a fresh artifact path in an existing directory: {path}")
         qpdf = tool("qpdf") if args.expect_pages is not None else None
         validator = (args.validator or tool("verapdf")) if args.pdf_ua else None
         with tempfile.TemporaryDirectory(prefix=".omnipdf-", dir=output.parent) as directory:
-            candidate, engine = render(args, source, Path(directory))
-            if qpdf:
-                page_count = int(run([qpdf, "--show-npages", candidate], capture_output=True).stdout)
-                if page_count != args.expect_pages:
-                    raise ValueError(f"Expected {args.expect_pages} page(s), rendered {page_count}. "
-                                     "Adjust the source grouping, images or page geometry.")
-            if validator:
-                verify_ua(candidate, validator)
-            publish_new(candidate, output)
-        print(f"{output} ({engine})")
+            complete_build(args, source, Path(directory), output, qpdf, validator)
     except subprocess.CalledProcessError as error:
         executable = Path(error.cmd[0]).name
         detail = (error.stderr or "").strip()
@@ -418,6 +491,59 @@ def main():
         parser.exit(1, f"Typesetting failed: {message}\n")
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Typesetting failed: {error}\n")
+
+
+def complete_build(args, source, work, output, qpdf, validator):
+    if args.quality:
+        from publication_checks import digest, publish_previews, publish_report, verify
+        source_hash = digest(source)
+    phase = "render"
+    keep_attempted = False
+    try:
+        candidate, engine = render(args, source, work)
+        phase = "verification"
+        if qpdf:
+            page_count = int(run([qpdf, "--show-npages", candidate], capture_output=True).stdout)
+            if page_count != args.expect_pages:
+                raise ValueError(f"Expected {args.expect_pages} page(s), rendered {page_count}. "
+                                 "Adjust the source grouping, images or page geometry.")
+        if validator:
+            verify_ua(candidate, validator)
+        if args.quality:
+            report = verify(args, source, work, candidate, engine, run, tool, ast_nodes, meta_text,
+                            weasy_environment)
+            if source_hash != report["source_sha256"] or source_hash != digest(source):
+                raise ValueError("The manuscript changed during the build. Repeat the checks with a stable source.")
+            publish_previews(work, args.preview_dir)
+            if report["status"] == "checks-failed":
+                publish_report(report, work, args.report)
+                raise ValueError(f"Publication checks failed. Review {args.report}.")
+        phase = "publish"
+        if args.quality:
+            publish_report(report, work, args.report)
+        try:
+            if args.keep_work:
+                keep_attempted = True
+                shutil.copytree(work, args.keep_work)
+            publish_new(candidate, output)
+        except OSError:
+            if args.quality:
+                args.report.unlink()
+            raise
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        if args.quality and not args.report.exists():
+            description = (error.stderr or str(error)) if isinstance(error, subprocess.CalledProcessError) else str(error)
+            publish_report({"schema": 1, "status": "incomplete", "phase": phase, "error": description,
+                            "source": str(source), "source_sha256": source_hash,
+                            "output": str(output), "visual_review": {"status": "not-performed"}},
+                           work, args.report)
+        if args.keep_work and not keep_attempted:
+            try:
+                shutil.copytree(work, args.keep_work)
+            except OSError as work_error:
+                print(f"Could not retain the work directory: {work_error}", file=sys.stderr)
+        raise
+    print(f"{output} ({engine})")
 
 
 if __name__ == "__main__":

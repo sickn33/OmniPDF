@@ -15,11 +15,11 @@ Start with the publication's current class, bibliography style and submission in
 Run from the skill directory or use the full path to its script.
 
 ```sh
-python3 scripts/typeset.py paper.tex preprint.pdf --engine tectonic
+python3 scripts/typeset.py paper.tex preprint.pdf --engine tectonic --quality publication
 python3 scripts/check_layout.py preprint.pdf --profile latex-preprint --anonymous --strict
 ```
 
-The LaTeX route resolves relative assets from the source directory. Use Tectonic with its resource bundle or compile through the journal's prescribed engine and build process. Provide `OMNIPDF_TECTONIC` to select a Tectonic executable outside PATH. The first compilation may retrieve TeX packages from the configured bundle. When offline, use an environment with the required packages already available. Use `--expect-pages N` with qpdf when the brief specifies an exact page count.
+The LaTeX route resolves relative assets from the source directory. Use Tectonic with its resource bundle or compile through the journal's prescribed engine and build process. Provide `OMNIPDF_TECTONIC` to select a Tectonic executable outside PATH. The first compilation may retrieve TeX packages from the configured bundle. When offline, use an environment with the required packages already available. Use `--expect-pages N` with qpdf when the brief specifies an exact page count. For an anonymous review copy, also pass `--anonymous` to the publication build and review all visible identifying information separately.
 
 The layout check looks for portrait A4, Latin Modern and embedded math font resources, expected title and heading typography, a centered abstract, visible text and unresolved placeholders. Use `--abstract-label` for a custom heading. Use `--anonymous` for a review copy and inspect author information in visible content and other metadata separately. Use the regular layout checks and the venue rules for a manuscript built with a different class.
 

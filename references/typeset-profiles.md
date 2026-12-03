@@ -1,5 +1,21 @@
 # Typeset Markdown with genre profiles
 
+## Generate with publication checks
+
+```sh
+python3 scripts/typeset.py manuscript.md report.pdf --profile report --quality publication
+```
+
+The command stages the render and checks PDF structure, embedded fonts, stock layout and observable source anchors before it publishes the PDF at a fresh path. Supply `--expect-pages` or `--pdf-ua` when the brief requires those checks. After visual confirmation, use `--allow-blank PAGE` or `--allow-missing-head PAGE` for intentional exceptions. Use `--expect-head PAGE=TEXT` for exact furniture. These options can be repeated. Set `--report` or `--preview-dir` to choose fresh paths for the JSON report and thumbnails. They default to `report.qa.json` and `report.qa-pages/`. Use `--keep-work` with a fresh path to retain diagnostic intermediates, including rejected candidates, for local review.
+
+The JSON records the source and candidate hashes, renderer versions, page count, font inventory, individual check results and the status of visual review. Markdown checks compare headings, plain paragraphs, short unmerged table rows and supported external link destinations. Unverifiable simple rows block publication and are listed with their source values. Wrapped cells, repeated values and complex alignment can require an independent source comparison. Use the thumbnails and inspect complex tables, footnotes, charts, equations, citations and reading order at final size. A passing report marks the PDF ready for visual review. The visual review, venue requirements and requested conformance checks are separate results.
+
+Raw Markdown blocks and inline content are checked before routing. With `--engine auto`, compatible profiles can use WeasyPrint for raw HTML when there is no native math. An explicit incompatible route stops and names the raw format. For profiles that require WeasyPrint, supply equations as rendered SVGs with alternative text.
+
+Publication checks require `qpdf`, Poppler's `pdffonts` and `pdftotext`, and PyMuPDF in the current Python. For a native source, use the stock layout profile or run a layout check with the geometry specified by the publisher. For native LaTeX with the bundled preprint template, the publication route also rejects unresolved references or citations reported by Tectonic.
+
+## Choose a profile
+
 Run from the skill directory. Give `typeset.py` your manuscript and a fresh output path.
 
 ```sh

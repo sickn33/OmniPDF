@@ -185,6 +185,92 @@ def display_test(folder):
     return 'Flattened appearances match Poppler render; grayscale rendered patch is neutral and text survives'
 
 
+def guarded_rewrites(folder):
+    signed = ROOT / 'regression/specialist/fixtures/signed.pdf'
+    before = signed.read_bytes()
+    blocked = folder / 'blocked-rewrite.pdf'
+    target = folder / 'rewrite-control.pdf'
+    fresh_text(target, ['Source'])
+    commands = [
+        ['page_ops.py', 'blank', signed, blocked, '--before', '2'],
+        ['page_ops.py', 'flatten', signed, blocked],
+        ['merge_outlines.py', blocked, target, signed],
+        ['edit_pdf.py', 'text', signed, blocked, '--page', '1',
+         '--old', 'old', '--new', 'new', '--font', 'helv', '--max-width', '100'],
+    ]
+    for helper, *arguments in commands:
+        result = subprocess.run([sys.executable, SCRIPTS / helper, *arguments],
+                                capture_output=True, timeout=30)
+        assert result.returncode == 1 and b'Signature' in result.stderr and not blocked.exists(), result.stderr
+    assert signed.read_bytes() == before
+    return 'Signed inputs were rejected before page insertion, flattening, outline merge and span editing'
+
+
+def signed_redaction_derivative(folder):
+    source = ROOT / 'regression/specialist/fixtures/signed.pdf'
+    original = source.read_bytes()
+    target = folder / 'unsigned-redaction-derivative.pdf'
+    with fitz.open(source) as document:
+        region, = document[0].search_for('PRIVATE-042')
+    spec = {'targets': ['PRIVATE-042'], 'regions': [{'page': 1, 'rect': list(region + (-1, -1, 1, 1)),
+                                                    'fill': '#000000'}]}
+    report = json.loads(command(sys.executable, SCRIPTS / 'redact_pdf.py', source, target,
+                                '--spec', '-', input=json.dumps(spec).encode()))
+    assert report['signature_status'] == 'unsigned-derivative' and not report['differences']
+    eligibility, = json.loads(command(sys.executable, SCRIPTS / 'rewrite_pdf.py', target, '--json'))
+    assert eligibility['signature_status'] == 'unsigned' and source.read_bytes() == original
+    with fitz.open(target) as document:
+        assert 'Retain this sentence' in document[0].get_text()
+    return 'Verified an explicitly unsigned redaction derivative while preserving the original signed bytes'
+
+
+def text_layer_and_links(folder):
+    uri = 'https://example.test/guide'
+    outputs = {}
+    for case in ('visible', 'linked', 'ocr', 'mixed', 'structured-link'):
+        source, edited = (folder / f'{case}-{suffix}.pdf' for suffix in ('source', 'edited'))
+        with fitz.open() as document:
+            page = document.new_page()
+            if case in {'ocr', 'mixed'}:
+                # Put the original caption in the page raster, then add an invisible text layer.
+                with fitz.open() as artwork:
+                    painted = artwork.new_page()
+                    painted.insert_text((72, 90), 'Scan caption')
+                    image = painted.get_pixmap()
+                    page.insert_image(page.rect, pixmap=image)
+                page.insert_text((72, 90), 'Scan caption', render_mode=3)
+            if case != 'ocr':
+                page.insert_text((72, 145), 'Old label')
+            if case in {'linked', 'structured-link'}:
+                box, = page.search_for('Old label')
+                page.insert_link({'kind': fitz.LINK_URI, 'from': box, 'uri': uri})
+                if case == 'structured-link':
+                    # A marked link must stop before rebuilding its annotation.
+                    root = document.get_new_xref()
+                    document.update_object(root, '<</Type/StructTreeRoot /K[]>>')
+                    document.xref_set_key(document.pdf_catalog(), 'StructTreeRoot', f'{root} 0 R')
+            document.save(source)
+        old = 'Scan caption' if case == 'ocr' else 'Old label'
+        result = subprocess.run([sys.executable, SCRIPTS / 'edit_pdf.py', 'text', source, edited, '--page', '1',
+                                 '--old', old, '--new', 'Longer label', '--font', 'helv', '--max-width', '100'],
+                                capture_output=True, timeout=30)
+        outputs[case] = edited
+        if case in {'ocr', 'structured-link'}:
+            diagnostic = b'invisible text' if case == 'ocr' else b'cannot be preserved'
+            assert result.returncode == 1 and diagnostic in result.stderr and not edited.exists(), result.stderr
+        else:
+            assert result.returncode == 0, result.stderr
+    with fitz.open(outputs['linked']) as document:
+        page = document[0]
+        link, = page.get_links()
+        text, = page.search_for('Longer label')
+        assert link['uri'] == uri and all(abs(a - b) < .02 for a, b in zip(link['from'], text))
+    with fitz.open(outputs['mixed']) as document:
+        traces = document[0].get_texttrace()
+        assert [trace['type'] for trace in traces] == [3, 0] and 'Scan caption' in document[0].get_text()
+    return 'Visible and mixed-page edits succeeded; the URI and its new rectangle survived; OCR and tagged links stopped safely'
+
+
 def redaction_test(folder):
     plain, redacted, blocked = (folder / f'{label}.pdf' for label in ('private', 'clean', 'blocked'))
     spec = {'targets': ['SECRET-729'], 'regions': [{'page': 1, 'rect': [50, 50, 200, 90], 'fill': '#000000'}]}
@@ -413,7 +499,11 @@ def main():
                 check('permanent redaction', lambda: redaction_test(folder), ('qpdf', 'pdftotext', 'pdfimages', 'pdfinfo', 'pdftoppm')),
                 check('private redaction diagnostics', lambda: redaction_diagnostics_test(folder)),
                 check('authorized password removal', lambda: password_test(folder), ('qpdf', 'pdftotext')),
-                check('text, image and document objects', lambda: editing_test(folder)),
+                check('text, image and document objects', lambda: editing_test(folder), ('qpdf',)),
+                check('preflight for signed rewrites', lambda: guarded_rewrites(folder), ('qpdf',)),
+                check('unsigned redaction derivative from a signed source', lambda: signed_redaction_derivative(folder),
+                      ('qpdf', 'pdftotext', 'pdfimages', 'pdfinfo', 'pdftoppm')),
+                check('native, OCR and linked text', lambda: text_layer_and_links(folder), ('qpdf',)),
             ]
             if shutil.which('node') and subprocess.run(
                 ['node', '-e', 'require("playwright")'], capture_output=True, env=env, timeout=15

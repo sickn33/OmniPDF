@@ -8,6 +8,7 @@ import tempfile
 from pikepdf import Array, Dictionary, Name, NameTree, OutlineItem, Pdf, PdfError, String
 
 from publish_pdf import publish_new
+from rewrite_pdf import check_rewrite_eligibility
 
 
 def destination(value, source, pages):
@@ -58,6 +59,7 @@ def merge(sources, output_file):
     with Pdf.new() as output, ExitStack() as sources_stack:
         with output.open_outline(max_depth=256, strict=True) as final_outline:
             for path in sources:
+                check_rewrite_eligibility(path)
                 source = sources_stack.enter_context(Pdf.open(path))
                 offset = len(output.pages)
                 output.pages.extend(source.pages)

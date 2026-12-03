@@ -5,6 +5,7 @@ from pathlib import Path
 import pikepdf as pdf
 
 from publish_pdf import publish_new
+from rewrite_pdf import check_rewrite_eligibility
 from table_headers import check_tables, parse_expectations
 
 
@@ -102,10 +103,9 @@ def main():
     output = args.write_indexed_copy
     try:
         expected = parse_expectations(args.expect_header)
+        if output:
+            check_rewrite_eligibility(args.input)
         with pdf.open(args.input) as document:
-            if output and (document.is_encrypted or any(isinstance(obj, pdf.Dictionary)
-                    and "/ByteRange" in obj for obj in document.objects)):
-                parser.error("Use an unsigned, unencrypted source export")
             audit(document, bool(output), expected, args.show_headers)
             if output:
                 with tempfile.TemporaryDirectory(dir=output.parent) as scratch:

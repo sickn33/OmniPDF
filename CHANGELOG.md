@@ -1,5 +1,13 @@
 # OmniPDF release history
 
+## 1.5.0 · 2026-12-03
+
+- Added publication checks to the typesetting command, with a JSON verdict and page proofs. The first-report example demonstrates the complete workflow.
+- Added rewrite eligibility checks for signed and incrementally edited PDFs. The text editor rejects invisible OCR spans and preserves supported URI links.
+- Guarded raw Markdown content during renderer selection and restored nested headings in both Markdown contents routes.
+- Added diagnostics for overlapping prose, invisible light text and misplaced content in running heads. Visual comparisons now list added or removed pages with or without PNG export.
+- Added regression cases for the new checks, the isolated runtime archive and unresolved LaTeX references.
+
 ## 1.4.0 · 2026-12-03
 
 - Added an anonymous single-column LaTeX scientific preprint template, a Tectonic authoring route and preflight checks for the rendered PDF.

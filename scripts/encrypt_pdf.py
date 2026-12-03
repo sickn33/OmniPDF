@@ -8,7 +8,7 @@ import sys
 import tempfile
 import warnings
 
-from compression_candidates import check_rewrite_eligibility
+from rewrite_pdf import check_rewrite_eligibility
 from publish_pdf import publish_new
 from qpdf_json import qpdf_executable
 

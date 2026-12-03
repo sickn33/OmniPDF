@@ -13,7 +13,7 @@ except ModuleNotFoundError as error:
     raise SystemExit("Run this helper with a Python environment containing pikepdf. "
                      "Text and Bates modes also need ReportLab.") from error
 
-from compression_candidates import check_rewrite_eligibility
+from rewrite_pdf import check_rewrite_eligibility
 
 
 PAGE_LABEL_TEMPLATES = {

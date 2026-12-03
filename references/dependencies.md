@@ -42,8 +42,8 @@ Versions in the right column describe the local tooling, with workflow results r
 | Operation | Required for this route | Alternative or limitation |
 |---|---|---|
 | Merge, split, reorder, rotate or encrypt | qpdf CLI. `encrypt_pdf.py` requires Python and qpdf 11.7+ for protected password input. | For page assembly use pypdf or PyMuPDF. Verify surviving fields, destinations, order and labels. For encryption, independently verify permitted and denied opening attempts. |
-| Assemble PDFs with all source outlines | Python with pikepdf for `merge_outlines.py`. | Supports nested local and URI outlines. Verify document-level features separately. |
-| Blank pages, crop, A4, n-up, booklet, flatten and local edits | Python with recent PyMuPDF for `page_ops.py` and `edit_pdf.py`. Flattening requires `Document.bake()`. Ghostscript handles the grayscale conversion. | Proof page geometry, extracted text and flattened appearances. |
+| Assemble PDFs with all source outlines | Python with pikepdf and qpdf for `merge_outlines.py`. | Supports nested local and URI outlines. Verify document-level features separately. |
+| Blank pages, crop, A4, n-up, booklet, flatten and local edits | Python with recent PyMuPDF for `page_ops.py` and `edit_pdf.py`, plus qpdf for rewrite eligibility. Flattening requires `Document.bake()`. Ghostscript handles the grayscale conversion. | Proof page geometry, extracted text and flattened appearances. |
 | Permanent redaction | Python with recent PyMuPDF, qpdf, Poppler and a reviewed private region map. | `redact_pdf.py` checks output with `verify_pdf.py`. Embedded image content requires independent review. |
 | Lossless compression | qpdf with the object JSON v2 schema. PyMuPDF adds an optional full-save candidate. | `compression_candidates.py --keep-version` uses the qpdf version-preserving route. `--timeout-seconds` controls the per-command limit (default 120). |
 | Reduce selected photographs | qpdf, Poppler’s `pdfimages`, Python with pikepdf and Pillow. | Try lossless candidates first. A photographic quality tradeoff needs explicit acceptance and a visual check. [Compression guide](compression-and-archive.md#compress-selected-photographs) |
@@ -56,6 +56,7 @@ Versions in the right column describe the local tooling, with workflow results r
 | Operation | Tools | Alternative or limitation |
 |---|---|---|
 | Markdown or native Typst to PDF | Pandoc and Typst for Markdown, or Typst for native sources. Typeset through `scripts/typeset.py`. | Use WeasyPrint for HTML, custom CSS or when the Typst toolchain is unavailable. |
+| Publication checks | The selected renderer, qpdf, Poppler's `pdffonts` and `pdftotext`, and PyMuPDF. | Run `doctor.py --route publication` with the renderer's route. Review all page previews and the outstanding checks in the JSON report. |
 | HTML or Markdown to PDF | [WeasyPrint](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html#installation) with its native text libraries. Pandoc can convert Markdown. | Use a browser print engine with print CSS or an Office exporter. Check fonts, pagination, links and any requested tags. |
 | Live page to PDF | Node with Playwright and its Chromium or Chrome for `web_to_pdf.cjs`. | A fresh browser runs print CSS. Authenticated content may require an interactive export. |
 | Mathematical publications | Tectonic, or a TeX installation with LuaLaTeX/XeLaTeX, required fonts, packages and bibliography tools. | Select an engine compatible with the venue template. Offline builds need cached packages. Check equations, glyphs and references in the export. |

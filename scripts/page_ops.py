@@ -8,6 +8,7 @@ import tempfile
 import pymupdf as pdf
 
 from publish_pdf import publish_new
+from rewrite_pdf import check_rewrite_eligibility
 
 
 def booklet_order(count):
@@ -53,6 +54,7 @@ def perform(args):
     with pdf.open(args.source) as source:
         if not source.is_pdf or source.needs_pass:
             raise ValueError('Supply an unlocked PDF')
+        check_rewrite_eligibility(args.source)
         if args.operation == 'impose':
             with impose(source, args.mode) as result:
                 data = result.tobytes(garbage=4, deflate=True)

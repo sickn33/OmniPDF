@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from doctor import ROUTES, inspect, probe, route_issue
+from typeset import tool
 
 
 class DoctorTests(unittest.TestCase):
@@ -29,6 +30,14 @@ class DoctorTests(unittest.TestCase):
             info = inspect("java", sys.executable, {})
         self.assertEqual(info["status"], "unusable")
         self.assertIn("wrong executable architecture", route_issue("structured-extraction", "java", info))
+
+    def test_tectonic_override_matches_typeset(self):
+        executable = "/tools chosen/tectonic"
+        with patch.dict("os.environ", {"OMNIPDF_TECTONIC": executable}), \
+                patch("doctor.shutil.which", return_value=executable) as which, \
+                patch("doctor.probe", return_value=(0, "Tectonic 0.17.0")):
+            self.assertEqual(inspect("tectonic", sys.executable, {})["path"], tool("tectonic"))
+        self.assertEqual([call.args for call in which.call_args_list], [(executable,), (executable,)])
 
     def test_failed_probe_keeps_raw_subprocess_output_private(self):
         private = "PRIVATE-CONTENT"

@@ -88,6 +88,15 @@ def add_defect(pdf, page, left, defect):
         page.insert_text((450, 250), "This line enters the margin", fontname="body")
     elif defect == "text-outside-page":
         page.insert_text((530, 250), "This line extends outside the page", fontname="body")
+    elif defect == "prose-text-overlap":
+        for i in range(12):
+            page.insert_text((left, 250 + i * 2), f"Compressed text {i} is unreadable at this spacing.", fontname="body")
+    elif defect == "text-invisible-on-light-background":
+        page.insert_text((left, 250), "This readable text exists only in extraction.",
+                         fontname="body", color=(1, 1, 1))
+    elif defect == "possible-prose-in-running-head":
+        page.insert_text((left, 35), "A second line of body text entered the header by mistake.", fontname="body")
+        page.insert_text((left, 47), "A third line makes this look more like prose than a running head.", fontname="body")
     elif defect in {"table-text-overlap", "table-text-clear"}:
         offset = -3 if defect == "table-text-overlap" else 4
         for index in range(3):
@@ -162,6 +171,11 @@ def main():
          ("--allow-font", "Source", "--allow-font", "Nimbus Roman")),
         ("text crossing the body margin", "text-in-margin", {("text-in-margin", 2)}, ()),
         ("text extending beyond the physical page", "text-outside-page", {("text-outside-page", 2)}, ()),
+        ("illegibly close prose baselines", "prose-text-overlap", {("prose-text-overlap", 2)}, ()),
+        ("white text on white paper", "text-invisible-on-light-background",
+         {("text-invisible-on-light-background", 2)}, ()),
+        ("body content in the running-head zone", "possible-prose-in-running-head",
+         {("possible-prose-in-running-head", 2)}, ()),
         ("literal TeX in extracted text", "raw-tex", {("raw-tex", 2)}, ()),
         ("bookmark heading stranded at the page end", "heading-isolated", {("heading-isolated", 2)}, ()),
         ("missing running head on a chapter opener", "head-missing",

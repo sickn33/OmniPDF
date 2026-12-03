@@ -468,6 +468,42 @@ def table_rule_collision(pdf, page, frame):
     return None
 
 
+def prose_collision(lines):
+    prose = sorted((line for line in lines if line.left_to_right and len(line.text) >= 20),
+                   key=lambda line: line.center_y)
+    for index, first in enumerate(prose):
+        for following in range(index + 1, len(prose)):
+            second = prose[following]
+            delta = second.center_y - first.center_y
+            if delta >= .45 * first.size:
+                break
+            overlap = min(first.bounds.x1, second.bounds.x1) - max(first.bounds.x0, second.bounds.x0)
+            if (delta < .45 * second.size and overlap > .6 * min(first.bounds.width, second.bounds.width)
+                    and first.text != second.text):
+                return first
+    return None
+
+
+def invisible_light_text(pdf, page):
+    traces = [item for item in page.get_texttrace()
+              if item["type"] in (0, 1) and len(item["chars"]) >= 12 and item["color"]
+              and min(item["color"]) >= .94]
+    if not traces:
+        return False
+    image = page.get_pixmap(colorspace=pdf.csGRAY, annots=False)
+    samples = image.samples
+    for trace in traces:
+        box = (pdf.Rect(trace["bbox"]) * page.rotation_matrix).irect & image.irect
+        if box.is_empty:
+            continue
+        rows = [samples[(y - image.y) * image.stride + box.x0 - image.x:
+                        (y - image.y) * image.stride + box.x1 - image.x]
+                for y in range(box.y0, box.y1)]
+        if min(map(min, rows)) >= 247:
+            return True
+    return False
+
+
 def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, add):
     over_trim = []
     over_margin = []
@@ -494,6 +530,13 @@ def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, 
     if collision is not None:
         add("table-text-overlap",
             f"A horizontal table rule crosses visible text near y={collision:.1f} pt.", page=number)
+    collision = prose_collision(body)
+    if collision:
+        add("prose-text-overlap", f"Prose baselines are unusually close near y={collision.center_y:.1f} pt.",
+            page=number, severity="error")
+    if invisible_light_text(pdf, page):
+        add("text-invisible-on-light-background", "Extractable light text leaves no contrasting raster marks.",
+            page=number, severity="error")
 
     for line in lines:
         if raw_math(line.text):
@@ -504,6 +547,8 @@ def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, 
 
     header = [line.text for line in lines if line.area == "head"
               and (line.text == heads.get(number) or not FOLIO.fullmatch(line.text))]
+    if number not in heads and (len(header) >= 3 or (len(header) >= 2 and sum(map(len, header)) > 110)):
+        add("possible-prose-in-running-head", "Review the multiple lines of text in the top margin.", page=number)
     if number in heads:
         if heads[number] != " ".join(header):
             actual = ", ".join(header) or "(empty)"
