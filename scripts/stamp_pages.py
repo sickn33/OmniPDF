@@ -140,7 +140,83 @@ def roman(number):
     return ''.join(glyphs)
 
 
-def place(page, artwork, opacity_state, args):
+def structure_children(element):
+    kids = element.get('/K')
+    return list(kids) if isinstance(kids, pdf.Array) else ([] if kids is None else [kids])
+
+
+def signature_anchor(root, page):
+    # Find the last structure item on the page, then the outermost container
+    # that can accept a Figure immediately after that item without splitting tags.
+    containers = {pdf.Name.Document, pdf.Name.Part, pdf.Name.Art, pdf.Name.Sect, pdf.Name.Div}
+    anchor = None
+    at_page_end = False
+
+    def visit(element, inherited_page, ancestors):
+        nonlocal anchor, at_page_end
+        if not element.is_indirect or element.objgen in ancestors:
+            raise ValueError('Unable to follow the tagged PDF structure tree')
+        inherited_page = element.get('/Pg', inherited_page)
+        path = ancestors | {element.objgen}
+        has_content = False
+        for index, child in enumerate(structure_children(element)):
+            if isinstance(child, pdf.Dictionary) and '/S' in child:
+                if not visit(child, inherited_page, path):
+                    continue
+            else:
+                content_page = inherited_page
+                if isinstance(child, pdf.Dictionary):
+                    content_page = child.get('/Pg', content_page)
+                    if content_page is None and child.get('/Type') == pdf.Name.OBJR:
+                        content_page = child.Obj.get('/P')
+                at_page_end = isinstance(content_page, pdf.Dictionary) and content_page.objgen == page.objgen
+                if at_page_end:
+                    anchor = None
+            has_content = True
+            if at_page_end and element.get('/S') in containers:
+                anchor = element, index + 1
+        return has_content
+
+    visit(root, None, set())
+    if anchor is None:
+        raise ValueError('No unambiguous reading-order position after the selected page content; '
+                         'add the signature to the tagged source')
+    return anchor
+
+
+def tagged_signature(document, page, alt):
+    root = document.Root.StructTreeRoot
+    if not isinstance(root, pdf.Dictionary):
+        raise ValueError('Tagged signature requires a valid structure tree')
+    tree = root.get('/ParentTree')
+    key = page.obj.get('/StructParents')
+    if not isinstance(tree, pdf.Dictionary) or not isinstance(key, int):
+        raise ValueError('Tagged signature requires a structure parent mapping for the selected page')
+    parents = pdf.NumberTree(tree).get(key)
+    if not isinstance(parents, pdf.Array):
+        raise ValueError('Tagged signature requires a structure parent array for the selected page')
+    for operands, _ in pdf.parse_content_stream(page, 'BDC'):
+        if len(operands) != 2:
+            raise ValueError('Invalid marked-content properties on the selected page')
+        properties = operands[1]
+        if isinstance(properties, pdf.Name):
+            properties = page.resources.get('/Properties', pdf.Dictionary()).get(str(properties))
+        if isinstance(properties, pdf.Dictionary) and '/MCID' in properties:
+            mcid = properties.MCID
+            if not isinstance(mcid, int) or not 0 <= mcid < len(parents) or parents[mcid] is None:
+                raise ValueError('An existing page MCID has no structure parent')
+    container, index = signature_anchor(root, page)
+    figure = document.make_indirect(pdf.Dictionary(Type=pdf.Name.StructElem, S=pdf.Name.Figure,
+                                                   P=container, Pg=page.obj, K=len(parents),
+                                                   Alt=pdf.String(alt)))
+    children = structure_children(container)
+    children.insert(index, figure)
+    container.K = pdf.Array(children)
+    parents.append(figure)
+    return figure
+
+
+def place(page, artwork, opacity_state, args, figure=None):
     form, (left, bottom, right, top) = artwork
     width, height, frame = visible_transform(page)
     mark_width, mark_height = right - left, top - bottom
@@ -172,6 +248,13 @@ def place(page, artwork, opacity_state, args):
     if args.pagination or args.artifact:
         kind = b' << /Type /Pagination >> BDC' if args.pagination else b' BMC'
         operators = b'/Artifact' + kind + b'\n' + operators + b'\nEMC'
+    elif figure is not None:
+        fa, fb, fc, fd, fx, fy = frame
+        corners = [(fa * px + fc * py + fx, fb * px + fd * py + fy)
+                   for px in (x, x + w) for py in (y, y + h)]
+        xs, ys = zip(*corners)
+        figure.A = pdf.Dictionary(O=pdf.Name.Layout, BBox=pdf.Array([min(xs), min(ys), max(xs), max(ys)]))
+        operators = f'/Figure << /MCID {figure.K} >> BDC\n'.encode() + operators + b'\nEMC'
     page.contents_add(b'q\n', prepend=True)
     page.contents_add(b'\nQ\n' + operators + b'\n')
 
@@ -184,6 +267,10 @@ def stamp(args):
     if args.start < 0 or not 1 <= args.digits <= 32:
         raise ValueError('Use a nonnegative start and 1–32 digits')
     image = args.stamp_image or args.signature_image
+    if args.signature_alt is not None and (
+            not args.signature_image or not args.signature_alt.strip()
+            or not args.signature_alt.isprintable()):
+        raise ValueError('--signature-alt requires --signature-image and a nonempty printable description')
     if args.width is not None and (not (args.stamp_pdf or image)
                                    or not math.isfinite(args.width) or args.width <= 0):
         raise ValueError('--width requires artwork and a finite positive width')
@@ -204,7 +291,8 @@ def stamp(args):
         raise FileExistsError(f'Choose a new output file: {args.output}')
     check_rewrite_eligibility(args.input)
     with pdf.open(args.input) as document:
-        if '/StructTreeRoot' in document.Root and not args.pagination and not args.artifact:
+        tagged = '/StructTreeRoot' in document.Root
+        if tagged and not (args.pagination or args.artifact or args.signature_image):
             raise ValueError('For tagged output, add meaningful stamps in the tagged source; '
                              'use --artifact only for decorative artwork')
         selection = selected_pages(args.pages, len(document.pages))
@@ -214,6 +302,13 @@ def stamp(args):
             raise ValueError('No physical pages selected')
         if args.signature_image and (len(selection) != 1 or args.artifact):
             raise ValueError('Select one physical page for a signature appearance and omit --artifact')
+        figure = None
+        if tagged and args.signature_image:
+            if args.signature_alt is None:
+                raise ValueError('Supply --signature-alt with an accessible description of the signature')
+            figure = tagged_signature(document, document.pages[selection[0] - 1], args.signature_alt.strip())
+        elif args.signature_alt is not None:
+            raise ValueError('--signature-alt requires a tagged input PDF')
         if args.stamp_pdf:
             with pdf.open(args.stamp_pdf) as source:
                 if len(source.pages) != 1:
@@ -256,7 +351,7 @@ def stamp(args):
                 groups[form.objgen] = group
             artwork = [(groups[form.objgen], bounds) for form, bounds in artwork]
         for number, art in zip(selection, artwork):
-            place(document.pages[number - 1], art, opacity_state, args)
+            place(document.pages[number - 1], art, opacity_state, args, figure)
 
         # Finish and reopen the derivative before publishing it to a fresh destination.
         with tempfile.TemporaryFile() as staging:
@@ -287,6 +382,7 @@ def main():
     mode.add_argument('--stamp-image', type=Path, help='static PNG or JPEG artwork')
     mode.add_argument('--signature-image', type=Path, help='handwritten signature appearance on one page')
     mode.add_argument('--paginate', action='store_true', help='visible Page X of Y pagination')
+    parser.add_argument('--signature-alt', help='descriptive alternate text for a signature on a tagged PDF')
     parser.add_argument('--page-label', help='custom pagination text with {page} and optional {total}')
     parser.add_argument('--start', type=int, default=1)
     parser.add_argument('--digits', type=int, default=6)

@@ -15,6 +15,14 @@ import tempfile
 from qpdf_json import qpdf_executable, read_qpdf_json
 
 
+class RedactionInputError(ValueError):
+    """Redaction failures with messages that can safely be displayed."""
+
+
+class VerificationToolError(ValueError):
+    """A fixed-name verification tool could not complete its check."""
+
+
 def command(*args, output=None):
     """Keep document text out of diagnostics, including external-tool stderr."""
     tool, *options = args
@@ -24,10 +32,15 @@ def command(*args, output=None):
         options = [tool, '-enc', 'UTF-8', *options]
     else:
         options = args
-    result = subprocess.run(options, stdout=output or subprocess.PIPE, stderr=subprocess.PIPE,
-                            env={**os.environ, 'LC_ALL': 'C'}, timeout=120)
+    try:
+        result = subprocess.run(options, stdout=output or subprocess.PIPE, stderr=subprocess.PIPE,
+                                env={**os.environ, 'LC_ALL': 'C'}, timeout=120)
+    except OSError:
+        raise VerificationToolError(f'Could not start {tool}. Check its installation and executable permissions.') from None
+    except subprocess.TimeoutExpired:
+        raise VerificationToolError(f'{tool} timed out after 120 seconds. Check whether it can read the PDF locally.') from None
     if result.returncode:
-        raise ValueError(f'{args[0]} returned {result.returncode}; inspect the input locally')
+        raise VerificationToolError(f'{tool} returned exit {result.returncode}. Check whether it can read the PDF locally.')
     return result.stdout
 
 
@@ -302,22 +315,15 @@ def search_stream(stream, targets):
 def region_check(pdf, page, region, dpi):
     """Region uses points measured on the rotated, visible CropBox from top-left."""
     width, height, pixels = parse_ppm(render(pdf, page, dpi))
-    bounds = region['rect']
-    if not isinstance(bounds, list) or len(bounds) != 4 or not all(
-            isinstance(v, (int, float)) and math.isfinite(v) for v in bounds):
-        raise ValueError('Region rect must contain four finite point coordinates')
-    x0, y0, x1, y1 = bounds
-    if not (0 <= x0 < x1 and 0 <= y0 < y1):
-        raise ValueError('Invalid region bounds')
+    x0, y0, x1, y1 = region['rect']
     scale = dpi / 72
+    if x1 > width / scale or y1 > height / scale:
+        raise RedactionInputError(f'A reviewed rectangle extends outside physical page {page}.')
     left, top = math.floor(x0 * scale), math.floor(y0 * scale)
     right, bottom = math.ceil(x1 * scale), math.ceil(y1 * scale)
     if right > width or bottom > height:
-        raise ValueError('Region extends outside the rendered page')
-    color = region['fill']
-    if not isinstance(color, str) or not re.fullmatch(r'#[0-9A-Fa-f]{6}', color):
-        raise ValueError('Expected a reviewed region fill color such as #000000')
-    rgb = bytes.fromhex(color[1:])
+        raise RedactionInputError(f'A reviewed rectangle extends outside physical page {page}.')
+    rgb = bytes.fromhex(region['fill'][1:])
     for y in range(top, bottom):
         row = pixels[(y * width + left) * 3:(y * width + right) * 3]
         if row == rgb * (right - left):
@@ -326,13 +332,74 @@ def region_check(pdf, page, region, dpi):
     return True
 
 
-def redaction(pdf, spec, dpi):
-    targets, regions = spec['targets'], spec['regions']
+def load_redaction_spec(spec_path):
+    try:
+        if spec_path == '-':
+            return json.load(sys.stdin)
+        with Path(spec_path).open(encoding='utf-8') as file:
+            return json.load(file)
+    except OSError:
+        raise RedactionInputError('Could not read the private map. Check the --spec path and read permissions.') from None
+    except (ValueError, RecursionError):
+        raise RedactionInputError('Supply a valid UTF-8 JSON redaction map through --spec.') from None
+
+
+def validate_redaction_spec(spec):
+    if not isinstance(spec, dict):
+        raise RedactionInputError('The private map must be a JSON object with targets and regions arrays.')
+    targets = spec.get('targets')
     if not isinstance(targets, list) or not targets or not all(isinstance(t, str) and t.strip() for t in targets):
-        raise ValueError('Supply nonempty target strings in the private control file')
+        raise RedactionInputError('Supply a nonempty targets array of nonblank strings.')
+    try:
+        for target in targets:
+            target.encode('utf-8')
+    except UnicodeError:
+        raise RedactionInputError('Use valid Unicode characters in targets.') from None
+    regions = spec.get('regions')
     if not isinstance(regions, list) or not regions:
-        raise ValueError('Supply reviewed physical page regions')
-    inventory = read_qpdf_json(pdf, 'qpdf', 'attachments')
+        raise RedactionInputError('Supply a nonempty regions array of reviewed page rectangles.')
+    for index, region in enumerate(regions, 1):
+        if not isinstance(region, dict) or type(region.get('page')) is not int or region['page'] < 1:
+            raise RedactionInputError(f'Region {index} needs a positive one-based physical page number.')
+        coords = region.get('rect')
+        try:
+            valid_rect = isinstance(coords, list) and len(coords) == 4 and all(
+                type(value) in (float, int) and math.isfinite(value) for value in coords)
+        except OverflowError:
+            valid_rect = False
+        if not valid_rect:
+            raise RedactionInputError(f'Region {index} needs four finite point coordinates.')
+        x0, y0, x1, y1 = coords
+        if not (0 <= x0 < x1 and 0 <= y0 < y1):
+            raise RedactionInputError(f'Region {index} needs an ordered rectangle on the rotated visible page.')
+        color = region.get('fill')
+        if not isinstance(color, str) or not re.fullmatch(r'#[0-9A-Fa-f]{6}', color):
+            raise RedactionInputError(f'Region {index} needs a six-digit hexadecimal fill color.')
+    allowed = spec.get('reviewed_attachment_sha256', [])
+    if not isinstance(allowed, list) or not all(isinstance(h, str) and re.fullmatch('[a-f0-9]{64}', h) for h in allowed):
+        raise RedactionInputError('Supply lowercase SHA-256 digests of independently reviewed attachments.')
+
+
+def check_redaction_tools():
+    tools = {'qpdf': qpdf_executable(), 'pdftotext': 'pdftotext', 'pdftoppm': 'pdftoppm', 'pdfimages': 'pdfimages'}
+    missing = [name for name, executable in tools.items() if not shutil.which(executable)]
+    if missing:
+        raise VerificationToolError(f'Cannot run {", ".join(missing)}. Run scripts/doctor.py --route redact to check prerequisites.')
+
+
+def redaction(pdf, spec, dpi):
+    validate_redaction_spec(spec)
+    if not pdf.is_file():
+        raise RedactionInputError('Supply a readable PDF file to verify.')
+    check_redaction_tools()
+    targets, regions = spec['targets'], spec['regions']
+    try:
+        inventory = read_qpdf_json(pdf, 'qpdf', 'attachments')
+    except subprocess.TimeoutExpired:
+        raise VerificationToolError('qpdf timed out while reading the PDF structure.') from None
+    except (OSError, ValueError):
+        raise VerificationToolError('qpdf could not inspect the PDF. Check that the input opens without a password '
+                                    'and that qpdf supports JSON v2.') from None
     objects = inventory['qpdf'][1]
     review = []
     if '/Prev' in objects['trailer']['value']:
@@ -383,8 +450,6 @@ def redaction(pdf, spec, dpi):
         qdf.seek(0)
         evidence['decoded PDF objects and streams'] = sorted(search_stream(qdf, targets))
     allowed = spec.get('reviewed_attachment_sha256', [])
-    if not isinstance(allowed, list) or not all(isinstance(h, str) and re.fullmatch('[a-f0-9]{64}', h) for h in allowed):
-        raise ValueError('Expected lowercase SHA-256 digests of independently reviewed attachments')
     differences = []
     for index, reference in enumerate(sorted(attachments), 1):
         payload = stream_data(pdf, reference)
@@ -394,8 +459,8 @@ def redaction(pdf, spec, dpi):
     count = pages(pdf)
     for i, region in enumerate(regions, 1):
         page = region['page']
-        if type(page) is not int or not 1 <= page <= count:
-            raise ValueError('Unknown physical page in reviewed regions')
+        if page > count:
+            raise RedactionInputError(f'Region {i} refers to a physical page outside the PDF.')
         if not region_check(pdf, page, region, dpi):
             differences.append(f'page {page} visible identifier region {i} was not fully cleared')
     for channel, hits in evidence.items():
@@ -432,14 +497,9 @@ def main():
     args = parser.parse_args()
     try:
         if args.operation != 'text' and not 1 <= args.dpi <= 600:
-            raise ValueError('Choose a resolution from 1 to 600 dpi')
+            raise RedactionInputError('Choose a resolution from 1 to 600 dpi.')
         if args.operation == 'redaction':
-            if args.spec == '-':
-                spec = json.load(sys.stdin)
-            else:
-                with Path(args.spec).open(encoding='utf-8') as file:
-                    spec = json.load(file)
-            result = redaction(args.pdf.resolve(), spec, args.dpi)
+            result = redaction(args.pdf.resolve(), load_redaction_spec(args.spec), args.dpi)
         elif args.operation == 'visual':
             if args.diff_dir is not None:
                 # Stage all renders before creating the requested directory.
@@ -477,12 +537,15 @@ def main():
         if result.get('review_required') or result.get('features_requiring_separate_behavior_checks'):
             return 2
         return 0
-    except (OSError, RuntimeError, TypeError, ValueError, KeyError, ImportError,
+    except (RedactionInputError, VerificationToolError) as error:
+        print(f'Check incomplete. {error}', file=sys.stderr)
+        return 2
+    except (OSError, RuntimeError, TypeError, ValueError, LookupError, ImportError, OverflowError, AttributeError,
             subprocess.SubprocessError) as error:
         # Keep user-supplied target strings, filenames of attachments and page text out of logs.
         if args.operation == 'redaction':
-            print(f'Redaction check incomplete ({type(error).__name__}); verify tool availability, '
-                  'PDF readability, page numbers and private JSON specification.', file=sys.stderr)
+            print('Check incomplete. Check the PDF structure and reviewed rectangles locally.',
+                  file=sys.stderr)
         else:
             print(f'Check incomplete: {error}', file=sys.stderr)
         return 2

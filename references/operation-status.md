@@ -13,7 +13,7 @@
 | Resize onto A4 | Fixture-tested · `page_ops.py impose … a4` | `operations` checks page size, count and text. |
 | 2-up and 4-up | Fixture-tested · `page_ops.py impose … 2-up/4-up` | `operations` checks canvas size, page coverage and 4-up cell positions. |
 | Booklet | Fixture-tested page imposition · `page_ops.py impose … booklet` | `operations` checks five input pages, four output sides, padding and page placement. Physical duplex behavior needs a printer proof. |
-| Text and image watermark, Bates, Roman and decimal pagination, signature image | Fixture-tested · [stamps](stamps.md) | `stamps` checks opacity, rotation, appearance, signature-image coordinates, skipped cover and pagination. A signature image is visual artwork. |
+| Text and image watermark, Bates, Roman and decimal pagination, signature image | Fixture-tested · [stamps](stamps.md) | `stamps` checks opacity, rotation, appearance, signature-image coordinates, tagged signature reading order, skipped cover and pagination. |
 | Overlay or underlay | Recipe · [operations](operations.md#rotate-crop-stamp-or-resize) | Match geometry before applying an overlay. Inspect underlay visibility behind existing page content. |
 | Grayscale | Fixture-tested · Ghostscript | `operations` checks neutral pixels and selectable text. Validate print separations and intentional color-managed workflows separately. |
 | Flatten widgets and annotations | Fixture-tested · `page_ops.py flatten` | `operations` checks text widget, FreeText annotation, absence of their interactive objects and an identical Poppler render. Check other annotation types and complex forms on the intended document. |

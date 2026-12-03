@@ -1,5 +1,6 @@
 """Report local prerequisites and observed versions for individual OmniPDF workflows."""
 import argparse
+import errno
 import json
 import os
 import platform
@@ -17,7 +18,7 @@ ROUTES = {
     "inspect": ["PyMuPDF"],
     "page-edit": ["PyMuPDF"],
     "merge-outlines": ["pikepdf"],
-    "redact": ["PyMuPDF", "qpdf"],
+    "redact": ["PyMuPDF", "qpdf", "pdftotext", "pdftoppm", "pdfimages"],
     "merge-split": ["qpdf"],
     "images-to-pdf": ["img2pdf"],
     "render-pages": ["pdftoppm"],
@@ -56,6 +57,7 @@ COMMAND_OPTIONS = {
 }
 
 VERSION_PATTERN = re.compile(r"(?<![\w.])(\d+\.\d+(?:\.\d+)*)(?![\w.])")
+PYTHON_VERSION_PATTERN = re.compile(r"\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?")
 MINIMUMS = {
     "PyMuPDF": (1, 24, 4),
     "java": (11, 0, 0),
@@ -71,8 +73,24 @@ def probe(command):
         # Keep native-library diagnostics and full CLI help out of JSON.
         result = subprocess.run(command, cwd=Path(__file__).parent, stdin=subprocess.DEVNULL,
                                 capture_output=True, text=True, errors="replace", timeout=15)
-    except (OSError, subprocess.TimeoutExpired) as error:
-        return None, str(error)
+    except subprocess.TimeoutExpired:
+        return None, "probe timed out after 15 seconds"
+    except OSError as error:
+        reasons = {
+            errno.ENOENT: "executable or its interpreter was not found",
+            errno.EACCES: "executable permission denied",
+            errno.ENOEXEC: "unsupported executable format",
+        }
+        return None, reasons.get(error.errno, f"could not start the executable (OS error {error.errno})")
+    if result.returncode:
+        output = result.stderr.lower()
+        if "modulenotfounderror:" in output:
+            return result.returncode, "a required Python module is missing"
+        if "importerror:" in output:
+            return result.returncode, "Python could not load a required API or native library"
+        if "wrong architecture" in output or "bad cpu type" in output:
+            return result.returncode, "wrong executable architecture"
+        return result.returncode, f"probe returned exit {result.returncode}"
     lines = [line.strip() for line in (result.stdout + "\n" + result.stderr).splitlines()
              if line.strip()]
     return result.returncode, " ".join(lines[:4])[:400]
@@ -85,6 +103,7 @@ def package_version(python, name):
 
 
 def inspect(name, python, overrides):
+    default = name
     if name in IMPORTS:
         path = python
     else:
@@ -94,6 +113,10 @@ def inspect(name, python, overrides):
         path = shutil.which(overrides.get(name, default))
     result = {"path": path, "version": None, "status": "missing", "detail": None}
     if not path:
+        if name in overrides or default != name:
+            result["detail"] = "configured executable unavailable. Check its path and permissions"
+        else:
+            result["detail"] = "executable absent from PATH. Install it or select it with --executable"
         return result
 
     if name in IMPORTS:
@@ -101,7 +124,9 @@ def inspect(name, python, overrides):
     else:
         status, output = probe([path, COMMAND_OPTIONS.get(name, "--version")])
     if status != 0:
-        result.update(status="unusable", detail=output or "version or import probe failed")
+        action = ("Install or upgrade the package in the selected Python"
+                  if name in IMPORTS else "Check the installation or select another executable with --executable")
+        result.update(status="unusable", detail=f"{output or 'probe failed'}. {action}")
         return result
 
     matches = VERSION_PATTERN.search(output)
@@ -141,14 +166,16 @@ def main():
     for value in args.executable:
         name, separator, path = value.partition("=")
         if not separator or name not in EXECUTABLES or not path:
-            parser.error(f"invalid executable override {value!r}; choose from {', '.join(EXECUTABLES)}")
+            parser.error(f"expected --executable NAME=PATH. Choose NAME from {', '.join(EXECUTABLES)}")
         overrides[name] = os.path.abspath(path)
     python = shutil.which(args.python)
     if not python:
-        parser.error(f"Python executable not found: {args.python}")
+        parser.error("Python executable unavailable. Choose a runnable interpreter with --python PATH.")
     status, python_version = probe([python, "-c", "import platform; print(platform.python_version())"])
     if status != 0:
-        parser.error(f"Python version probe failed: {python_version}")
+        parser.error(f"Python version probe failed. {python_version}. Choose a working interpreter with --python PATH.")
+    if not PYTHON_VERSION_PATTERN.fullmatch(python_version):
+        parser.error("The selected executable did not report a Python version. Choose an interpreter with --python PATH.")
 
     chosen = args.route or list(ROUTES)
     dependencies = {name: inspect(name, python, overrides)

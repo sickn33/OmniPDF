@@ -230,6 +230,48 @@ def redaction_test(folder):
     return 'Removal and wrong-region rejection verified; rotated CropBox passed pixel check and image review stayed pending'
 
 
+def redaction_diagnostics_test(folder):
+    source, output, invalid, corrupt, locked = (folder / f'{label}.pdf' for label in
+                                              ('diagnostics-source', 'diagnostics-output',
+                                               'nonexistent', 'corrupt', 'diagnostics-locked'))
+    private = b'PRIVATE-REDACTION-TARGET'
+    password = b'PRIVATE-FIXTURE-PASSWORD'
+    fresh_text(source, [private.decode()])
+    corrupt.write_bytes(private)
+    with fitz.open(source) as document:
+        document.save(locked, encryption=fitz.PDF_ENCRYPT_AES_256,
+                      user_pw=password.decode(), owner_pw='owner test only')
+    spec = {'targets': [private.decode()],
+            'regions': [{'page': 1, 'rect': [50, 50, 300, 90], 'fill': '#000000'}]}
+    payload = json.dumps(spec).encode()
+    invalid_page = json.dumps({**spec, 'regions': [{'page': 2, 'rect': [50, 50, 300, 90],
+                                                   'fill': '#000000'}]}).encode()
+    malformed = b'{"targets": ["' + private + b'"], "regions": }'
+    cli = [sys.executable, SCRIPTS / 'redact_pdf.py']
+    verifier = [sys.executable, SCRIPTS / 'verify_pdf.py', 'redaction']
+    for args, data, expected, env in (
+        ([*cli, source, output, '--spec', '-'], malformed, b'valid UTF-8 JSON', None),
+        ([*cli, source, output, '--spec', '-'], invalid_page, b'physical page outside the PDF', None),
+        ([*cli, invalid, output, '--spec', '-'], payload, b'readable source PDF', None),
+        ([*cli, corrupt, output, '--spec', '-'], payload, b'could not open the source', None),
+        ([*cli, locked, output, '--spec', '-'], payload, b'source requires a password', None),
+        ([*cli, source, output, '--spec', '-'], payload, b'Cannot run qpdf',
+         {**os.environ, 'OMNIPDF_QPDF': str(folder / 'missing-qpdf')}),
+        ([*verifier, source, '--spec', '-'], malformed, b'valid UTF-8 JSON', None),
+        ([*verifier, invalid, '--spec', '-'], payload, b'readable PDF file', None),
+    ):
+        result = subprocess.run([str(arg) for arg in args], capture_output=True, input=data, timeout=30, env=env)
+        assert result.returncode == 2 and expected in result.stderr
+        assert not result.stdout and all(secret not in result.stderr for secret in (private, password, b'Traceback'))
+        assert not output.exists()
+    output.write_bytes(b'preserve this file')
+    result = subprocess.run([str(arg) for arg in (*cli, source, output, '--spec', '-')],
+                            capture_output=True, input=payload, timeout=30)
+    assert result.returncode == 2 and b'destination already exists' in result.stderr
+    assert output.read_bytes() == b'preserve this file'
+    return 'Invalid maps, files, missing qpdf and existing destinations produced actionable private diagnostics'
+
+
 def password_test(folder):
     source, locked, unlocked = (folder / f'{label}.pdf' for label in ('open', 'locked', 'unlocked'))
     fresh_text(source, ['PASSWORD CHECK'])
@@ -367,6 +409,7 @@ def main():
                 check('blank, crop and imposition', lambda: page_test(folder), ('qpdf',)),
                 check('flatten and grayscale', lambda: display_test(folder), ('gs', 'pdftotext', 'pdftoppm')),
                 check('permanent redaction', lambda: redaction_test(folder), ('qpdf', 'pdftotext', 'pdfimages', 'pdfinfo', 'pdftoppm')),
+                check('private redaction diagnostics', lambda: redaction_diagnostics_test(folder)),
                 check('authorized password removal', lambda: password_test(folder), ('qpdf', 'pdftotext')),
                 check('text, image and document objects', lambda: editing_test(folder)),
             ]

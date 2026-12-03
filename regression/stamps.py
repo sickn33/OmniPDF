@@ -13,6 +13,7 @@ import tempfile
 HELPER = Path(__file__).resolve().parents[1] / 'scripts/stamp_pages.py'
 VERIFY = HELPER.with_name('verify_pdf.py')
 PHOTOS = HELPER.with_name('compress_photos.py')
+ROOT = HELPER.parents[1]
 
 
 def run(*args, expected=0):
@@ -134,6 +135,7 @@ def image_stamps(work, source, stamp):
         if ImageChops.difference(rendered(signature, page), rendered(source, page)).getbbox():
             raise ValueError(f'The signature appeared on unselected page {page}')
     stamp(work/'duplicated-signature.pdf', '--signature-image', png, '--width', '80', expected=1)
+    tagged_signature(work, png)
 
     watermark = work/'watermark.pdf'
     stamp(watermark, '--stamp-image', jpeg, '--width', '80', '--position', 'center',
@@ -155,6 +157,74 @@ def image_stamps(work, source, stamp):
             or green.getextrema()[0] not in range(150, 158) or blue.tobytes() != green.tobytes()
             or red.getextrema()[0] < 245):
         raise ValueError('Text watermark is missing its rotation, color or opacity')
+
+
+def tagged_signature(work, ink):
+    import pikepdf as pdf
+    from PIL import ImageChops
+
+    source = ROOT/'examples/book.pdf'
+    output = work/'tagged-signature.pdf'
+    original = hashlib.sha256(source.read_bytes()).digest()
+    alt = 'Handwritten signature of André Rivera'
+    flags = ('--signature-image', ink, '--width', '80', '--pages', '2',
+             '--x', '72', '--y', '480')
+    run(sys.executable, HELPER, source, output, *flags, '--signature-alt', alt)
+    run('qpdf', '--check', output)
+    run(sys.executable, HELPER.with_name('check_tag_roles.py'), output, '--document',
+        '--require', 'Document/Figure', '--require', 'H1', '--require', 'H2')
+    run(sys.executable, VERIFY, 'text', source, output)
+
+    with pdf.open(source) as prior, pdf.open(output) as stamped:
+        page = stamped.pages[1]
+        root = stamped.Root.StructTreeRoot
+        previous_kids = list(prior.Root.StructTreeRoot.K[0].K)
+        kids = list(root.K[0].K)
+        figure = kids[2]
+        key = page.obj.StructParents
+        before = pdf.NumberTree(prior.Root.StructTreeRoot.ParentTree)[key]
+        after = pdf.NumberTree(root.ParentTree)[key]
+        markings = [operands[1].get('/MCID') for operands, operator in pdf.parse_content_stream(page)
+                    if str(operator) == 'BDC' and operands[0] == pdf.Name.Figure]
+        if (len(kids) != len(previous_kids) + 1
+                or [child.S for child in kids[:2] + kids[3:]] != [child.S for child in previous_kids]
+                or kids[1].Pg.objgen != page.objgen or kids[3].Pg.objgen != stamped.pages[2].objgen
+                or figure.S != pdf.Name.Figure or str(figure.Alt) != alt
+                or figure.P.objgen != root.K[0].objgen or figure.Pg.objgen != page.objgen
+                or figure.K != len(before) or markings != [figure.K] or len(after) != len(before) + 1
+                or after[figure.K].objgen != figure.objgen or figure.A.O != pdf.Name.Layout
+                or len(figure.A.BBox) != 4
+                or [entry.S for entry in list(after)[:-1]] != [entry.S for entry in before]):
+            raise ValueError('Tagged signature altered existing tags or failed to join the page reading order')
+    for number in (1, 2, 3):
+        diff = ImageChops.difference(rendered(source, number), rendered(output, number)).getbbox()
+        if number == 2:
+            if not diff or any(abs(actual - expected) > 2
+                               for actual, expected in zip(diff, (80, 489, 142, 510))):
+                raise ValueError(f'Tagged signature clipped, misplaced or lost transparency: {diff}')
+        elif diff:
+            raise ValueError(f'Tagged signature changed unselected page {number}')
+
+    def rejected(name, input_pdf, expected_message, *options):
+        target = work/f'rejected-{name}.pdf'
+        proc = run(sys.executable, HELPER, input_pdf, target, *options, expected=1)
+        if expected_message not in proc.stderr or target.exists():
+            raise ValueError(f'Tagged signature {name} did not fail safely: {proc.stderr}')
+
+    rejected('missing-alt', source, b'Supply --signature-alt', *flags)
+    rejected('blank-alt', source, b'nonempty printable description', *flags, '--signature-alt', '  ')
+    rejected('artifact', source, b'omit --artifact', *flags, '--signature-alt', alt, '--artifact')
+    rejected('generic-artwork', source, b'add meaningful stamps in the tagged source',
+             '--stamp-image', ink, '--width', '80', '--pages', '2')
+    rejected('signed', ROOT/'regression/specialist/fixtures/signed.pdf', b'Signature', *flags)
+    unmapped = work/'tagged-missing-parent.pdf'
+    with pdf.open(source) as document:
+        del document.pages[1].obj['/StructParents']
+        document.save(unmapped)
+    rejected('missing-parent', unmapped, b'requires a structure parent mapping',
+             *flags, '--signature-alt', alt)
+    if hashlib.sha256(source.read_bytes()).digest() != original:
+        raise ValueError('Tagged signature changed the source')
 
 
 def compare_artifacts(work, source, candidate):
@@ -261,8 +331,8 @@ def main():
         import pikepdf, PIL, reportlab
         with tempfile.TemporaryDirectory(prefix='omnipdf-stamps-') as tmp:
             exercise(Path(tmp))
-        status, detail = 'PASS', ('Cropped rotations, Bates and Roman pagination, image and text marks, '
-                                  'private text patch, image overlays and strict-cap selection')
+        status, detail = 'PASS', ('Cropped rotations, Bates and Roman pagination, tagged signature reading order, '
+                                  'image and text marks, private text patch, image overlays and strict-cap selection')
     except ImportError as error:
         status, detail = 'SKIP', str(error)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:

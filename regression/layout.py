@@ -9,8 +9,9 @@ import tempfile
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "check_layout.py"
+FONTS = SCRIPT.parents[1] / "assets" / "fonts"
 BODY = (
-    "This paragraph contains enough material to exercise the text area.",
+    "This paragraph exercises the width of the normal text frame.",
     "Each line uses the embedded body font supplied by PyMuPDF.",
     "A price comparison such as $20 instead of $15 is valid prose.",
     "The chapter continues on the same page after its heading.",
@@ -21,14 +22,18 @@ BODY = (
 def make_pdf(pdf, path, defect=None, *, book=False):
     with pdf.open() as document:
         width, height = (420, 595) if book else (595, 842)
-        left = 69 if book else 75
         for number in (1, 2):
+            left = (62.5 if number == 1 else 45.5) if book else 75
             page = document.new_page(width=width, height=height)
-            page.insert_font(fontname="body", fontbuffer=pdf.Font("tiro").buffer)
-            page.insert_font(fontname="heading", fontbuffer=pdf.Font("tibo").buffer)
+            page.insert_font(fontname="body", fontfile=FONTS / "SourceSerif4-Regular.otf")
+            page.insert_font(fontname="heading", fontfile=FONTS / "SourceSerif4-Bold.otf")
             title = f"Chapter {number}"
-            if defect != "head-missing" or number == 1:
-                page.insert_text((left, 32), title, fontname="body", fontsize=9)
+            control = defect if number == 2 else None
+            if control != "head-missing":
+                head = "2" if control == "head-folio-only" else title
+                page.insert_text((left, 26), head, fontname="body", fontsize=9)
+            if control == "head-additional":
+                page.insert_text((left, 41), "Extra header text", fontname="body", fontsize=9)
             page.insert_text((width / 2, height - 33), str(number), fontname="body", fontsize=9)
             if defect in {"page-sparse", "art-only"} and number == 2:
                 if defect == "art-only":
@@ -37,11 +42,21 @@ def make_pdf(pdf, path, defect=None, *, book=False):
                     page.insert_text((left, 115), "Only one line remains.", fontname="body")
                 continue
 
-            page.insert_text((left, 105), title, fontname="heading", fontsize=18)
-            for row, line in enumerate(BODY):
-                page.insert_text((left, 135 + row * 17), line, fontname="body", fontsize=11)
-            if defect and number == 2:
-                add_defect(page, left, defect)
+            if control == "heading-undifferentiated":
+                page.insert_text((left, 120), title, fontname="body", fontsize=11)
+            else:
+                heading_y = 123 if control == "heading-tight" else 105
+                page.insert_text((left, heading_y), title, fontname="heading", fontsize=18)
+            lines = (*BODY[:3], "A short ending.", *BODY[2:]) if book else BODY
+            for row, line in enumerate(lines):
+                inset = 12 if book and row == 4 and control not in {
+                    "paragraph-undifferentiated", "paragraph-spacing"
+                } else 0
+                spacing = 6 if control == "paragraph-spacing" and row >= 4 else 0
+                page.insert_text((left + inset, 135 + row * 15 + spacing), line,
+                                 fontname="body", fontsize=11)
+            if control:
+                add_defect(pdf, page, left, control)
 
         outline = [[1, "Chapter 1", 1], [1, "Chapter 2", 2]]
         if defect == "heading-isolated":
@@ -50,9 +65,12 @@ def make_pdf(pdf, path, defect=None, *, book=False):
         document.save(path)
 
 
-def add_defect(page, left, defect):
+def add_defect(pdf, page, left, defect):
     if defect == "font-unembedded":
         page.insert_text((left, 250), "Default Helvetica", fontname="helv")
+    elif defect == "font-unexpected":
+        page.insert_font(fontname="foreign", fontbuffer=pdf.Font("tiro").buffer)
+        page.insert_text((left, 250), "Embedded foreign face", fontname="foreign")
     elif defect == "raw-tex":
         page.insert_text((left, 250), r"An unrendered expression: $E=mc^2$ and \frac{a}{b}.",
                          fontname="body")
@@ -97,18 +115,33 @@ def main():
     tests = [
         ("report with embedded fonts and known heads", None, set(),
          ("--expect-head", "1=Chapter 1", "--expect-head", "2=Chapter 2",
-          "--expect-font", "Nimbus Roman", "--allow-font", "Nimbus Roman")),
-        ("book with mirrored margins", None, set(), ("--profile", "book")),
-        ("unembedded font", "font-unembedded", {("font-unembedded", None)}, ()),
+          "--expect-font", "Regular", "--allow-font", "Source")),
+        ("book with mirrored margins and paragraph indents", None, set(), ("--profile", "book")),
+        ("book using paragraph spacing", "paragraph-spacing", set(), ("--profile", "book")),
+        ("book with visually undifferentiated paragraphs", "paragraph-undifferentiated",
+         {("paragraph-undifferentiated", 2)}, ("--profile", "book")),
+        ("book heading set like prose", "heading-undifferentiated",
+         {("heading-undifferentiated", 2)}, ("--profile", "book")),
+        ("book heading crowded against prose", "heading-tight",
+         {("heading-undifferentiated", 2)}, ("--profile", "book")),
+        ("unembedded font", "font-unembedded", {("font-unembedded", None)},
+         ("--allow-font", "Helvetica", "--allow-font", "Source")),
         ("missing expected font", None, {("font-missing", None)}, ("--expect-font", "Missing font")),
-        ("unexpected fallback font", None, {("font-unexpected", None)}, ("--allow-font", "Regular")),
+        ("embedded foreign font under the default policy", "font-unexpected",
+         {("font-unexpected", None)}, ()),
+        ("explicit font policy allowing documented non-stock type", "font-unexpected", set(),
+         ("--allow-font", "Source", "--allow-font", "Nimbus Roman")),
         ("text crossing the body margin", "text-in-margin", {("text-in-margin", 2)}, ()),
         ("text extending beyond the physical page", "text-outside-page", {("text-outside-page", 2)}, ()),
         ("literal TeX in extracted text", "raw-tex", {("raw-tex", 2)}, ()),
         ("bookmark heading stranded at the page end", "heading-isolated", {("heading-isolated", 2)}, ()),
-        ("missing running head", "head-missing", {("head-missing", 2)}, ()),
+        ("missing running head on a chapter opener", "head-missing",
+         {("head-missing", 2)}, ("--profile", "book")),
+        ("top folio without a running head", "head-folio-only", {("head-missing", 2)}, ()),
         ("explicitly allowed omitted head", "head-missing", set(), ("--allow-missing-head", "2")),
         ("unexpected running head", None, {("head-unexpected", 2)}, ("--expect-head", "2=Other")),
+        ("extra text alongside the expected running head", "head-additional",
+         {("head-unexpected", 2)}, ("--expect-head", "2=Chapter 2")),
         ("almost empty body with a head and folio", "page-sparse", {("page-sparse", 2)}, ()),
         ("explicitly allowed blank body", "page-sparse", set(), ("--allow-blank", "2")),
         ("material vector artwork in the absence of body text", "art-only", set(), ()),

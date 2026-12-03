@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 import re
 import shutil
+from statistics import median
 import subprocess
 import sys
 import unicodedata
@@ -29,6 +30,8 @@ TEX = re.compile(
 )
 INLINE_MATH = re.compile(r"(?<![\\$])\$(?![\s$])([^$\n]{1,140}?)(?<!\s)\$(?!\$)")
 FOLIO = re.compile(r"\s*[-–—]?\s*(?:\d+|[ivxlcdm]+)\s*[-–—]?\s*", re.I)
+FONT_DIR = Path(__file__).resolve().parents[1] / "assets" / "fonts"
+SENTENCE_END = re.compile(r"""[.!?…]["'”’»)]*$""")
 
 
 @dataclass
@@ -39,10 +42,34 @@ class Line:
     size: float
     bold: bool
     area: str
+    face: str
+    italic: bool
+    left_to_right: bool
 
 
 def normalize(text):
     return " ".join(unicodedata.normalize("NFKC", text).split())
+
+
+def font_key(name):
+    name = re.sub(r"-Identity-[HV]$", "", name, flags=re.I)
+    return re.sub(r"[^a-z0-9]", "", name.casefold())
+
+
+def bundled_font_names():
+    names = set()
+    for path in FONT_DIR.iterdir():
+        if path.suffix not in {".otf", ".ttf"}:
+            continue
+        family, _, style = path.stem.partition("-")
+        # Typst uses PostScript names, while WeasyPrint can expose a Pango
+        # family and style description such as Source-Serif-4-Bold-Italic.
+        names.add(font_key(path.stem))
+        if style == "Regular":
+            names.add(font_key(family))
+        elif style in {"It", "BoldIt"}:
+            names.add(font_key(family + style.replace("It", "Italic")))
+    return names
 
 
 def raw_math(text):
@@ -91,8 +118,7 @@ def page_lines(pdf, page, frame):
             if not text:
                 continue
             bounds = pdf.Rect()
-            sizes = []
-            weights = []
+            visible_spans = []
             for span in spans:
                 glyphs = [char for char in span["chars"] if not char["c"].isspace()]
                 if glyphs:
@@ -102,15 +128,17 @@ def page_lines(pdf, page, frame):
                     for glyph in glyphs:
                         span_box |= pdf.Rect(glyph["bbox"])
                     bounds |= span_box * rotation
-                    sizes.append(span["size"])
-                    weights.append(span["flags"] & pdf.TEXT_FONT_BOLD)
+                    visible_spans.append((span, len(glyphs)))
+            style = max(visible_spans, key=lambda span: span[1])[0]
             center_y = (bounds.y0 + bounds.y1) / 2
             area = "body"
             if center_y < frame.y0 and bounds.y1 <= frame.y0 + 1:
                 area = "head"
             elif center_y > frame.y1 and bounds.y0 >= frame.y1 - 1:
                 area = "foot"
-            yield Line(text, bounds, center_y, max(sizes), all(weights), area)
+            yield Line(text, bounds, center_y, style["size"], bool(style["flags"] & pdf.TEXT_FONT_BOLD),
+                       area, font_key(style["font"]), bool(style["flags"] & pdf.TEXT_FONT_ITALIC),
+                       line["dir"][0] > .99 and abs(line["dir"][1]) < .02)
 
 
 def outside(box, frame, tolerance, *, horizontal_only=False):
@@ -161,6 +189,66 @@ def has_follower(line, candidates):
                for other in candidates)
 
 
+def line_style(line):
+    return line.face, round(line.size, 1), line.bold, line.italic
+
+
+def book_prose_run(lines, typical_size):
+    return all(line.left_to_right and not line.bold and not line.italic
+               and abs(line.size - typical_size) < .15 for line in lines) and len({
+                   line_style(line) for line in lines
+               }) == 1
+
+
+def book_distinction(body, bookmarks, typical_size, frame, number, add):
+    if typical_size is None or len(body) < 3:
+        return
+
+    def full_prose(line):
+        return (line.bounds.width >= frame.width * .86 and len(line.text) >= 35
+                and abs(line.bounds.x0 - frame.x0) <= 2)
+
+    # Compare against this page's near-full consecutive lines, where neither
+    # a short paragraph ending nor a first-line indent distorts the cadence.
+    pitch_samples = [
+        second.center_y - first.center_y
+        for first, second in zip(body, body[1:])
+        if full_prose(first) and full_prose(second)
+        and book_prose_run((first, second), typical_size)
+        and typical_size <= second.center_y - first.center_y <= 1.65 * typical_size
+    ]
+    pitch = median(pitch_samples) if len(pitch_samples) >= 2 else None
+    if pitch is not None:
+        for upper, ending, start in zip(body, body[1:], body[2:]):
+            if (full_prose(upper) and full_prose(start)
+                    and ending.bounds.width <= frame.width * .75
+                    and abs(ending.bounds.x0 - frame.x0) <= 2
+                    and SENTENCE_END.search(ending.text) and start.text[0].isupper()
+                    and book_prose_run((upper, ending, start), typical_size)
+                    and abs(ending.center_y - upper.center_y - pitch) <= 1.5
+                    and abs(start.center_y - ending.center_y - pitch) <= 1.5):
+                add("paragraph-undifferentiated",
+                    f"Likely new paragraph has the same inset and line spacing as its neighbors: "
+                    f"{start.text[:100]}", page=number)
+                break
+
+    for heading, first, second in zip(body, body[1:], body[2:]):
+        if (heading.text not in bookmarks or not heading.left_to_right
+                or not book_prose_run((first, second), typical_size)
+                or len(first.text) < 35 or len(second.text) < 35
+                or abs(second.bounds.x0 - frame.x0) > 2
+                or not typical_size <= second.center_y - first.center_y <= 1.65 * typical_size):
+            continue
+        heading_gap = first.bounds.y0 - heading.bounds.y1
+        prose_gap = second.bounds.y0 - first.bounds.y1
+        if (heading_gap < prose_gap - 1.5
+                or (heading_gap <= prose_gap + 1 and line_style(heading) == line_style(first))):
+            add("heading-undifferentiated",
+                f"Outline heading merges with the following prose: {heading.text[:100]} "
+                f"(gap {heading_gap:.1f} pt, prose line gap {prose_gap:.1f} pt).", page=number)
+            break
+
+
 def inspect(pdf, args, heads):
     # Font ascender/descender boxes can extend past a frame even where the
     # actual glyphs fit. Ask MuPDF for its tighter per-span geometry.
@@ -172,11 +260,13 @@ def inspect(pdf, args, heads):
     def add(code, message, *, page=None, severity="warning"):
         findings.append(dict(code=code, page=page, severity=severity, message=message))
 
+    allowed = bundled_font_names() if not args.allow_font else set()
     for font in fonts:
         if not font["embedded"]:
             add("font-unembedded", font["name"], severity="error")
-        if args.allow_font and not any(name.casefold() in font["name"].casefold()
-                                       for name in args.allow_font):
+        recognized = (any(name.casefold() in font["name"].casefold() for name in args.allow_font)
+                      if args.allow_font else font_key(font["name"]) in allowed)
+        if not recognized:
             add("font-unexpected", font["name"], severity="error")
     for name in args.expect_font:
         if not any(name.casefold() in font["name"].casefold() for font in fonts):
@@ -212,15 +302,17 @@ def inspect(pdf, args, heads):
                     prose_sizes[round(line.size, 1)] += len(line.text)
             images = [pdf.Rect(image["bbox"]) * page.rotation_matrix for image in page.get_image_info()]
             scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, add)
-            summaries.append((body, images))
+            summaries.append((body, images, frame))
 
         typical_size = (prose_sizes or sizes).most_common(1)[0][0] if sizes else None
-        for number, (body, images) in enumerate(summaries, start=1):
+        for number, (body, images, frame) in enumerate(summaries, start=1):
             for heading in heading_candidates(body, bookmarks[number], typical_size):
                 followers = [line.bounds for line in body if line is not heading]
                 if not has_follower(heading, followers + images):
                     add("heading-isolated", heading.text, page=number)
                     break
+            if args.profile == "book":
+                book_distinction(body, bookmarks[number], typical_size, frame, number, add)
 
     return dict(pdf=str(args.pdf), pages=len(summaries), fonts=fonts, findings=findings)
 
@@ -250,10 +342,10 @@ def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, 
     if number not in args.allow_blank and sparse_page(pdf, page, body, frame):
         add("page-sparse", "Very little visible material in the body area.", page=number)
 
-    header = [line.text for line in lines
-              if line.area == "head" and not FOLIO.fullmatch(line.text)]
+    header = [line.text for line in lines if line.area == "head"
+              and (line.text == heads.get(number) or not FOLIO.fullmatch(line.text))]
     if number in heads:
-        if heads[number] not in header and heads[number] != " ".join(header):
+        if heads[number] != " ".join(header):
             actual = ", ".join(header) or "(empty)"
             add("head-unexpected", f"Expected {heads[number]!r}, found {actual}.",
                 page=number, severity="error")
@@ -279,7 +371,7 @@ def main():
     parser.add_argument("--expect-font", action="append", default=[], metavar="TEXT",
                         help="Require an inventory name containing TEXT, case-insensitive")
     parser.add_argument("--allow-font", action="append", default=[], metavar="TEXT",
-                        help="Allow only font names matching at least one supplied substring")
+                        help="Replace the bundled-font allowlist with supplied name substrings")
     parser.add_argument("--strict", action="store_true", help="Fail on review warnings as well as errors")
     parser.add_argument("--json", action="store_true", help="Emit a machine-readable report")
     args = parser.parse_args()

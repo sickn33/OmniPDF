@@ -66,6 +66,31 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: python regression/suite.py --group typst-smoke --json
+      - name: Install verified native Windows Poppler
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'poppler-win64.zip'
+          $tools = Join-Path $env:RUNNER_TEMP 'OmniPDF tools'
+          $url = 'https://github.com/oschwartz10612/poppler-windows/releases/download/v26.09.0-0/Release-26.09.0-0.zip'
+          $expected = '7a6f256a0ddf7536182246a5733331bf4677cbcc34f4663774947ad34556c8d0'
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          if ((Get-FileHash -Path $archive -Algorithm SHA256).Hash -ne $expected) {
+            throw 'Unexpected Poppler archive SHA-256 digest'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $tools
+          $bin = Join-Path $tools 'poppler-26.09.0/Library/bin'
+          & (Join-Path $bin 'pdftotext.exe') -v
+          if ($LASTEXITCODE -ne 0) { throw 'Poppler failed to start' }
+          Add-Content -LiteralPath $env:GITHUB_PATH -Value $bin -Encoding utf8
+      - name: Install Windows editing and rendering dependencies
+        if: runner.os == 'Windows'
+        run: |
+          python -m pip install --only-binary=:all: pikepdf==10.1.0 Pillow==13.0.0 reportlab==4.4.10
+      - name: Test native Windows inventory, tagging, verification and layout
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: python regression/suite.py --group inventory --group tagged --group verifiers --group stamps --group layout --json
 
   linux-regression:
     runs-on: ubuntu-24.04

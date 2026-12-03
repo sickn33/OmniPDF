@@ -1,13 +1,15 @@
 """Standard-library-only tests of route version and executable diagnostics."""
 import argparse
+import errno
 import json
 from pathlib import Path
+import subprocess
 import sys
 import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from doctor import inspect, route_issue
+from doctor import ROUTES, inspect, probe, route_issue
 
 
 class DoctorTests(unittest.TestCase):
@@ -26,7 +28,20 @@ class DoctorTests(unittest.TestCase):
                 patch("doctor.probe", return_value=(1, "wrong executable architecture")):
             info = inspect("java", sys.executable, {})
         self.assertEqual(info["status"], "unusable")
-        self.assertEqual(route_issue("structured-extraction", "java", info), "wrong executable architecture")
+        self.assertIn("wrong executable architecture", route_issue("structured-extraction", "java", info))
+
+    def test_failed_probe_keeps_raw_subprocess_output_private(self):
+        private = "PRIVATE-CONTENT"
+        failed = subprocess.CompletedProcess(["python"], 1, private, f"ModuleNotFoundError: {private}")
+        with patch("doctor.subprocess.run", return_value=failed):
+            self.assertEqual(probe(["python"]), (1, "a required Python module is missing"))
+
+    def test_startup_error_keeps_executable_details_private(self):
+        with patch("doctor.subprocess.run", side_effect=OSError(errno.ENOEXEC, "PRIVATE-CONTENT")):
+            self.assertEqual(probe(["qpdf"]), (None, "unsupported executable format"))
+
+    def test_redact_lists_external_verification_tools(self):
+        self.assertEqual(set(ROUTES["redact"]), {"PyMuPDF", "qpdf", "pdftotext", "pdftoppm", "pdfimages"})
 
     def test_probe_uses_explicit_python_for_import(self):
         with patch("doctor.probe", return_value=(0, "1.27.1")) as probe:
@@ -43,7 +58,7 @@ class DoctorTests(unittest.TestCase):
             missing = inspect("soffice", sys.executable, {})
         self.assertEqual(found["status"], "available")
         self.assertIsNone(found["version"])
-        self.assertEqual(route_issue("office", "soffice", missing), "missing")
+        self.assertIn("executable absent from PATH", route_issue("office", "soffice", missing))
 
 
 def main():
