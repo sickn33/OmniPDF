@@ -55,7 +55,7 @@ python3 scripts/docx_delivery.py editable.docx reviewed.docx revised.pdf \
   --replace "41 units" "44 units"
 ```
 
-The second command preserves review markup in Word and exports the new values to the PDF. Each automated comment or replacement must match a single editable body or table run. Existing review markup requires inspection in the intended editor. Check formatting, relationships, fonts, tracked changes and any tables across the combined Word and PDF delivery. A user can edit the Word file and re-export it with fresh destinations.
+The second command preserves review markup in Word and exports the new values to the PDF. Each automated comment or replacement must match a single editable body or table run. Images before or after a selection retain their position. For text on both sides of an inline object, use separate selections. Inspect formatting, relationships, fonts, tables and any existing review markup in the intended editor. You can edit the Word file and re-export it with fresh destinations.
 
 ## Use OmniPDF through MCP
 

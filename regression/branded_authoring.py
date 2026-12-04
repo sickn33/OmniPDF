@@ -1,6 +1,7 @@
 """Exercise themes, CSV geometry and briefs through public authoring commands."""
 
 import argparse
+from collections import Counter
 import hashlib
 import json
 import os
@@ -165,6 +166,66 @@ def chart_number_and_input(work):
     return "Verified Italian decimals and rejected changed CSV bytes, an invalid total and malformed rows"
 
 
+def chart_legend_bounds(work):
+    font = pdf.Font(fontfile=str(ROOT / "assets/fonts/SourceSans3-Regular.otf"))
+    for kind, names in (
+        ("line", ("Marketing investment", "International revenue", "Quarterly gross revenue")),
+        ("bar", ("W" * 23, "M" * 23, "w" * 23)),
+    ):
+        csv = work / f"{kind}.csv"
+        csv.write_text("category," + ",".join(names) + "\nA,999999999990,920000000000,990000000000\n"
+                       "B,-10000000000,980000000000,1000000000000\n", encoding="utf-8")
+        spec = json_write(work / f"{kind}.json", {"schema": 1, "type": kind, "data": csv.name,
+                          "data_sha256": hashlib.sha256(csv.read_bytes()).hexdigest(), "alt": "Series by quarter."})
+        svg = work / f"{kind}.svg"
+        result = cli("chart.py", "build", spec, svg)
+        assert result.returncode == 0, result.stderr
+        root = ElementTree.parse(svg).getroot()
+        width, height = (int(root.attrib[key]) for key in ("width", "height"))
+        entries = [item for item in root if item.tag.endswith("}text") and item.text in names]
+        assert [item.text for item in entries] == list(names)
+        ends = {}
+        for item in entries:
+            x, y = (float(item.attrib[key]) for key in ("x", "y"))
+            end = x + font.text_length(item.text, fontsize=int(item.attrib["font-size"]))
+            assert ends.get(y, 0) <= x - 22 < end < width - 12 and 0 < y < height - 8
+            ends[y] = end
+        assert len(ends) >= 2
+        assert cli("chart.py", "check", spec, svg).returncode == 0
+    return "Three-series legends fit the canvas at wide axis values and maximum label length"
+
+
+def component_contrast(work):
+    sys.path.insert(0, str(SCRIPTS))
+    from authoring_config import contrast
+
+    source = work / "components.md"
+    source.write_text(
+        "---\ntitle: Readable components\n---\n\n"
+        "::: takeaway\nCallout sample with [linked text](https://example.org).\n:::\n\n"
+        "| Table heading | Other |\n|---|---|\n| First | A |\n| Striped row | B |\n\n"
+        "```text\nsource code sample\n```\n", encoding="utf-8")
+    for profile in ("slides", "poster"):
+        for theme in ("classic", "editorial"):
+            target = work / f"{profile}-{theme}.pdf"
+            args = ["--theme", theme] if theme == "editorial" else []
+            result = cli("typeset.py", source, target, "--profile", profile, "--engine", "weasyprint", *args)
+            assert result.returncode == 0, result.stderr
+            with pdf.open(target) as document:
+                for phrase in ("Callout sample", "linked text", "Table heading", "Striped row", "source code sample"):
+                    hits = [(page, span) for page in document for block in page.get_text("dict")["blocks"]
+                            for line in block.get("lines", []) for span in line["spans"] if phrase in span["text"]]
+                    assert len(hits) == 1, (profile, theme, phrase, hits)
+                    page, span = hits[0]
+                    clip = page.get_pixmap(matrix=pdf.Matrix(1.5, 1.5), clip=pdf.Rect(span["bbox"]))
+                    rgb = Counter(zip(clip.samples[::3], clip.samples[1::3], clip.samples[2::3])).most_common(1)[0][0]
+                    background = "#" + bytes(rgb).hex()
+                    foreground = f"#{span['color']:06x}"
+                    ratio = contrast(foreground, background)
+                    assert ratio >= 4.5, (profile, theme, phrase, foreground, background, ratio)
+    return "Verified PDF contrast for takeaways, links, table header and stripe, and code in classic and editorial slides and posters"
+
+
 def brief_incompatible(work):
     target = work / "brief.pdf"
     retained = work / "rejected"
@@ -300,6 +361,8 @@ def main():
         ("WeasyPrint branded charts", lambda work: charts_and_theme(work, "weasyprint"), (*base, "weasyprint")),
         ("brand precedence and logo", precedence, (*base, "typst")),
         ("chart determinism and tampering", chart_tampering, ()),
+        ("chart legend fits wide axes and labels", chart_legend_bounds, ()),
+        ("theme and component contrast in rendered PDFs", component_contrast, ("pandoc", "weasyprint")),
         ("Italian locale and chart data validation", chart_number_and_input, ()),
         ("brief incompatibility before render", brief_incompatible, (*base, "typst")),
         ("brief PDF counts and missing figures", brief_detects_losses, (*base, "weasyprint")),

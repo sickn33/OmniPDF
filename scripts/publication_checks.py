@@ -2,6 +2,7 @@
 from collections import Counter
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -65,6 +66,12 @@ def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text,
               "engine": engine, "requested_engine": args.engine, "profile": args.profile, "checks": checks,
               "visual_review": {"status": "pending", "scope": "Review all pages and verify reader-facing content.",
                                 "previews": []}}
+    report["build_inputs"] = []
+    for path, fingerprint in sorted(args.design.files.items()):
+        # A Windows file on another volume has no relative path from the manuscript.
+        if path.anchor == source.anchor:
+            relative = Path(os.path.relpath(path, source.parent)).as_posix()
+            report["build_inputs"].append({"path": relative, "sha256": fingerprint})
     skill = Path(__file__).resolve().parents[1]
     report["omnipdf_version"] = re.search(r'^  version: "([^"]+)"',
                                           (skill / "SKILL.md").read_text(encoding="utf-8"), re.M)[1]

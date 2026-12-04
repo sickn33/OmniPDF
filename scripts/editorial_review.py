@@ -8,7 +8,12 @@ import re
 from source_register import check_register
 
 
-PROTECTED = re.compile(r"(?<!\w)(?:[€$£]\s*)?\d+(?:[.,:/-]\d+)*(?:\s*%|\b)|\[@[^\]]+\]|\bhttps?://[^\s)>]+")
+PROTECTED = re.compile(
+    r"\[@[^\]]+\]|\bhttps?://[^\s)>]+"
+    r"|(?<!\w)(?:[+\-−](?=[€$£\d.,]))?(?:[€$£]\s*[+\-−]?)?"
+    r"(?:\d+(?:(?:[.,:/\-]\d+)|(?:[\u00a0\u202f]\d{3}(?!\d)))*|[.,]\d+)"
+    r"(?:[eE][+\-−]?\d+)?(?:\s*[%‰]|\b)"
+)
 CHECKS = [
     "Clarify the point and the requested action for the intended reader.",
     "Use consistent terms and remove redundant sentences.",

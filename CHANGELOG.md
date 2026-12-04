@@ -1,5 +1,13 @@
 # OmniPDF release history
 
+## 1.7.1 · 2026-12-04
+
+- Require build fingerprints for tracked supporting files before resuming page review. Accept changed files with `reopen` and attach a matching rebuild.
+- Preserve inline images and run formatting during Word comments and tracked replacements. Reject selections that cross embedded objects.
+- Restore contrast for themed slide takeaways and wrap multiseries chart legends within the canvas.
+- Detect changes to signed values and scientific notation in editorial review.
+- Score visible chart values and figure alternatives separately. Save path-free trial command evidence and the candidate hash at the end of each session.
+
 ## 1.7.0 · 2026-12-04
 
 - Add classic and editorial Markdown themes with reusable brand profiles.

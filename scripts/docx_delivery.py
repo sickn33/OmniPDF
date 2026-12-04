@@ -32,20 +32,48 @@ def paragraphs(container):
 
 
 def split_run(document, needle):
+    from docx.oxml.ns import qn
     from docx.text.run import Run
 
     hits = [run for paragraph in paragraphs(document) for run in paragraph.runs if needle in run.text]
     if not needle or len(hits) != 1 or hits[0].text.count(needle) != 1:
         raise ValueError(f"Expected a single contiguous Word run for {needle!r}.")
     run = hits[0]
-    before, _, after = run.text.partition(needle)
-    for position, text in (("addprevious", before), ("addnext", after)):
-        if text:
-            copied = deepcopy(run._r)
-            getattr(run._r, position)(copied)
-            Run(copied, run._parent).text = text
-    run.text = needle
-    return run
+    content = run.text
+    start = content.index(needle)
+    end = start + len(needle)
+    ranges = ((0, start), (start, end), (end, len(content)))
+    chunks = [deepcopy(run._r) for _ in ranges]
+    for chunk in chunks:
+        chunk.clear_content()
+    textual = set(run._r.xpath("w:br | w:cr | w:noBreakHyphen | w:ptab | w:t | w:tab"))
+    offset = 0
+    for node in run._r:
+        if node is run._r.rPr:
+            continue
+        text = str(node) if node in textual else ""
+        if not text:
+            if start < offset < end:
+                raise ValueError("A Word review selection cannot cross an embedded object or control. "
+                                 "Select text on either side separately.")
+            chunks[0 if offset <= start else 2].append(deepcopy(node))
+            continue
+        for chunk, (low, high) in zip(chunks, ranges):
+            left, right = max(low, offset), min(high, offset + len(text))
+            if left >= right:
+                continue
+            piece = deepcopy(node)
+            if node.tag == qn("w:t"):
+                piece.text = text[left - offset:right - offset]
+                if piece.text != piece.text.strip():
+                    piece.set(qn("xml:space"), "preserve")
+            chunk.append(piece)
+        offset += len(text)
+    for chunk in chunks:
+        if any(node.tag != qn("w:rPr") for node in chunk):
+            run._r.addprevious(chunk)
+    run._r.getparent().remove(run._r)
+    return Run(chunks[1], run._parent)
 
 
 def review_docx(document, edits, comments, author):
@@ -69,10 +97,11 @@ def review_docx(document, edits, comments, author):
             owned.add(str(current))
             current += 1
             copied = deepcopy(current_run)
-            Run(copied, selected._parent).text = text
             if tag == "del":
                 for child in copied.xpath("./w:t"):
                     child.tag = qn("w:delText")
+            else:
+                Run(copied, selected._parent).text = text
             revision.append(copied)
             current_run.addprevious(revision)
         current_run.getparent().remove(current_run)

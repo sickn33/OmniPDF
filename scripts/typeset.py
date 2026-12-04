@@ -10,9 +10,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from urllib.parse import unquote
 
 from publish_pdf import publish_new
-from authoring_config import AuthoringInputs
+from authoring_config import AuthoringInputs, asset_target
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -142,6 +143,8 @@ def markdown_metadata(args, source, pandoc):
             reference = meta_text(value).strip()
             local = source.parent / reference
             if reference and local.is_file():
+                if args.quality:
+                    args.design.track(local)
                 value.update(t="MetaString", c=str(local.resolve()))
     article = args.profile == "scientific-article"
     meta.pop("omni-paper", None)
@@ -258,9 +261,15 @@ def render_markdown(args, source, intermediate, engine, doc, pandoc):
         command += ["--citeproc"]
     if args.bibliography:
         for path in args.bibliography:
-            command += ["--bibliography", path.resolve(strict=True)]
+            local = path.resolve(strict=True)
+            if args.quality:
+                args.design.track(local)
+            command += ["--bibliography", local]
     if args.csl:
-        command += ["--csl", args.csl.resolve(strict=True)]
+        local = args.csl.resolve(strict=True)
+        if args.quality:
+            args.design.track(local)
+        command += ["--csl", local]
     # Pandoc resolve relative bibliography and assets against the manuscript.
     run(command, input=ast, cwd=work if engine == "typst" else source.parent)
 
@@ -333,6 +342,16 @@ def render(args, source, work):
     if markdown:
         pandoc = tool("pandoc")
         doc = markdown_metadata(args, source, pandoc)
+        local_images = []
+        if args.quality:
+            for node in ast_nodes(doc):
+                if node["t"] == "Image":
+                    reference = unquote(node["c"][2][0])
+                    if not reference or "://" in reference or reference.startswith(("data:", "file:")):
+                        continue
+                    local = source.parent / reference
+                    if local.is_file() and not reference.endswith(".chart.json"):
+                        local_images.append((node["c"][2], local.resolve()))
     if args.one_column and (not markdown or args.profile != "scientific-article"):
         raise ValueError("--one-column requires a Markdown scientific-article.")
     if args.paper and not markdown:
@@ -379,9 +398,22 @@ def render(args, source, work):
             read_brief(args.design, args, doc, ast_nodes, meta_text,
                        args.paper or default_paper.get(args.profile, "a4"))
         intermediate = work / ("work.typ" if engine == "typst" else "work.html")
+        source_inventory = json.dumps(doc, ensure_ascii=False) if args.quality or args.keep_work else None
+        for index, (target, local) in enumerate(local_images, 1):
+            args.design.track(local)
+            if engine == "typst":
+                staged = work / f"omni-source-image-{index:04d}{local.suffix}"
+                shutil.copyfile(local, staged)
+                with staged.open("rb") as stream:
+                    fingerprint = hashlib.file_digest(stream, "sha256").hexdigest()
+                if fingerprint != args.design.files[local]:
+                    raise ValueError(f"{local.name} changed during the build.")
+                target[0] = asset_target(staged, engine, work)
+            else:
+                target[0] = local.as_uri()
         render_markdown(args, source, intermediate, engine, doc, pandoc)
-        if args.quality or args.keep_work:
-            (work / "source.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+        if source_inventory is not None:
+            (work / "source.json").write_text(source_inventory, encoding="utf-8")
     else:
         intermediate = source
     if engine == "typst":
@@ -408,7 +440,10 @@ def render(args, source, work):
         if args.design.styled:
             command += ["--stylesheet", args.design.stylesheet()]
         if args.css:
-            command += ["--stylesheet", args.css.resolve(strict=True)]
+            local = args.css.resolve(strict=True)
+            if args.quality:
+                args.design.track(local)
+            command += ["--stylesheet", local]
         command += ["--pdf-variant", "pdf/ua-1"] if args.pdf_ua else ["--pdf-tags"]
         result = run([*command, intermediate, candidate], env=weasy_environment())
         if args.quality and re.search(r"^ERROR:", result.stderr, re.MULTILINE):

@@ -17,7 +17,11 @@ python3 scripts/project_state.py project.json review --check "document metadata"
 python3 scripts/project_state.py project.json receipt review.json
 ```
 
-The receipt command works after all physical pages and manual checks are recorded for that build. Changed bytes are flagged. An attached new candidate clears the prior review. If the brief, brand or sources intentionally change, use `reopen "Reason for the accepted change"` before attaching the new build. Add `--input PATH` at initialization for supporting images, bibliography or chapter files that should be tracked. A new session should start with `status`, read the pending decisions and check the remaining pages against the latest candidate. For a requested quick draft, give the draft a fresh path and describe what checks it received.
+The receipt command works after all physical pages and manual checks are recorded for that build. Start a new session with `status`, read the decisions and inspect any remaining pages. For a quick draft, give the PDF a fresh path and record the checks it received.
+
+Add `--input PATH` at initialization for supporting files recorded by the build, such as a local Markdown image, a bibliography, a citation style or chart data. The publication QA report records these fingerprints relative to the manuscript. A native TeX or Typst project's transitive files and assets referenced only in raw HTML require separate review.
+
+When a supporting file, brief, brand or source register changes, run `reopen "Reason for the accepted change"`, regenerate the PDF and QA with the approved inputs, and attach the matching build. The new review starts with all pages pending. Builds created before 1.7.1 with supporting files require a new QA report from a rebuild.
 
 ## Optional source register
 

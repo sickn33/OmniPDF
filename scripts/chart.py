@@ -98,6 +98,25 @@ def width_estimate(text, size):
     return sum(size if unicodedata.east_asian_width(char) in {"W", "F"} else size * .59 for char in text)
 
 
+def legend_positions(names, left, right, baseline):
+    # Reserve room for wide glyphs in the bundled and fallback faces at 14 px.
+    # Include the 22 px marker and a gap after each label.
+    widths = [22 + 17.5 * len(name) + 10 for name in names]
+    positions = []
+    x = left
+    for index, width in enumerate(widths):
+        fixed_x = left + index * 192
+        x = max(x, fixed_x) if fixed_x + width <= right else x
+        if x + width > right:
+            x = left
+            baseline += 23
+        if x + width > right:
+            raise ValueError("A series name is too wide for the legend. Shorten it or use smaller units.")
+        positions.append((x, baseline))
+        x += width
+    return positions
+
+
 def canvas(spec, palette, alt, locale, width, height):
     token = palette["tokens"]
     root = XML.Element("svg", {"xmlns": "http://www.w3.org/2000/svg", "viewBox": f"0 0 {width} {height}",
@@ -150,6 +169,13 @@ def render_svg(spec, data, palette):
     width, height = 680, (318 if len(names) == 1 else 302) if show_legend else 284
     left = max(64, max(width_estimate(number(v, tick_decimals, locale), 13) for v in ticks) + 18)
     right, top, bottom = 655, 35, 229
+    if marks:
+        legend = ("Totale", "Aumento", "Diminuzione") if locale == "it" else ("Total", "Increase", "Decrease")
+    else:
+        legend = names
+    positions = legend_positions(legend, left, right, 292 if len(names) == 1 else 277) if show_legend else []
+    if positions:
+        height = max(height, positions[-1][1] + 25)
     slot = (right - left) / len(labels)
     if any(width_estimate(label, 14) > slot - 6 for label in labels):
         raise ValueError("A category label would crowd its neighbors. Shorten it or use fewer categories.")
@@ -202,14 +228,8 @@ def render_svg(spec, data, palette):
                 if marks and i + 1 < len(marks):
                     rule(x + bar_width, y2, center(i+1) - bar_width/2, y2, token["muted"], .9, stroke_dasharray="4 3")
 
-    if marks:
-        legend = ("Totale", "Aumento", "Diminuzione") if locale == "it" else ("Total", "Increase", "Decrease")
-        legend_colors = (token["ink"], token["accent"], token["muted"])
-    else:
-        legend, legend_colors = names, colors
-    legend_y = 292 if len(names) == 1 else 277
-    for j, (name, color) in enumerate(zip(legend, legend_colors) if show_legend else ()):
-        x = left + j * 192
+    legend_colors = (token["ink"], token["accent"], token["muted"]) if marks else colors
+    for j, (name, color, (x, legend_y)) in enumerate(zip(legend, legend_colors, positions)):
         if kind == "line":
             options = {"stroke_dasharray": ("", "8 4", "2 4")[j]} if j else {}
             rule(x, legend_y, x + 17, legend_y, color, 2.5, **options)

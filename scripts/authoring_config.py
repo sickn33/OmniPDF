@@ -159,6 +159,13 @@ class AuthoringInputs:
             if observed != fingerprint:
                 raise ValueError(f"{path.name} changed during the build. Repeat with stable inputs.")
 
+    def track(self, path):
+        path = path.resolve(strict=True)
+        with path.open("rb") as stream:
+            fingerprint = hashlib.file_digest(stream, "sha256").hexdigest()
+        if self.files.setdefault(path, fingerprint) != fingerprint:
+            raise ValueError(f"{path.name} changed during the build.")
+
     def palette_record(self):
         value = {"name": self.theme, "tokens": self.tokens}
         return {**value, "sha256": sha256(canonical(value).encode("utf-8"))}
@@ -289,7 +296,7 @@ class AuthoringInputs:
             "{ color: var(--omni-accent); }",
             ".omni-markdown #TOC a { color: inherit; }",
             ".omni-slides { --slide-accent: var(--omni-accent); --slide-panel: var(--omni-surface); }",
-            ".omni-slides :is(pre, thead th, tbody tr:nth-child(even)), .omni-poster .takeaway "
+            ".omni-slides :is(.takeaway, pre, thead th, tbody tr:nth-child(even)), .omni-poster .takeaway "
             "{ background: var(--omni-surface); color: var(--omni-ink); }",
             ".omni-poster .takeaway a { color: var(--omni-accent); }",
         ]

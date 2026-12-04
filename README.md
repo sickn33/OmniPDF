@@ -37,6 +37,8 @@ For larger jobs, the full package includes a revised 15-page report, 6-page scie
 
 Use a reusable brand profile, choose a theme, and tie each generated chart to its source CSV. An optional brief checks the PDF against the project requirements. The campaign example includes a baseline and revision under the same brief. [Build the branded campaign report](references/branded-authoring.md)
 
+![The same campaign report in Classic with a white page and teal chart, and Editorial with a warm page and plum chart](examples/marketing/brand-comparison.jpg)
+
 ## Resume a project and produce companion files
 
 Save the approved brief, sources and review progress between sessions. Optional helpers add SVG equations, annotated static forms, editable Word review and an MCP interface. [Project workflows](references/project-workflows.md) · [Optional authoring extensions](references/authoring-extensions.md)
@@ -138,14 +140,16 @@ Run `scripts/doctor.py` with the Python interpreter the agent will use. The defa
 
 ## Compatibility and evidence
 
-The v1.6.0 release at commit `8ba9df9` passed all 214 local macOS checks. Its Linux regression job and Ubuntu, macOS and Windows smoke jobs passed. The Linux job compiled a LaTeX preprint and tested an extracted runtime ZIP. [Release v1.6.0](https://github.com/sickn33/OmniPDF/releases/tag/v1.6.0) · [Release CI](https://github.com/sickn33/OmniPDF/actions/runs/47181790604)
+OmniPDF 1.7.0 passed 240 macOS checks and 20 checks from an isolated runtime and regression kit. All seven release CI jobs passed, including the Linux regression suite and installation quickstarts on Ubuntu, macOS and Windows. Its verification ZIP includes six reviewed PDFs with PDF/UA-1 validation, covering branded campaigns, SVG equations and additional chart types. [Release v1.7.0](https://github.com/sickn33/OmniPDF/releases/tag/v1.7.0) · [Release CI](https://github.com/sickn33/OmniPDF/actions/runs/47305490016)
 
-The v1.6.1 patch adds regression checks for contents links, footnotes and revisions that change pagination. Its verification archive includes the six long-document PDFs from v1.6.0, their page-by-page review records and receipts, and the original one-page Codex delivery exercise. [Latest release and verification downloads](https://github.com/sickn33/OmniPDF/releases/latest) · [Long-document verification](references/long-document-verification.md)
+In the matched 1.6.1 and 1.7.0 trial, each version completed one two-session campaign workflow. Both updated the visible chart and resumed partial page review. The 1.7.0 candidate also included the corrected value in its chart alternative. The current scorer measures those outcomes separately and records phase-boundary hashes. See the trial protocol and replay instructions in the full package under `regression/behavior/`.
 
 ### Historical results
 
 | Environment | Recorded evidence |
 |---|---|
+| v1.6.1 | Six revised and original long-document PDFs with their page reviews and delivery receipts, plus the install-and-deliver Codex exercise. [Release v1.6.1](https://github.com/sickn33/OmniPDF/releases/tag/v1.6.1) · [Long-document verification](references/long-document-verification.md) |
+| v1.6.0 (`8ba9df9`) | 214 macOS checks and passing Linux regression and Ubuntu, macOS and Windows smoke jobs. [Release CI](https://github.com/sickn33/OmniPDF/actions/runs/47181790604) |
 | v1.5.0 (`61bbca4`) | 199 local macOS checks and passing Linux regression and Ubuntu, macOS and Windows smoke jobs. [Release CI](https://github.com/sickn33/OmniPDF/actions/runs/47170996029) |
 | macOS ARM64 | 170 regression checks passed, including OCR, signing, profile validation and typesetting. [macOS results](https://github.com/sickn33/OmniPDF/blob/v1.3.2/regression/evidence/macos-1.3.2.json) |
 | Ubuntu 24.04 x64 | 142 regression checks passed. CI also rebuilt twelve gallery entries and compared release archive checksums. [Linux results](https://github.com/sickn33/OmniPDF/blob/v1.3.2/regression/evidence/linux-1.3.2.json) |

@@ -60,6 +60,52 @@ def resume(work):
     return "Recovered verified progress across CLI sessions and invalidated it after a changed manuscript"
 
 
+def supporting_revision(work):
+    source = work / "report.md"
+    source.write_text("---\ntitle: Asset review\nlang: en\n---\n\n# Findings\n\n"
+                      "The approved figure uses a solid fill to make the revision visible.\n\n"
+                      "![A square](figure.svg)\n\n"
+                      "Compare the fill with the approved version before recording the review.\n", encoding="utf-8")
+    asset = work / "figure.svg"
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72">'
+           '<rect width="72" height="72" fill="{}"/></svg>')
+    asset.write_text(svg.format("#245663"), encoding="utf-8")
+    state = work / "state.json"
+    ready(cli("project_state.py", state, "init", "--manuscript", "report.md", "--input", "figure.svg"))
+
+    def build(name):
+        run = cli("typeset.py", source, work / f"{name}.pdf", "--quality", "publication", "--engine", "typst")
+        qa = json.loads((work / f"{name}.qa.json").read_text())
+        assert run.returncode == 0, (run.stderr, qa)
+        assert {"path": "figure.svg", "sha256": hashlib.sha256(asset.read_bytes()).hexdigest()} in qa["build_inputs"]
+        return state, "attach", f"{name}.pdf", f"{name}.qa.json", "--previews", f"{name}.qa-pages"
+
+    attach = build("first")
+    result = ready(cli("project_state.py", *attach))
+    ready(cli("project_state.py", state, "review", "--page", "1"))
+    for category in result["remaining_manual_checks"]:
+        ready(cli("project_state.py", state, "review", "--check", category, "Reviewed the synthetic figure."))
+    assert ready(cli("project_state.py", *attach))["status"] == "review-complete"
+    legacy = json.loads(state.read_text())
+    del legacy["build"]["bound_supporting_files"]
+    legacy_path = data(work / "legacy.json", legacy)
+    assert ready(cli("project_state.py", legacy_path, "status"))["unbound_supporting_files"] == ["figure.svg"]
+    assert cli("project_state.py", legacy_path, "receipt", "legacy-receipt.json").returncode == 1
+    asset.write_text(svg.format("#d0e7e5"), encoding="utf-8")
+    previous = state.read_bytes()
+    rejected = cli("project_state.py", *attach)
+    assert rejected.returncode == 1 and "reopen" in rejected.stderr and state.read_bytes() == previous
+    status = ready(cli("project_state.py", state, "status"))
+    assert status["status"] == "stale" and status["changed_files"] == ["figure.svg"]
+    assert cli("project_state.py", state, "receipt", "stale.json").returncode == 1
+    assert ready(cli("project_state.py", state, "reopen", "Accept the new asset."))["status"] == "planning"
+    rejected = cli("project_state.py", *attach)
+    assert rejected.returncode == 1 and "does not match an input recorded by the build" in rejected.stderr
+    result = ready(cli("project_state.py", *build("fresh")))
+    assert result["status"] == "in-review" and result["remaining_pages"] == [1]
+    return "An accepted asset revision requires a matching build and renews the review"
+
+
 def sources(work):
     ledger = work / "ledger.txt"
     ledger.write_text("Complete log, 41 readings.", encoding="utf-8")
@@ -81,6 +127,17 @@ def sources(work):
     assert any(item["category"] == "protected-details" and item["removed"] == {"41": 1} for item in result["observations"])
     assert any(item["category"] == "source" and item["id"] == "missing" for item in result["observations"])
     return "Linked consulted passages, flagged changed and missing evidence, and detected an altered amount"
+
+
+def signed_numbers(work):
+    original, revision = work / "original.md", work / "revised.md"
+    original.write_text("Rates: -5.2%, −41 euro, 1e3, $−25, −.4E−2, 1 500‰. Date: 2026-12-04.", encoding="utf-8")
+    revision.write_text("Rates: +5.2%, 41 euro, 1e6, $+25, +.4E−2, 1 600‰. Date: 2026-12-04.", encoding="utf-8")
+    result = ready(cli("editorial_review.py", original, "--revision", revision))
+    difference = next(item for item in result["observations"] if item["category"] == "protected-details")
+    assert set(difference["removed"]) == {"-5.2%", "−41", "1e3", "$−25", "−.4E−2", "1 500‰"}, difference
+    assert set(difference["added"]) == {"+5.2%", "41", "1e6", "$+25", "+.4E−2", "1 600‰"}, difference
+    return "Detected polarity, exponent and grouped-number revisions while preserving the date"
 
 
 def brand_graph(work):
@@ -195,6 +252,41 @@ def word(work):
     return "Re-exported a subsequent Word edit, preserved its table and recorded a comment and tracked replacement"
 
 
+def word_run_assets(work):
+    from docx import Document
+
+    document = Document()
+    with pdf.open() as image:
+        page = image.new_page(width=40, height=20)
+        page.draw_rect(page.rect, fill=(.1, .3, .6))
+        page.get_pixmap().save(work / "figure.png")
+    run = document.add_paragraph().add_run("Commented text ")
+    run.bold = True
+    run.add_picture(str(work / "figure.png"))
+    run.add_text("41 units plus notes.")
+    source = work / "mixed.docx"
+    document.save(source)
+    original_media = (work / "figure.png").read_bytes()
+    for name, options in (("comment", ("--comment", "Commented text", "Check the heading.")),
+                          ("replacement", ("--replace", "41 units", "44 units")),
+                          ("combined", ("--comment", "Commented text", "Heading reviewed.",
+                                        "--replace", "41 units", "44 units"))):
+        reviewed, rendered = work / f"{name}.docx", work / f"{name}.pdf"
+        ready(cli("docx_delivery.py", source, reviewed, rendered, *options))
+        with ZipFile(reviewed) as package:
+            assert package.read("word/media/image1.png") == original_media
+            markup = package.read("word/document.xml")
+            anchor = markup.index(b"<w:drawing>")
+            assert markup.index(b"Commented text") < anchor < markup.index(b"41 units")
+            assert markup.count(b"<w:drawing>") == 1
+        with pdf.open(rendered) as output:
+            assert output[0].get_image_info() and ("44 units" if "--replace" in options else "41 units") in output[0].get_text()
+    refused = cli("docx_delivery.py", source, work / "crossing.docx", work / "crossing.pdf",
+                  "--replace", "text 41 units", "revised text")
+    assert refused.returncode == 1 and "cannot cross" in refused.stderr and not (work / "crossing.docx").exists()
+    return "Comments and tracked changes retained the inline image and its position in Word and PDF"
+
+
 def mcp_check(work):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
@@ -228,7 +320,9 @@ def main():
     base = ("pandoc", "typst", "qpdf", "pdffonts", "pdftotext", "pdfinfo")
     cases = [
         ("resume a reviewed project", resume, base, None),
+        ("bind changed supporting assets to a fresh build", supporting_revision, base, None),
         ("source evidence and editorial review", sources, (), None),
+        ("editorial comparison of signed and scientific numbers", signed_numbers, (), None),
         ("brand candidates and diagram geometry", brand_graph, (), None),
         ("static form review and fill", static_form, ("qpdf",), None),
         ("WeasyPrint SVG math", svg_math, ("pandoc","weasyprint","node","qpdf","pdffonts","pdftotext","pdfinfo"),
@@ -236,6 +330,8 @@ def main():
                                    capture_output=True).returncode == 0),
         ("three more chart types", extra_charts, (), None),
         ("editable Word review and re-export", word, ("pandoc","soffice","qpdf","pdftotext"),
+            lambda: importlib.util.find_spec("docx") is not None),
+        ("retain an image within an edited Word run", word_run_assets, ("soffice","qpdf","pdftotext"),
             lambda: importlib.util.find_spec("docx") is not None),
         ("MCP authoring over stdio", mcp_check, base, lambda: importlib.util.find_spec("mcp") is not None),
     ]

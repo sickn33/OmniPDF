@@ -57,19 +57,24 @@ def inspect(root, state):
     if build:
         tracked.extend([build["pdf"], build["qa"], *build["previews"], *build["chart_inputs"]])
     changes = sorted(set(changed_inputs(root, tracked)))
+    unbound = ([record["path"] for record in state.get("supporting_files", [])]
+               if build and not build.get("bound_supporting_files") else [])
     open_pages = [] if not build else [n for n in range(1, build["pages"] + 1) if str(n) not in state["review"]["pages"]]
     open_checks = [] if not build else [item for item in build["manual_categories"] if item not in state["review"]["manual_review"]]
     ledger = state["inputs"].get("sources")
     source_status = (check_register(project_file(root, ledger["path"]), root) if ledger and ledger["path"] not in changes else None)
-    stage = "stale" if changes else "planning" if not build else "in-review" if open_pages or open_checks else "review-complete"
+    stage = ("stale" if changes or unbound else "planning" if not build
+             else "in-review" if open_pages or open_checks else "review-complete")
     return {**state, "status": stage, "changed_files": changes, "remaining_pages": open_pages,
-            "remaining_manual_checks": open_checks, "source_register": source_status}
+            "remaining_manual_checks": open_checks, "unbound_supporting_files": unbound,
+            "source_register": source_status}
 
 
 def load_build(args, state, root):
     manuscript = relative_record(root, state["inputs"]["manuscript"]["path"])
     fixed = {name: saved for name, saved in state["inputs"].items() if name != "manuscript"}
-    if changed := changed_inputs(root, fixed.values()):
+    supporting = state["supporting_files"]
+    if changed := changed_inputs(root, [*fixed.values(), *supporting]):
         raise ValueError(f"Accept revised project inputs with reopen before attaching this build: {', '.join(changed)}.")
     target, qa_file = (project_file(root, path) for path in (args.pdf, args.qa))
     qa = read_object(qa_file)
@@ -91,6 +96,12 @@ def load_build(args, state, root):
             raise ValueError(f"Page {n} preview does not match the candidate.")
         previews.append({"page": n, **record})
     source_path = project_file(root, manuscript["path"])
+    build_inputs = {(source_path.parent / item["path"]).resolve(): item["sha256"]
+                    for item in qa.get("build_inputs", [])}
+    for record in supporting:
+        if build_inputs.get(project_file(root, record["path"])) != record["sha256"]:
+            raise ValueError(f"{record['path']} does not match an input recorded by the build. "
+                             "Rebuild from the approved files before attaching.")
     chart_inputs = {}
     for item in qa["checks"].get("charts", {}).get("assets", []):
         spec = project_file(source_path.parent, item["reference"])
@@ -110,11 +121,12 @@ def load_build(args, state, root):
              "chart_inputs": list(chart_inputs.values()), "manual_categories": checks,
              "profile": qa["profile"], "engine": qa["engine"], "theme": qa.get("theme"),
              "lang": qa.get("language")}
+    if supporting:
+        build["bound_supporting_files"] = supporting
     if state["build"] != build:
         state["review"] = {"pages": {}, "manual_review": {}}
     state["build"] = build
     state["inputs"]["manuscript"] = manuscript
-    state["supporting_files"] = [relative_record(root, item["path"]) for item in state["supporting_files"]]
 
 
 def main():
@@ -165,6 +177,7 @@ def main():
             elif action == "reopen":
                 state["notes"].append({"kind": "decision", "text": string(args.reason, "Revision reason", 1000)})
                 state["inputs"] = {key: relative_record(root, saved["path"]) for key, saved in state["inputs"].items()}
+                state["supporting_files"] = [relative_record(root, item["path"]) for item in state["supporting_files"]]
                 state["build"] = None
                 state["review"] = {"pages": {}, "manual_review": {}}
             elif action in {"review", "receipt"}:
