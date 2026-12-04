@@ -6,6 +6,10 @@ Use OmniPDF when the result depends on the page itself. Typeset a paper with num
 
 Choose the **runtime ZIP** for the skill, helpers, fonts and editable templates. The **full ZIP** adds regression tests and benchmarks. OmniPDF runs with local tools on macOS, Linux and Windows. Install the dependencies for the operations you need.
 
+## Launch film
+
+A short introduction to OmniPDF.
+
 ## Examples
 
 [![First pages from the scientific article, decision report and book interior](https://sickn33.github.io/OmniPDF/media/gallery-strip.png)](https://sickn33.github.io/OmniPDF/#examples)
