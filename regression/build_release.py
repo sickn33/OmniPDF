@@ -13,10 +13,11 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = 'regression/release-files.json'
 FIXTURES = 'regression/fixtures-v2.json'
-TEXT_TYPES = {'.cjs', '.css', '.csl', '.html', '.json', '.lua', '.md', '.py',
+TEXT_TYPES = {'.cjs', '.css', '.csl', '.csv', '.html', '.json', '.lua', '.md', '.py',
               '.tex', '.txt', '.typ', '.typst', '.xml', '.yaml', '.yml', '.bib'}
 TEXT_NAMES = {'.gitignore', '.gitattributes', 'LICENSE', 'NOTICE', 'SHA256SUMS'}
 MARKDOWN_LINK = re.compile(r'\]\(\s*(?:<([^>\n]+)>|([^\s)]+))')
+FENCED_CODE = re.compile(r'(?ms)^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*$')
 HOST_PATH = re.compile(rb'(?i)(?:file:' rb'//(?!/absolute/path/to/)|/(?:Users|Volumes|home)/[^\s/]+/|'
                        rb'/private/var' rb'/folders/|[a-z]:[\\/]+Users[\\/]+)')
 
@@ -45,7 +46,8 @@ def check_links(files, allowed_targets):
     for name in sorted(files):
         if not name.endswith('.md'):
             continue
-        for bracketed, bare in MARKDOWN_LINK.findall(files[name].decode('utf-8')):
+        prose = FENCED_CODE.sub('', files[name].decode('utf-8'))
+        for bracketed, bare in MARKDOWN_LINK.findall(prose):
             url = urlsplit(bracketed or bare)
             if url.scheme or url.netloc or not url.path:
                 continue

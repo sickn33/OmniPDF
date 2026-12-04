@@ -1,5 +1,7 @@
 # Typeset Markdown with genre profiles
 
+Use [themes, brand profiles, CSV charts and optional briefs](branded-authoring.md) with the Markdown route.
+
 ## Generate with publication checks
 
 ```sh

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "organization": "Northline Campaign Lab",
+  "author": "Campaign Measurement Team",
+  "theme": "classic",
+  "colors": {"accent": "#154f62"},
+  "lang": "en",
+  "paper": "a4",
+  "running_head": true
+}

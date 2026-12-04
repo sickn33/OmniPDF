@@ -29,6 +29,14 @@ For larger jobs, the full package includes a revised 15-page report, 6-page scie
 2. Copy the whole `omnipdf` directory into a skills location supported by your agent. For a repository installation, use `.agents/skills/omnipdf/` in Codex or `.claude/skills/omnipdf/` in Claude Code. Open a new session if your host only loads skills at startup. [Codex skill locations](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills) · [Claude Code skill locations](https://code.claude.com/docs/en/skills#choose-where-skills-load)
 3. If the agent can read files but has no skills installer, put the directory in a workspace it can access. Ask it to read `omnipdf/SKILL.md` before starting and to open the linked references for the requested operation. Running helpers requires shell access and dependencies in the agent’s execution environment. You can also run the helpers directly in a terminal.
 
+## Brand a report and chart its data
+
+Use a reusable brand profile, choose a theme, and tie each generated chart to its source CSV. An optional brief checks the PDF against the project requirements. The campaign example includes a baseline and revision under the same brief. [Build the branded campaign report](references/branded-authoring.md)
+
+## Resume a project and produce companion files
+
+Save the approved brief, sources and review progress between sessions. Optional helpers add SVG equations, annotated static forms, editable Word review and an MCP interface. [Project workflows](references/project-workflows.md) · [Optional authoring extensions](references/authoring-extensions.md)
+
 ## Build your first report
 
 Run the commands from the extracted `omnipdf` directory. If Python 3.11+, PyMuPDF, Pandoc 3.14+, Typst 0.15+, qpdf and Poppler are already available, run `python scripts/first_report.py` with that Python.

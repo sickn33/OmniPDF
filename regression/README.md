@@ -29,6 +29,8 @@ The test creates a two-page PDF, edits a separate copy, invokes OmniPDF's `inspe
 | typst-smoke | Native Typst article compilation, embedded math font and independent PDF checks |
 | typeset-profiles | Real Markdown conversion, source preservation, page and column geometry, citations, math, links and tags for the executable genre profiles. Requires PyMuPDF, Pandoc, Typst and WeasyPrint. |
 | authoring-integrity | Raw HTML routing, nested contents, profile-aware equation diagnostics and successful and rejected publication builds. |
+| branded-authoring | Both renderers, brand precedence, figure alternatives, original chart data hashes, brief requirements and revision preservation. Requires PyYAML for the YAML fixtures. |
+| authoring-extensions | Project recovery, source and editorial checks, static forms, chart and diagram geometry, MathJax, Word editing and MCP stdio. Set `NODE_PATH` to an installed MathJax module directory. See the [extension commands](../references/authoring-extensions.md) for per-route dependencies. |
 | long-documents | A multipage report, anonymous LaTeX paper and multilingual thesis with revisions, publication checks and independent content oracles. |
 | delivery | A blocked draft, repaired PDF, verified review receipt and negative controls for stale artifacts. |
 | general | Report creation, page operations, compression, OCR text and appearance, editing and redaction controls |
@@ -44,6 +46,8 @@ The test creates a two-page PDF, edits a separate copy, invokes OmniPDF's `inspe
 | layout | Page geometry, text flow, fonts and navigation with defective controls |
 
 The combined JSON contains `counts` with integer `pass`, `fail`, `skip` and `total` fields and a `results` array with `group`, `name`, `status` and `detail` for every check. Exit 0 means every check passed, 1 means at least one failed, and 2 means prerequisites prevented full coverage and all executed checks passed. An invalid child report or a crashed runner produces a failure.
+
+Run the [two-session behavior trial](behavior/README.md) separately with an authenticated Codex CLI. Its checks are scored on the produced artifacts.
 
 Place the tools required by each group on `PATH`. Use `--python` for optional Python libraries and `--pyhanko` for a separate signing environment. Use `--validator` for veraPDF, `--node-path` for Playwright, `--opendataloader` for its CLI and `--tex` for a TeX executable. Tectonic uses its local package cache. The [dependency guide](../references/dependencies.md) and `suite.py --help` list the remaining prerequisites and overrides. Each group's original entry point can also run independently.
 

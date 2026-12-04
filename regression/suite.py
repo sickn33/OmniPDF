@@ -16,6 +16,8 @@ GROUPS = {
     'typst-smoke': ('typst_smoke.py', ()),
     'typeset-profiles': ('typeset_profiles.py', ()),
     'authoring-integrity': ('authoring_integrity.py', ()),
+    'branded-authoring': ('branded_authoring.py', ()),
+    'authoring-extensions': ('authoring_extensions.py', ()),
     'long-documents': ('long_documents.py', ('tex',)),
     'delivery': ('delivery.py', ()),
     'general': ('run.py', ('outputs',)),
@@ -63,7 +65,7 @@ def exit_code(statuses):
 def run_group(group, args):
     relative, options = GROUPS[group]
     # These groups run a PDF helper with the selected inspection runtime.
-    uses_pdf_libraries = group in ('smoke', 'qpdf-smoke', 'typst-smoke', 'typeset-profiles', 'authoring-integrity',
+    uses_pdf_libraries = group in ('smoke', 'qpdf-smoke', 'typst-smoke', 'typeset-profiles', 'authoring-integrity', 'branded-authoring', 'authoring-extensions',
                                    'tagged', 'inventory', 'layout', 'live', 'long-documents', 'delivery')
     python = args.python if uses_pdf_libraries and args.python else sys.executable
     command = [python, str(ROOT / relative), '--json']

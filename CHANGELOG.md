@@ -1,5 +1,16 @@
 # OmniPDF release history
 
+## 1.7.0 · 2026-12-04
+
+- Add classic and editorial Markdown themes with reusable brand profiles.
+- Build and verify bar, horizontal bar, line, waterfall, donut and candlestick SVGs against pinned CSV data and audit the PDF figure tags.
+- Add an optional publication brief with verified requirements, review tasks, and profile-specific review guidance.
+- Include a revised synthetic marketing report with two brand profiles and three chart specifications.
+- Normalize supported beautiful-mermaid graph SVGs to static colors and check annotated diagram geometry.
+- Persist project inputs, decisions, open review tasks and candidate artifacts across sessions. Track optional research sources and check editorial revisions.
+- Add an optional MathJax route for WeasyPrint, a local MCP adapter, website brand candidates, static form previews and editable Word delivery.
+- Add two-session agent trials for drafting, a data revision, page limits, research uncertainty and resumed review.
+
 ## 1.6.1 · 2026-12-03
 
 - Verify body links when a document includes a table of contents. Generated entries no longer stand in for missing body headings.

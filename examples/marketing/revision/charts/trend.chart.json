@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "type": "line",
+  "data": "trend.csv",
+  "data_sha256": "0b4b944b0448c37f71044c1302b9bcff0235a2289baa82247285b268c51a586d",
+  "alt": "Line chart of qualified enquiries by week: 12, 17, 21, 26, and 31.",
+  "unit": "Qualified enquiries",
+  "locale": "en"
+}

@@ -85,3 +85,5 @@ Exit 0 records a clean automated result for the supplied identifiers and regions
 For a cover, render the original to determine whether artwork already extends beyond the requested trim. Where it does, set the boxes on the existing artwork without scaling it. Inspect all four bleed strips on the rendered proof; white margins on an originally full-bleed colored cover are a production defect.
 
 If validation tooling or trust material is unavailable, state which property remains unverified. A valid PDF syntax check, a metadata declaration, or a visually successful render cannot establish profile conformance.
+
+For a static form that has no AcroForm fields, [map and preview the fill boxes](authoring-extensions.md#preview-and-fill-a-static-form).

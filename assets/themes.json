@@ -1,0 +1,18 @@
+{
+  "classic": {
+    "ink": "#19242d",
+    "muted": "#41474c",
+    "accent": "#164b67",
+    "paper": "#ffffff",
+    "surface": "#e7f2ef",
+    "border": "#79818a"
+  },
+  "editorial": {
+    "ink": "#292219",
+    "muted": "#605344",
+    "accent": "#7d3726",
+    "paper": "#fcf8ef",
+    "surface": "#f0e5d6",
+    "border": "#92816c"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "type": "bar",
+  "data": "channels.csv",
+  "data_sha256": "4bebcd7cd2784dbb1d197ab15de839a76fdb9734d7857caf333f69b5ba581a98",
+  "alt": "Bar chart of qualified enquiries. Search 38, email 28, social 20.",
+  "unit": "Qualified enquiries",
+  "locale": "en"
+}

@@ -1,0 +1,9 @@
+schema: 1
+organization: Alder Planning Studio
+author: Campaign Measurement Team
+theme: editorial
+colors:
+  accent: "#783b58"
+lang: en
+paper: a4
+running_head: true

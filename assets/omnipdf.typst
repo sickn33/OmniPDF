@@ -3,8 +3,12 @@
 #let ragged-book = $if(omni-ragged-right)$true$else$false$endif$
 #let serif = ("Source Serif 4", "Noto Sans Arabic", "Noto Sans CJK SC", "Libertinus Serif")
 #let sans = ("Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC")
-#let ink = rgb("#19242d")
-#let accent = rgb("#164b67")
+#let ink = $if(omni-styled)$rgb("#$omni-ink$")$else$rgb("#19242d")$endif$
+#let accent = $if(omni-styled)$rgb("#$omni-accent$")$else$rgb("#164b67")$endif$
+#let muted = $if(omni-styled)$rgb("#$omni-muted$")$else$rgb("#41474c")$endif$
+#let paper-fill = $if(omni-styled)$rgb("#$omni-paper-color$")$else$none$endif$
+#let surface(default) = $if(omni-styled)$rgb("#$omni-surface$")$else$default$endif$
+#let border(default) = $if(omni-styled)$rgb("#$omni-border$")$else$default$endif$
 #let plain(content) = {
   if content.has("text") { content.text }
   else if content.has("children") { content.children.map(plain).join() }
@@ -19,6 +23,12 @@ $if(author)$
 $endif$
 )
 #set text(font: serif, size: 11pt, fill: ink, lang: "$omni-language$", $if(omni-region)$region: "$omni-region$", $endif$)
+$for(omni-chart-alts)$
+#show image.where(alt: plain([$omni-chart-alts$])): set text(font: sans)
+$endfor$
+$if(omni-brand-logo-alt)$
+#show image.where(alt: plain([$omni-brand-logo-alt$])): set image(fit: "contain")
+$endif$
 #set par(
   justify: book and not ragged-book,
   linebreaks: if book and not ragged-book { "optimized" } else { auto },
@@ -40,9 +50,10 @@ $endif$
   margin: if book { (inside: 22mm, outside: 16mm, top: 19mm, bottom: 22mm) }
           else { (x: 24mm, top: 22mm, bottom: 23mm) },
   numbering: "1",
+  fill: paper-fill,
   footer: context {
     let n = here().page()
-    set text(font: sans, size: 9pt, fill: rgb("#41474c"))
+    set text(font: sans, size: 9pt, fill: muted)
     if not filler(n) {
       let side = if not book { center } else if calc.odd(n) { right } else { left }
       align(side, counter(page).display())
@@ -58,7 +69,7 @@ $if(omni-running-head)$
       let active = if opening != none { opening } else { previous }
       let title = [$omni-title$]
       let label = if n == 1 or active == none or (book and calc.even(n)) { title } else { active.body }
-      set text(font: sans, size: 8.5pt, fill: rgb("#41474c"), hyphenate: false)
+      set text(font: sans, size: 8.5pt, fill: muted, hyphenate: false)
       align(if book and calc.odd(n) { right } else { left }, label)
     }
   },
@@ -71,7 +82,14 @@ $endif$
   above: if book { 24pt } else { 16pt },
   below: if book { 11pt } else { 7pt },
 )
-#show heading.where(level: 1): set text(size: if book { 19pt } else { 23pt })
+#show heading.where(level: 1): set text(size: if book { 19pt } else { 23pt }$if(omni-styled)$, fill: accent$endif$)
+$if(omni-styled)$
+#show title: set text(fill: accent)
+$endif$
+$if(omni-editorial)$
+#show title: set text(font: serif, weight: "bold")
+#show heading.where(level: 1): set text(font: serif, weight: "bold")
+$endif$
 #show heading.where(level: 2): set text(size: 16pt)
 #show heading.where(level: 3): set text(size: 13pt)
 #show heading.where(level: 4): set text(size: 11.5pt)
@@ -80,17 +98,17 @@ $endif$
 #show footnote.entry: set text(size: 9pt)
 #set footnote.entry(indent: .95em, gap: 5pt)
 #show footnote.entry: set par(justify: false, leading: .48em)
-#show quote.where(block: true): set block(inset: (left: 11pt), stroke: (left: .7pt + rgb("#a6afb2")))
+#show quote.where(block: true): set block(inset: (left: 11pt), stroke: (left: .7pt + border(rgb("#a6afb2"))))
 #show link: set text(fill: accent)
 #show raw: set text(font: ("Source Code Pro", "DejaVu Sans Mono"), size: 9pt)
-#show raw.where(block: true): set block(fill: rgb("#f2f4f4"), inset: 8pt, width: 100%, breakable: true)
+#show raw.where(block: true): set block(fill: surface(rgb("#f2f4f4")), inset: 8pt, width: 100%, breakable: true)
 #show math.equation: set text(font: ("STIX Two Math", "New Computer Modern Math"))
 #set list(marker: ([•], [–], [•]))
 #set terms(hanging-indent: 1.5em)
 #let table-inset = 5pt
-#set table(inset: (x: table-inset, y: 3pt), stroke: (x, y) => (bottom: .35pt + rgb("#bbc1c4")))
+#set table(inset: (x: table-inset, y: 3pt), stroke: (x, y) => (bottom: .35pt + border(rgb("#bbc1c4"))))
 #show table: set table(fill: (_, y) => if not book {
-  if y == 0 { rgb("#e3edf1") } else if calc.even(y) { rgb("#f2f6f7") }
+  if y == 0 { surface(rgb("#e3edf1")) } else if calc.even(y) { surface(rgb("#f2f6f7")) }
 })
 #set table.cell(breakable: false)
 #show table: set text(size: 9.5pt, number-width: "tabular")
@@ -99,7 +117,7 @@ $endif$
 #show figure.where(kind: table): set figure.caption(position: top)
 #show figure.where(kind: table): set block(breakable: true)
 #show figure.caption: set text(size: 9.5pt)
-#let takeaway-block(body) = block(width: 100%, breakable: false, inset: 9pt, fill: rgb("#e7f2ef"), body)
+#let takeaway-block(body) = block(width: 100%, breakable: false, inset: 9pt, fill: surface(rgb("#e7f2ef")), body)
 #let horizontalRule = line(start: (25%, 0%), end: (75%, 0%))
 #let divider = if "divider" in std { std.divider } else { horizontalRule }
 
@@ -200,7 +218,7 @@ $if(recipient)$
   block(
     breakable: false,
     below: 14pt,
-    stroke: if right-to-left { (right: 1pt + rgb("#79818a")) } else { (left: 1pt + rgb("#79818a")) },
+    stroke: if right-to-left { (right: 1pt + border(rgb("#79818a"))) } else { (left: 1pt + border(rgb("#79818a"))) },
     inset: if right-to-left { (right: 11pt) } else { (left: 11pt) },
   )[
     $for(recipient)$$recipient$$sep$#linebreak()$endfor$
@@ -215,6 +233,12 @@ $if(omni-thesis)$
 #align(center)[
 #set par(leading: .52em, spacing: 1.05em)
 #v(1fr)
+$endif$
+$if(omni-brand-logo)$
+$omni-brand-logo$ #parbreak()
+$endif$
+$if(omni-organization)$
+#text(font: sans, size: 10pt, fill: muted, weight: "semibold")[$omni-organization$] #parbreak()
 $endif$
 $if(title)$
 #title()[$title$]
@@ -250,7 +274,7 @@ $abstract$
 $endif$
 $elseif(omni-article)$
 $if(abstract)$
-#line(length: 100%, stroke: .5pt + rgb("#a7b6ba"))
+#line(length: 100%, stroke: .5pt + border(rgb("#a7b6ba")))
 *$omni-abstract-label$.* $abstract$
 #parbreak()
 $endif$

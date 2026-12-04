@@ -36,3 +36,10 @@ External programs and libraries
   installations follow their own upstream terms. See references/dependencies.md
   for per-route installation instructions, and references/provenance.md for the
   consulted skill inventory.
+
+Kami authoring
+  The chart axis scale and beautiful-mermaid normalization adapt techniques
+  from Kami, Copyright (c) 2026 Tw93, under the MIT license. OmniPDF uses its
+  own renderer integration, CSV verification, bundled fonts and palettes.
+  Source: https://github.com/tw93/Kami/tree/4cd618e2462ea93d7b79d3f47259357ced269105
+  License: licenses/kami.txt

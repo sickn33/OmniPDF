@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "type": "waterfall",
+  "data": "bridge.csv",
+  "data_sha256": "d7eeea31b0a0bd0ceead84398c8748b5cea567b7d7bfc83a29af62e76b0a1bd0",
+  "alt": "Allocation bridge in EUR: 1,800 opening, plus 500 search, minus 150 social, plus 200 remarketing, total 2,350.",
+  "unit": "Allocation (EUR)",
+  "locale": "en"
+}

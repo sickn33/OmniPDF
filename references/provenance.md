@@ -39,3 +39,11 @@ The following sources informed the workflow and regression criteria. OmniPDF use
 - The full package’s `regression/build_cleared_fixtures.py` rebuilds the specialized PDF/A, PDF/UA, keyboard and two general controls from synthetic text and project inputs. It uses PDF/A's unmodified [sRGB2014 ICC profile](https://registry.color.org/rgb-registry/srgbprofiles) through WeasyPrint.
 - The [Office math example](../assets/native-math.pptx) is an original synthetic slide with an editable OMML matrix and radical. It uses the basic `python-pptx` 1.0.2 default presentation structure under the [upstream MIT license](../licenses/python-pptx.txt). The generic printer settings and thumbnail were removed.
 - The regression inputs and expected outputs use synthetic records, tables, signs and identifiers. The specialist signature uses a synthetic self-signed identity. Consulted skill files, external binaries, private source PDFs and other projects' fonts and samples are outside the package.
+
+## Kami authoring
+
+OmniPDF 1.7.0 adapts the axis steps and chart verification approach from Kami,
+and resolves beautiful-mermaid colors using the same two-color sRGB model. It
+adds original CSV fingerprints, explicit numeric locale, PDF figure checks and
+OmniPDF theme roles and fonts. The brief and brand schemas are OmniPDF's own.
+[Upstream snapshot](https://github.com/tw93/Kami/tree/4cd618e2462ea93d7b79d3f47259357ced269105) · [MIT notice](../licenses/kami.txt)

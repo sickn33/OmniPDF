@@ -1,7 +1,7 @@
 ---
 name: omnipdf
 metadata:
-  version: "1.6.1"
+  version: "1.7.0"
 license: MIT
 description: Create and typeset PDFs, merge, split, extract, reorder, rotate or delete pages, fill forms, watermark, stamp, sign, redact, encrypt, compress, compare and convert PDFs, scans, images, tables and Markdown. Use for PDF layout, scientific LaTeX preprints, OCR, PDF/A and accessible PDF/UA. In italiano, usa per impaginare, unire, dividere, estrarre, riordinare, ruotare, eliminare o numerare pagine, compilare, firmare, oscurare, comprimere o convertire PDF e rendere ricercabili le scansioni.
 ---
@@ -17,6 +17,9 @@ Choose the output by its intended use. A searchable facsimile preserves page app
 | Writing, typesetting equations in any genre, exporting Office files, Markdown or a web page | [Authoring and typography](references/layout.md) and the [editable genre presets](references/genre-presets.md) |
 | Preparing a scientific preprint or compiling LaTeX with equations, figures and citations | [Scientific preprints in LaTeX](references/scientific-preprints.md) |
 | Typesetting a manuscript as a letter, thesis, scientific article or another named genre | [Markdown authoring profiles](references/typeset-profiles.md) |
+| Applying a brand or theme, drawing a chart from CSV, or checking a design brief | [Branded and data-driven authoring](references/branded-authoring.md) |
+| Resuming a long manuscript, tracking sources or reviewing copy | [Project state and source review](references/project-workflows.md) |
+| Preparing a static form, SVG math, a diagram or an editable Word companion | [Optional authoring extensions](references/authoring-extensions.md) |
 | Selecting a writing structure, publication convention or submission standard by genre | [Editorial guides by genre and destination](references/editorial-guides.md) |
 | Converting PDF to Markdown, DOCX, editable PowerPoint (PPTX), HTML, JSON, CSV or searchable text, including OCR | [Extraction and reconstruction](references/extraction.md) |
 | Making an image-only scan searchable while preserving appearance | Start from the original raster at its native resolution using `ocrmypdf --output-type pdf --optimize 0 -l LANGUAGE source.pdf searchable.pdf`. Check the final pixels and exact visible anchors, including diacritics. [OCR verification](references/extraction.md#ocr-and-searchable-facsimiles) |

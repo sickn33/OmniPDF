@@ -222,7 +222,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             fontconfig fonts-dejavu-core ghostscript libharfbuzz-subset0 \
-            libpango-1.0-0 libpangoft2-1.0-0 poppler-utils qpdf
+            libpango-1.0-0 libpangoft2-1.0-0 libreoffice-writer poppler-utils qpdf
           python -m pip install -r regression/requirements-linux.txt
       - name: Install verified Pandoc and Typst builds
         run: |
@@ -261,7 +261,7 @@ jobs:
         run: |
           python regression/suite.py --group qpdf-smoke --group typst-smoke --group general --group incremental \
             --group inventory --group tagged --group verifiers --group stamps --group layout \
-            --group typeset-profiles --group authoring-integrity --json | tee "$RUNNER_TEMP/linux-layout-and-operations.json"
+            --group typeset-profiles --group authoring-integrity --group branded-authoring --json | tee "$RUNNER_TEMP/linux-layout-and-operations.json"
       - name: Test revised long documents and delivery receipts
         shell: bash
         run: |
@@ -270,15 +270,20 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22.22.0'
-      - name: Install Chromium for local HTML capture
+      - name: Install Chromium and the optional math renderer
         run: |
-          npm install --prefix "$RUNNER_TEMP/omnipdf-browser" --no-save --ignore-scripts playwright@1.65.2
+          npm install --prefix "$RUNNER_TEMP/omnipdf-browser" --no-save --ignore-scripts playwright@1.65.2 mathjax-full@3.2.2
           "$RUNNER_TEMP/omnipdf-browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Test editing and local HTML capture
         shell: bash
         run: |
           python regression/suite.py --group operations \
             --node-path "$RUNNER_TEMP/omnipdf-browser/node_modules" --json | tee "$RUNNER_TEMP/linux-browser-and-editing.json"
+      - name: Test authored extensions and project recovery
+        shell: bash
+        run: |
+          NODE_PATH="$RUNNER_TEMP/omnipdf-browser/node_modules" python regression/suite.py --group authoring-extensions \
+            --json | tee "$RUNNER_TEMP/linux-authoring-extensions.json"
       - name: Retain Linux regression evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -288,6 +293,7 @@ jobs:
             ${{ runner.temp }}/linux-layout-and-operations.json
             ${{ runner.temp }}/linux-browser-and-editing.json
             ${{ runner.temp }}/linux-long-documents-and-delivery.json
+            ${{ runner.temp }}/linux-authoring-extensions.json
           if-no-files-found: warn
       - name: Rebuild and verify the sample gallery
         run: python scripts/gallery.py --check
@@ -308,4 +314,4 @@ jobs:
           cd "$runtime/omnipdf"
           env -u PYTHONPATH python scripts/first_report.py first-report.pdf
           python -m zipfile -e "$kit" "$runtime"
-          env -u PYTHONPATH python regression/suite.py --group authoring-integrity --json
+          env -u PYTHONPATH python regression/suite.py --group authoring-integrity --group branded-authoring --json

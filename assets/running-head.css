@@ -11,11 +11,11 @@ head > title, .running-title {
 }
 head > title { string-set: document-title content(text), chapter content(text); }
 .running-title { string-set: document-title attr(data-title), chapter attr(data-title); }
-.chapter-opening:not(.unlisted), body > h1:not(.document-title):not(.unlisted) {
+:is(h1, h2, h3, h4, h5, h6).chapter-opening:not(.unlisted), body > h1:not(.document-title):not(.unlisted) {
   string-set: chapter content(text);
 }
 @page {
-  @top-left { content: string(chapter, first); font: 8.5pt "Source Sans 3", sans-serif; color: #41474c; }
+  @top-left { content: string(chapter, first); font: 8.5pt "Source Sans 3", sans-serif; color: var(--omni-muted, #41474c); }
 }
 @page :blank {
   @top-left { content: none; }

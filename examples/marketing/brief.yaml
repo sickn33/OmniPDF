@@ -1,0 +1,25 @@
+schema: 1
+profile: report
+lang: en
+paper: a4
+max_pages: 3
+audience: Campaign director approving the next allocation
+purpose: Compare channels, review the trend, and reconcile the allocation
+tone: Direct and evidence-led
+required_headings:
+  - Channel efficiency
+  - Weekly trend
+  - Allocation bridge
+required_text:
+  - Keep the observation window fixed during the next review.
+required_rows:
+  - [Search, "760", "38"]
+  - [Email, "420", "28"]
+required_charts:
+  - charts/channels.chart.json
+  - charts/trend.chart.json
+  - charts/bridge.chart.json
+chart_data_sha256:
+  charts/channels.chart.json: 4bebcd7cd2784dbb1d197ab15de839a76fdb9734d7857caf333f69b5ba581a98
+review:
+  - Compare all category labels, units and totals with the CSV snapshots at final reading size.

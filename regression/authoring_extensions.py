@@ -1,0 +1,263 @@
+"""Verify recovered projects, research, rendering adapters, native forms and Word."""
+
+import argparse
+import asyncio
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+from zipfile import ZipFile
+
+import pymupdf as pdf
+
+ROOT = Path(__file__).resolve().parents[1]
+SKILL = ROOT / "scripts"
+
+
+def cli(tool, *args):
+    return subprocess.run([sys.executable, SKILL / tool, *args], capture_output=True, encoding="utf-8", timeout=150)
+
+
+def data(path, value):
+    path.write_text(json.dumps(value), encoding="utf-8")
+    return path
+
+
+def ready(proc):
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout)
+
+
+def resume(work):
+    source = work / "report.md"
+    shutil.copyfile(ROOT / "examples/first-report.md", source)
+    target = work / "candidate.pdf"
+    state = work / "state.json"
+    assert cli("typeset.py", source, target, "--quality", "publication", "--engine", "typst").returncode == 0
+    ready(cli("project_state.py", state, "init", "--manuscript", "report.md"))
+    ready(cli("project_state.py", state, "note", "decision", "Approve the pilot budget layout."))
+    attach = (state, "attach", "candidate.pdf", "candidate.qa.json", "--previews", "candidate.qa-pages")
+    assert ready(cli("project_state.py", *attach))["remaining_pages"] == [1]
+    result = ready(cli("project_state.py", state, "review", "--page", "1"))
+    for category in result["remaining_manual_checks"]:
+        ready(cli("project_state.py", state, "review", "--check", category, "Synthetic review fixture."))
+    result = ready(cli("project_state.py", *attach))
+    assert result["status"] == "review-complete" and not result["remaining_pages"]
+    assert ready(cli("project_state.py", state, "receipt", "review.json"))["status"] == "verified-delivery"
+    source.write_text(source.read_text() + "\nThe later edit changes the build.\n", encoding="utf-8")
+    result = ready(cli("project_state.py", state, "status"))
+    assert result["status"] == "stale" and result["changed_files"] == ["report.md"]
+    assert cli("project_state.py", state, "receipt", "stale.json").returncode == 1
+    revised = work / "revised.pdf"
+    assert cli("typeset.py", source, revised, "--quality", "publication", "--engine", "typst").returncode == 0
+    assert ready(cli("project_state.py", state, "attach", "revised.pdf", "revised.qa.json",
+                     "--previews", "revised.qa-pages"))["remaining_pages"] == [1]
+    return "Recovered verified progress across CLI sessions and invalidated it after a changed manuscript"
+
+
+def sources(work):
+    ledger = work / "ledger.txt"
+    ledger.write_text("Complete log, 41 readings.", encoding="utf-8")
+    register = data(work / "sources.json", {"schema": 1, "sources": [
+        {"id": "log", "location": "ledger.txt", "version": "2026-12", "consultation": "full-text",
+         "sha256": hashlib.sha256(ledger.read_bytes()).hexdigest()}],
+        "claims": [{"id": "readings", "section": "Results", "text": "41 readings",
+                    "evidence": [{"source": "log", "locator": "Paragraph 1"}]},
+                   {"id": "missing", "section": "Results", "text": "62% attributed to the second channel"}]})
+    initial = cli("source_register.py", register)
+    assert initial.returncode == 2 and json.loads(initial.stdout)["claims"][0]["status"] == "linked"
+    ledger.write_text("Complete log, 42 readings.", encoding="utf-8")
+    altered = cli("source_register.py", register)
+    assert altered.returncode == 2 and json.loads(altered.stdout)["source_changes"] == [{"source": "log", "issue": "changed"}]
+    original, revision = work / "base.md", work / "new.md"
+    original.write_text("The approved value is 41.", encoding="utf-8")
+    revision.write_text("Approved value: 42.", encoding="utf-8")
+    result = ready(cli("editorial_review.py", original, "--revision", revision, "--sources", register))
+    assert any(item["category"] == "protected-details" and item["removed"] == {"41": 1} for item in result["observations"])
+    assert any(item["category"] == "source" and item["id"] == "missing" for item in result["observations"])
+    return "Linked consulted passages, flagged changed and missing evidence, and detected an altered amount"
+
+
+def brand_graph(work):
+    html = work / "site.html"
+    html.write_text('<title>Harbor Company</title><meta name="theme-color" content="#654321">'
+                    '<style>p{font-family:Source Sans 3,sans-serif}</style><img alt="Logo" src="/wordmark.png">')
+    answer = ready(cli("brand_extract.py", "--html", html, "--base-url", "https://example.org"))
+    assert answer["status"] == "needs-brand-review" and answer["color_candidates"][0] == "#654321"
+    assert answer["font_candidates"][0] == "Source Sans 3" and answer["logo_candidates"] == ["https://example.org/wordmark.png"]
+    svg = work / "diagram.svg"
+    graph = """<svg xmlns="http://www.w3.org/2000/svg"><g data-omni-node="a" data-omni-box="0 0 20 20"/>
+    <g data-omni-node="b" data-omni-box="90 0 20 20"/><g data-omni-node="c" data-omni-box="40 30 20 20"/>
+    <path data-omni-edge="a-b" data-omni-from="a" data-omni-to="b" data-omni-segment="20 10 90 10"/></svg>"""
+    svg.write_text(graph)
+    assert ready(cli("diagram_geometry.py", svg))["status"] == "pass"
+    svg.write_text(graph.replace("40 30 20 20", "40 0 20 20"))
+    collision = cli("diagram_geometry.py", svg)
+    assert collision.returncode == 1 and json.loads(collision.stdout)["findings"][0]["code"] == "edge-crosses-node"
+    return "Extracted a reviewable website palette and found a connecting edge that crossed an unrelated node"
+
+
+def static_form(work):
+    source = work / "static.pdf"
+    with pdf.open() as document:
+        for rotation in (0, 90, 180, 270):
+            page = document.new_page(width=320, height=266)
+            page.insert_text((37, 45), "Application register")
+            page.set_cropbox(pdf.Rect(10, 10, 305, 253))
+            page.set_rotation(rotation)
+        document.save(source)
+    fields = [{"id": f"field-{n}", "page": n, "rect": [80, 95, 205, 127], "value": f"Entry {n}"} for n in range(1,5)]
+    mapping = data(work / "mapping.json", {"schema": 1, "fields": fields})
+    preview = work / "previews"
+    approval = ready(cli("static_form.py", "preview", source, mapping, preview))["approval"]
+    assert len(list(preview.glob("*.png"))) == 4
+    output = work / "filled.pdf"
+    assert ready(cli("static_form.py", "fill", source, mapping, output, "--approval", approval))["fields"] == 4
+    with pdf.open(output) as document:
+        for index, page in enumerate(document, 1):
+            area = page.search_for(f"Entry {index}")[0] * page.rotation_matrix
+            assert area.width > area.height and pdf.Rect(fields[index-1]["rect"]).contains(area)
+    fields[0]["rect"][2] = 87
+    data(mapping, {"schema": 1, "fields": fields})
+    assert "approval" in cli("static_form.py", "fill", source, mapping, work/"stale.pdf", "--approval", approval).stderr
+    assert "does not fit" in cli("static_form.py", "preview", source, mapping, work/"overflow").stderr
+    return "Checked placement on four cropped rotations and rejected stale approval and text overflow"
+
+
+def svg_math(work):
+    source = work / "math.md"
+    source.write_text("""
+# Calculation
+
+The adjusted value follows [$E=mc^2$]{alt="Energy equals mass times speed of light squared"}. Confirm the units on both sides before copying the calculated result.
+
+[$$x=\\frac{3}{2}$$]{alt="x equals three halves"}
+
+Retain the formula and its explanation together. The typeset result should keep the fraction bar and preserve the formula for a reader using assistive technology.
+""", encoding="utf-8")
+    output = work / "math.pdf"
+    result = cli("typeset.py", source, output, "--engine", "weasyprint", "--profile", "manual",
+                 "--math-svg", "--quality", "publication")
+    assert result.returncode == 0, result.stderr
+    report = json.loads(output.with_suffix(".qa.json").read_text())
+    assert len(report["checks"]["math_svg"]["equations"]) == 2
+    with pdf.open(output) as document:
+        alts = {document.xref_get_key(xref, "Alt")[1] for xref in range(1, document.xref_length())}
+        assert {"Energy equals mass times speed of light squared", "x equals three halves"} <= alts
+    source.write_text(source.read_text().replace("E=mc^2", "\\unrecognizedOmniCommand"), encoding="utf-8")
+    assert "MathJax could not render" in cli("typeset.py", source, work/"broken.pdf", "--engine",
+                                             "weasyprint", "--profile", "manual", "--math-svg").stderr
+    return "WeasyPrint rendered inline and block equations with tagged alternatives and stopped on invalid TeX"
+
+
+def extra_charts(work):
+    for kind, csv in (
+        ("hbar", "category,Revenue\nA,40\nB,-20\n"),
+        ("donut", "category,Revenue\nA,40\nB,30\nC,30\n"),
+        ("candlestick", "category,open,high,low,close\nDay 1,40,52,34,48\nDay 2,48,54,30,37\n"),
+    ):
+        raw = csv.encode()
+        values = work / f"{kind}.csv"
+        values.write_bytes(raw)
+        spec = data(work / f"{kind}.json", {"schema": 1, "type": kind, "data": values.name, "alt": "Test values",
+                                          "data_sha256": hashlib.sha256(raw).hexdigest()})
+        svg = work / f"{kind}.svg"
+        ready(cli("chart.py", "build", spec, svg))
+        assert ready(cli("chart.py", "check", spec, svg))["status"] == "verified"
+    return "Horizontal bars, an annular share chart and candlestick marks rebuilt from pinned data"
+
+
+def word(work):
+    from docx import Document
+
+    source = work / "source.md"
+    source.write_text("# Ledger\n\nThe budget remains 41 units.\n\n| Record | Value |\n|---|---:|\n| Test | 41 |\n")
+    first = work / "first.docx"
+    assert ready(cli("docx_delivery.py", source, first, work/"first.pdf", "--expect-text", "41 units"))["status"] == "exported"
+    edited = work / "word-edited.docx"
+    document = Document(first)
+    paragraph = next(paragraph for paragraph in document.paragraphs if "41 units" in paragraph.text)
+    paragraph.text = paragraph.text.replace("41 units", "43 units")
+    document.save(edited)
+    reviewed = work / "reviewed.docx"
+    result = ready(cli("docx_delivery.py", edited, reviewed, work/"revised.pdf",
+                       "--comment", "Ledger", "Cross-check the ledger.", "--replace", "43 units", "44 units"))
+    assert result["tracked_changes"] == 2 and result["comments_added"] == 1
+    with ZipFile(reviewed) as package:
+        markup = package.read("word/document.xml")
+        assert b"<w:del " in markup and b"<w:ins " in markup and "word/comments.xml" in package.namelist()
+    assert len(Document(reviewed).tables) == 1
+    return "Re-exported a subsequent Word edit, preserved its table and recorded a comment and tracked replacement"
+
+
+def mcp_check(work):
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    shutil.copyfile(ROOT / "examples/first-report.md", work/"report.md")
+
+    async def probe():
+        params = StdioServerParameters(command=sys.executable,
+                                       args=[str(SKILL/"mcp_server.py"), "--workspace", str(work)],
+                                       env=dict(os.environ))
+        async with stdio_client(params) as streams:
+            async with ClientSession(*streams) as session:
+                await session.initialize()
+                keys = {item.name for item in (await session.list_tools()).tools}
+                assert {"profiles", "doctor", "render", "preview", "check_delivery"} <= keys
+                result = await session.call_tool("render", {"source": "report.md", "output": "result.pdf", "engine": "typst"})
+                assert not result.isError and (work/"result.pdf").is_file(), result
+                result = await session.call_tool("preview", {"path": "result.qa-pages/page-0001.png"})
+                assert not result.isError and result.content[0].type == "image"
+                rejected = await session.call_tool("render", {"source": "../outside.md", "output": "wrong.pdf"})
+                assert rejected.isError and not (work/"wrong.pdf").exists()
+
+    asyncio.run(probe())
+    return "Called an actual MCP stdio server for PDF generation and preview and checked project path bounds"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+    base = ("pandoc", "typst", "qpdf", "pdffonts", "pdftotext", "pdfinfo")
+    cases = [
+        ("resume a reviewed project", resume, base, None),
+        ("source evidence and editorial review", sources, (), None),
+        ("brand candidates and diagram geometry", brand_graph, (), None),
+        ("static form review and fill", static_form, ("qpdf",), None),
+        ("WeasyPrint SVG math", svg_math, ("pandoc","weasyprint","node","qpdf","pdffonts","pdftotext","pdfinfo"),
+            lambda: subprocess.run(["node","-p","require.resolve('mathjax-full/js/mathjax.js')"],
+                                   capture_output=True).returncode == 0),
+        ("three more chart types", extra_charts, (), None),
+        ("editable Word review and re-export", word, ("pandoc","soffice","qpdf","pdftotext"),
+            lambda: importlib.util.find_spec("docx") is not None),
+        ("MCP authoring over stdio", mcp_check, base, lambda: importlib.util.find_spec("mcp") is not None),
+    ]
+    rows = []
+    for name, run, commands, optional in cases:
+        missing = [command for command in commands if not shutil.which(os.environ.get("OMNIPDF_" + command.upper(), command))]
+        if missing or (optional is not None and not optional()):
+            rows.append({"name": name, "status": "skip", "detail": "Missing " + (", ".join(missing) or "optional library")})
+            continue
+        try:
+            with tempfile.TemporaryDirectory(prefix="omni extensions café ") as candidate:
+                info = run(Path(candidate))
+            rows.append({"name": name, "status": "pass", "detail": info})
+        except Exception as error:
+            rows.append({"name": name, "status": "fail", "detail": f"{type(error).__name__}: {error}"})
+    if args.json:
+        print(json.dumps(rows, indent=2))
+    else:
+        for item in rows:
+            print(f"{item['status'].upper()} {item['name']}: {item['detail']}")
+    return 1 if any(row["status"] == "fail" for row in rows) else 2 if any(row["status"] == "skip" for row in rows) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

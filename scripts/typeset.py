@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 from publish_pdf import publish_new
+from authoring_config import AuthoringInputs
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -117,12 +118,14 @@ def markdown_metadata(args, source, pandoc):
     doc = json.loads(run([pandoc, "--from", "markdown+smart", "--to", "json", source],
                          capture_output=True).stdout)
     meta = doc["meta"]
+    args.design.apply_markdown(args, source, meta, meta_text, PAPER_SIZES)
     heading_blocks = ast_nodes(doc["blocks"]) if args.profile in {"book", "thesis"} else iter(doc["blocks"])
     h1 = [block for block in heading_blocks if block["t"] == "Header" and block["c"][0] == 1]
     title = args.title or meta_text(meta.get("title")).strip()
     if not title:
         title = (meta_text(h1[0]["c"][2]).strip() if h1 else "") or source.stem
     language = args.lang or meta_text(meta.get("lang")) or "en"
+    args.design.lang = language
     match = LANGUAGE.fullmatch(language)
     if not match:
         raise ValueError(f"Unsupported language tag {language!r}. Use e.g. en, it, ar or zh-Hans.")
@@ -194,7 +197,7 @@ def compatible_markdown(args, doc, engine, typst):
     has_math = any(node["t"] == "Math" for node in nodes)
     html_formats = {"html", "html5"}
     if (args.engine == "auto" and engine == "typst" and args.profile != "scientific-article"
-            and raw_formats and raw_formats <= html_formats and not has_math):
+            and raw_formats and raw_formats <= html_formats and (not has_math or args.math_svg)):
         engine = "weasyprint"
     accepted = {"typst"} if engine == "typst" else html_formats
     incompatible = raw_formats - accepted
@@ -202,7 +205,7 @@ def compatible_markdown(args, doc, engine, typst):
         detail = ", ".join(sorted(incompatible))
         raise ValueError(f"{engine} cannot preserve Markdown raw content in {detail} format. "
                          "Replace the raw block or inline with native Markdown, or use a profile and engine that support it.")
-    if engine == "weasyprint" and has_math:
+    if engine == "weasyprint" and has_math and not args.math_svg:
         suggestion = ("Use --engine typst without --css, or supply equations as described SVG images."
                       if args.profile in TYPST_PROFILES and not raw_formats
                       else "Provide the equations as pre-rendered SVGs with alternative text, or use a Typst-capable profile.")
@@ -241,7 +244,8 @@ def render_markdown(args, source, intermediate, engine, doc, pandoc):
     ast = json.dumps(doc, ensure_ascii=False)
     work = intermediate.parent
     command = [pandoc, "--from", "json", "--standalone", "--output", intermediate,
-               "--resource-path", str(source.parent), "--lua-filter", ASSETS / "authoring.lua"]
+               "--resource-path", os.pathsep.join(map(str, (work, source.parent))),
+               "--lua-filter", ASSETS / "authoring.lua"]
     if args.quality:
         command.append("--fail-if-warnings")
     if engine == "typst":
@@ -310,12 +314,14 @@ def render_latex(args, source, work):
 
 
 def render(args, source, work):
+    markdown = source.suffix.lower() in MARKDOWN
+    if not markdown and any((args.theme, args.brand, args.brief, args.accent, args.author, args.organization, args.logo, args.math_svg)):
+        raise ValueError("Theme, brand and brief options require the Markdown authoring route.")
     if source.suffix.lower() == ".tex":
         return render_latex(args, source, work)
     if args.engine == "tectonic":
         raise ValueError("The Tectonic route requires a .tex source.")
     verify_bundled_fonts()
-    markdown = source.suffix.lower() in MARKDOWN
     native_typst = source.suffix.lower() == ".typ"
     if not markdown and not native_typst and source.suffix.lower() not in HTML:
         raise ValueError("Choose a Markdown, HTML, Typst or LaTeX source.")
@@ -324,6 +330,9 @@ def render(args, source, work):
         raise ValueError("The scientific-article profile requires Typst. Select --engine typst without --css.")
     if not markdown and args.profile not in {"report", "book"}:
         raise ValueError(f"The {args.profile} profile accepts Markdown. Set layout in native HTML or Typst sources.")
+    if markdown:
+        pandoc = tool("pandoc")
+        doc = markdown_metadata(args, source, pandoc)
     if args.one_column and (not markdown or args.profile != "scientific-article"):
         raise ValueError("--one-column requires a Markdown scientific-article.")
     if args.paper and not markdown:
@@ -338,9 +347,6 @@ def render(args, source, work):
         raise ValueError("--inline-slide-title is available for Markdown slides.")
     if args.paper and args.profile == "slides":
         raise ValueError(f"The {args.profile} profile has a fixed page size.")
-    if markdown:
-        pandoc = tool("pandoc")
-        doc = markdown_metadata(args, source, pandoc)
     typst = typst_available() if (args.engine != "weasyprint" and supports_typst and not args.css
                                   and (markdown or native_typst)) else None
     engine = args.engine
@@ -361,6 +367,17 @@ def render(args, source, work):
         raise ValueError("Set profile and page furniture in the native Typst source.")
     candidate = work / "candidate.pdf"
     if markdown:
+        from authoring_brief import read_brief
+
+        args.design.add_logo(doc["meta"], engine)
+        args.design.prepare_charts(doc, source, engine, ast_nodes, meta_text)
+        if engine == "weasyprint" and args.math_svg:
+            from authoring_math import apply_math
+            apply_math(doc, args.design, run, tool, ast_nodes)
+        if args.brief:
+            default_paper = {"book": "a5", "thesis": "letter", "poster": "a2", "slides": "slides"}
+            read_brief(args.design, args, doc, ast_nodes, meta_text,
+                       args.paper or default_paper.get(args.profile, "a4"))
         intermediate = work / ("work.typ" if engine == "typst" else "work.html")
         render_markdown(args, source, intermediate, engine, doc, pandoc)
         if args.quality or args.keep_work:
@@ -388,6 +405,8 @@ def render(args, source, work):
             command += ["--stylesheet", profile_stylesheet(work, args)]
         if args.running_head:
             command += ["--stylesheet", ASSETS / "running-head.css"]
+        if args.design.styled:
+            command += ["--stylesheet", args.design.stylesheet()]
         if args.css:
             command += ["--stylesheet", args.css.resolve(strict=True)]
         command += ["--pdf-variant", "pdf/ua-1"] if args.pdf_ua else ["--pdf-tags"]
@@ -408,7 +427,15 @@ def main():
     parser.add_argument("--title")
     parser.add_argument("--toc", action="store_true")
     parser.add_argument("--toc-depth", type=int, choices=range(1, 7), default=6)
-    parser.add_argument("--running-head", action="store_true")
+    parser.add_argument("--running-head", action=argparse.BooleanOptionalAction)
+    parser.add_argument("--theme", choices=("classic", "editorial"), help="Choose a shared Markdown palette")
+    parser.add_argument("--brand", type=Path, help="Use a project brand profile (JSON or YAML)")
+    parser.add_argument("--brief", type=Path, help="Apply a publication brief (JSON or YAML)")
+    parser.add_argument("--math-svg", action="store_true", help="Render Markdown equations with optional MathJax under WeasyPrint")
+    parser.add_argument("--accent", help="Override the theme accent as #RRGGBB")
+    parser.add_argument("--author", help="Override Markdown author metadata and credit")
+    parser.add_argument("--organization", help="Override the Markdown organization credit")
+    parser.add_argument("--logo", type=Path, help="Override the Markdown brand logo (local PNG or JPEG)")
     parser.add_argument("--one-column", action="store_true", help="Use one body column for a scientific article")
     parser.add_argument("--paper", type=str.lower, choices=PAPER_SIZES,
                         help="Override the paper size for a Markdown print profile")
@@ -442,6 +469,8 @@ def main():
     parser.add_argument("--expect-head", action="append", default=[], metavar="PAGE=TEXT",
                         help="Check the exact running-head text on this page")
     args = parser.parse_args()
+    if args.brief:
+        args.quality = "publication"
     try:
         source = args.source.resolve(strict=True)
         output = args.output.parent.resolve() / args.output.name
@@ -493,6 +522,7 @@ def main():
 
 
 def complete_build(args, source, work, output, qpdf, validator):
+    args.design = AuthoringInputs(work)
     if args.quality:
         from publication_checks import digest, publish_previews, publish_report, verify
         source_hash = digest(source)
@@ -500,6 +530,7 @@ def complete_build(args, source, work, output, qpdf, validator):
     keep_attempted = False
     try:
         candidate, engine = render(args, source, work)
+        args.design.verify_inputs()
         phase = "verification"
         if qpdf:
             page_count = int(run([qpdf, "--show-npages", candidate], capture_output=True).stdout)
@@ -513,6 +544,7 @@ def complete_build(args, source, work, output, qpdf, validator):
                             weasy_environment)
             if source_hash != report["source_sha256"] or source_hash != digest(source):
                 raise ValueError("The manuscript changed during the build. Repeat the checks with a stable source.")
+            args.design.verify_inputs()
             publish_previews(work, args.preview_dir)
             if report["status"] == "checks-failed":
                 publish_report(report, work, args.report)

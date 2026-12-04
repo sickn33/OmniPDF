@@ -19,6 +19,12 @@ $if(sender)$<address class="letter-sender">$for(sender)$$sender$$sep$<br>$endfor
 $if(recipient)$<address class="letter-recipient">$for(recipient)$$recipient$$sep$<br>$endfor$</address>$endif$
 $if(date)$<p class="letter-date">$date$</p>$endif$
 $endif$
+$if(omni-brand-logo)$
+<p class="omni-brand-lockup">$omni-brand-logo$</p>
+$endif$
+$if(omni-organization)$
+<p class="omni-brand-credit">$omni-organization$</p>
+$endif$
 $if(title)$
 <header id="title-block-header">
 <h1 class="title">$title$</h1>
