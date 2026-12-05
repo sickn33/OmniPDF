@@ -1,4 +1,8 @@
 """Test publication and delivery receipts against omitted content and stale bytes."""
+
+if not __debug__:
+    raise SystemExit("Run regressions without -O or PYTHONOPTIMIZE so all checks execute.")
+
 import argparse
 import hashlib
 import json
@@ -8,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = Path(__file__).resolve().parent / "delivery-fixture"
@@ -45,7 +50,7 @@ def run_trial(work):
     review = {"schema": 1, "candidate_sha256": sha,
               "pages": [{"page": f["page"], "preview_sha256": f["sha256"], "outcome": "pass"}
                         for f in report["visual_review"]["previews"]],
-              "manual_review": {category: "Synthetic fixture review"
+              "manual_review": {category: {"outcome": "pass", "note": "Synthetic fixture review"}
                                 for category in report["checks"]["source_anchors"].get("manual_review", {})}}
     delivery = [ROOT / "scripts/check_delivery.py", final, qa_path, "--review", review_path]
     review_path.write_text(json.dumps(review), encoding="utf-8")
@@ -68,10 +73,56 @@ def run_trial(work):
     review_path.write_text(json.dumps(incomplete), encoding="utf-8")
     probe = invoke(*delivery)
     assert probe.returncode == 1 and "each physical page" in probe.stderr, probe.stderr
-    review_path.write_text(json.dumps({**review, "manual_review": {}}), encoding="utf-8")
-    probe = invoke(*delivery)
-    assert probe.returncode == 1 and "required manual checks" in probe.stderr, probe.stderr
-    return "Hidden option blocked; repaired PDF checked; stale bytes, failed QA, changed previews and incomplete review rejected"
+    manual = review["manual_review"]
+    category = next(iter(manual))
+    for rejected_manual in ({}, {**manual, category: "Legacy review note"},
+                            {**manual, category: {"outcome": "pass", "note": " "}},
+                            {**manual, category: {"outcome": "fail", "note": "Mismatch found"}},
+                            {**manual, category: {"outcome": "pending", "note": "Further checking needed"}}):
+        review_path.write_text(json.dumps({**review, "manual_review": rejected_manual}), encoding="utf-8")
+        probe = invoke(*delivery)
+        assert probe.returncode == 1 and "required manual checks" in probe.stderr and category in probe.stderr, probe.stderr
+    return "Repaired PDF checked; stale bytes, failed QA, changed previews and nonpassing manual review rejected"
+
+
+def validator_reports():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from typeset import verify_ua
+
+    profile = {"profileName": "PDF/UA-1 validation profile", "jobEndStatus": "normal", "compliant": True}
+
+    def report(*results):
+        return json.dumps({"report": {"jobs": [{"validationResult": list(results)}]}})
+
+    def check(response, status=0, expected=None):
+        with patch("typeset.subprocess.run", return_value=subprocess.CompletedProcess(
+                [], status, stdout=response, stderr="")) as run:
+            try:
+                verify_ua("candidate.pdf", "verapdf")
+            except ValueError as error:
+                assert expected and expected in str(error), error
+            else:
+                assert expected is None, expected
+            assert run.call_args.kwargs["timeout"] > 0
+
+    check(report(profile))
+    check(report(profile), status=1, expected="exited with status 1")
+    check(report({**profile, "compliant": "false"}), expected="readable validation result")
+    check(report({**profile, "compliant": False, "details": {"ruleSummaries": [
+        {"ruleStatus": "FAILED", "clause": "7.1", "testNumber": 1, "description": "Fixture rule"}]}}),
+          expected="7.1 test 1: Fixture rule")
+    check(report({**profile, "profileName": "PDF/UA-2 validation profile"}), expected="unexpected validation profile")
+    check(report({**profile, "jobEndStatus": "out of memory"}), expected="did not finish normally")
+    for malformed in ("invalid JSON", "null", '{"report": {"jobs": [null]}}', report([]), report(profile, profile)):
+        check(malformed, expected="readable validation result")
+    with patch("typeset.subprocess.run", side_effect=subprocess.TimeoutExpired("verapdf", 180)):
+        try:
+            verify_ua("candidate.pdf", "verapdf")
+        except ValueError as error:
+            assert "timed out after 180 seconds" in str(error), error
+        else:
+            raise AssertionError("A timed-out validator was accepted.")
+    return "Confirmed the exact PDF/UA-1 profile, boolean result, normal completion and timeout handling"
 
 
 def main():
@@ -88,9 +139,18 @@ def main():
                 status, detail = "pass", run_trial(Path(temp))
         except (OSError, ValueError, AssertionError, KeyError, subprocess.SubprocessError) as error:
             status, detail = "fail", f"{type(error).__name__}: {error}"
-    row = {"name": "publication repair and delivery binding", "status": status, "detail": detail}
-    print(json.dumps([row], indent=2) if args.json else f"{status.upper()} {row['name']}: {detail}")
-    return {"pass": 0, "fail": 1, "skip": 2}[status]
+    rows = [{"name": "publication repair and delivery binding", "status": status, "detail": detail}]
+    try:
+        status, detail = "pass", validator_reports()
+    except (ValueError, AssertionError, KeyError) as error:
+        status, detail = "fail", f"{type(error).__name__}: {error}"
+    rows.append({"name": "PDF/UA-1 validator report and timeout", "status": status, "detail": detail})
+    if args.json:
+        print(json.dumps(rows, indent=2))
+    else:
+        for row in rows:
+            print(f"{row['status'].upper()} {row['name']}: {row['detail']}")
+    return 1 if any(row["status"] == "fail" for row in rows) else 2 if any(row["status"] == "skip" for row in rows) else 0
 
 
 if __name__ == "__main__":

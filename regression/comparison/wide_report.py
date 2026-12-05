@@ -1,4 +1,8 @@
 """Score the mixed-orientation Northbank report and exercise the scoring controls."""
+
+if not __debug__:
+    raise SystemExit("Run regressions without -O or PYTHONOPTIMIZE so all checks execute.")
+
 from pathlib import Path
 import json
 import re

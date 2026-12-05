@@ -7,9 +7,8 @@ import os
 from pathlib import Path
 import tempfile
 
-from authoring_config import string
-from check_delivery import index_pages, read_object, verify_delivery
-from publication_checks import digest
+from authoring_config import digest, string
+from check_delivery import MANUAL_OUTCOMES, index_pages, manual_categories, manual_outcome, read_object, verify_delivery
 from publish_pdf import publish_new
 from source_register import check_register, project_file
 
@@ -60,10 +59,12 @@ def inspect(root, state):
     unbound = ([record["path"] for record in state.get("supporting_files", [])]
                if build and not build.get("bound_supporting_files") else [])
     open_pages = [] if not build else [n for n in range(1, build["pages"] + 1) if str(n) not in state["review"]["pages"]]
-    open_checks = [] if not build else [item for item in build["manual_categories"] if item not in state["review"]["manual_review"]]
+    open_checks = [] if not build else [item for item in build["manual_categories"]
+                                       if manual_outcome(state["review"]["manual_review"].get(item)) != "pass"]
     ledger = state["inputs"].get("sources")
     source_status = (check_register(project_file(root, ledger["path"]), root) if ledger and ledger["path"] not in changes else None)
-    stage = ("stale" if changes or unbound else "planning" if not build
+    source_changes = source_status["source_changes"] if source_status else []
+    stage = ("stale" if changes or unbound or source_changes else "planning" if not build
              else "in-review" if open_pages or open_checks else "review-complete")
     return {**state, "status": stage, "changed_files": changes, "remaining_pages": open_pages,
             "remaining_manual_checks": open_checks, "unbound_supporting_files": unbound,
@@ -112,13 +113,9 @@ def load_build(args, state, root):
             if record["sha256"] != item[key]:
                 raise ValueError(f"Chart {path.name} differs from the publication build.")
             chart_inputs[record["path"]] = record
-    anchors = qa["checks"]["source_anchors"]
-    checks = sorted(anchors.get("manual_review", {}))
-    if not checks and anchors["status"] == "manual-review":
-        checks.append("native source fidelity")
     build = {"pdf": relative_record(root, args.pdf), "qa": relative_record(root, args.qa), "pages": qa["pages"],
              "previews": previews, "preview_directory": preview_dir.relative_to(root).as_posix(),
-             "chart_inputs": list(chart_inputs.values()), "manual_categories": checks,
+             "chart_inputs": list(chart_inputs.values()), "manual_categories": manual_categories(qa["checks"]["source_anchors"]),
              "profile": qa["profile"], "engine": qa["engine"], "theme": qa.get("theme"),
              "lang": qa.get("language")}
     if supporting:
@@ -149,7 +146,8 @@ def main():
     attach.add_argument("--previews", required=True)
     review = commands.add_parser("review")
     review.add_argument("--page", action="append", type=int, default=[])
-    review.add_argument("--check", action="append", nargs=2, default=[], metavar=("CATEGORY", "RESULT"))
+    review.add_argument("--check", action="append", nargs=3, default=[], metavar=("CATEGORY", "OUTCOME", "NOTE"),
+                        help="Record a manual outcome (pass, fail or pending) and its evidence note")
     receipt = commands.add_parser("receipt")
     receipt.add_argument("review")
     args = parser.parse_args()
@@ -182,6 +180,8 @@ def main():
                 state["review"] = {"pages": {}, "manual_review": {}}
             elif action in {"review", "receipt"}:
                 current = inspect(root, state)
+                if current["source_register"] and current["source_register"]["source_changes"]:
+                    raise ValueError("Resolve changed or missing local evidence in the source register before review or delivery.")
                 if not state["build"] or current["status"] == "stale":
                     raise ValueError("Attach a matching fresh build before recording review or delivery.")
                 build = state["build"]
@@ -194,10 +194,12 @@ def main():
                         if n not in previews:
                             raise ValueError(f"Physical page {n} is outside 1–{build['pages']}.")
                         reviews["pages"][str(n)] = previews[n]["sha256"]
-                    for key, text in args.check:
+                    for key, outcome, text in args.check:
                         if key not in build["manual_categories"]:
                             raise ValueError(f"Unknown manual review category {key!r}.")
-                        reviews["manual_review"][key] = string(text, "Manual result", 2000)
+                        if outcome not in MANUAL_OUTCOMES:
+                            raise ValueError(f"Manual outcome must be one of {', '.join(MANUAL_OUTCOMES)}.")
+                        reviews["manual_review"][key] = {"outcome": outcome, "note": string(text, "Manual note", 2000)}
                 else:
                     if current["status"] != "review-complete":
                         raise ValueError("Finish the remaining page and content review before delivery.")

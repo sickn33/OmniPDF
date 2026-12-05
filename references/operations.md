@@ -2,7 +2,7 @@
 
 Work on a copy in a fresh directory. Resolve printed folios such as *iv* or *A-1* to physical, one-based page indexes before changing the file. Check which outlines, tags, links, named destinations, form values, labels, attachments and metadata must survive. See the [operation status matrix](operation-status.md) for tested routes and limits.
 
-Before calling a standalone tool that rewrites existing pages, run `python3 scripts/rewrite_pdf.py first.pdf second.pdf --json` on all inputs. A failed preflight means the rewrite needs an approved unsigned source or a signature-aware workflow. The redaction helper deliberately creates and verifies an unsigned derivative.
+Before calling a standalone tool that rewrites existing pages, run `"$OMNIPDF_PYTHON" scripts/rewrite_pdf.py first.pdf second.pdf --json` on all inputs. A failed preflight means the rewrite needs an approved unsigned source or a signature-aware workflow. The redaction helper deliberately creates and verifies an unsigned derivative.
 
 The shared publishing helper stages a completed file on the destination volume. It uses a fresh-name rename on Windows and a hard link on supported POSIX filesystems. When a POSIX destination disallows hard links, it uses an exclusive copy. On that fallback path, the finished name can become visible before all bytes have been copied. Treat a successful exit as the completion signal.
 
@@ -23,7 +23,7 @@ Use the main source as the primary input when its document-level information mat
 ### Merge all document outlines
 
 ```sh
-python3 scripts/merge_outlines.py merged.pdf first.pdf second.pdf
+"$OMNIPDF_PYTHON" scripts/merge_outlines.py merged.pdf first.pdf second.pdf
 qpdf --check merged.pdf
 ```
 
@@ -44,12 +44,12 @@ Check the outline in a second reader, including entries at the same nesting leve
 Use a Python environment with PyMuPDF and qpdf. The page, edit and outline-merge helpers inspect the input for signatures, timestamps and ambiguous revisions before rewriting. If the check refuses an input, preserve the signed original and use the native source or an explicitly approved unsigned export for the edit. The first recipe inserts a blank A4 at the supplied one-based position, and accepts page count plus one to append. Crop coordinates are left, top, right and bottom in points measured on the currently visible, rotated page. Inspect the new box and the crop boundaries.
 
 ```sh
-python3 scripts/page_ops.py blank input.pdf with-blank.pdf --before 2
-python3 scripts/page_ops.py crop input.pdf cropped.pdf --page 3 --rect 30 40 565 780
-python3 scripts/page_ops.py impose input.pdf a4.pdf a4
-python3 scripts/page_ops.py impose input.pdf two-up.pdf 2-up
-python3 scripts/page_ops.py impose input.pdf four-up.pdf 4-up
-python3 scripts/page_ops.py impose input.pdf booklet.pdf booklet
+"$OMNIPDF_PYTHON" scripts/page_ops.py blank input.pdf with-blank.pdf --before 2
+"$OMNIPDF_PYTHON" scripts/page_ops.py crop input.pdf cropped.pdf --page 3 --rect 30 40 565 780
+"$OMNIPDF_PYTHON" scripts/page_ops.py impose input.pdf a4.pdf a4
+"$OMNIPDF_PYTHON" scripts/page_ops.py impose input.pdf two-up.pdf 2-up
+"$OMNIPDF_PYTHON" scripts/page_ops.py impose input.pdf four-up.pdf 4-up
+"$OMNIPDF_PYTHON" scripts/page_ops.py impose input.pdf booklet.pdf booklet
 ```
 
 The `a4` and `4-up` modes use portrait A4. The `2-up` and `booklet` modes use landscape A4. Imposition places each visible page at its original aspect ratio on the new canvas with searchable vector page content where available. To keep widget and annotation appearances, flatten them first and check the rendered result. Rebuilding the canvas can drop annotations, links, tags and catalog-level information. For booklet copies, use a left-hand binding and short-edge duplex. The helper pads the last group to a multiple of four with blank slots. Proof front/back and fold a sample before printing the run.
@@ -57,7 +57,7 @@ The `a4` and `4-up` modes use portrait A4. The `2-up` and `booklet` modes use la
 ### Flatten or convert to grayscale
 
 ```sh
-python3 scripts/page_ops.py flatten input.pdf flattened.pdf
+"$OMNIPDF_PYTHON" scripts/page_ops.py flatten input.pdf flattened.pdf
 gs -sDEVICE=pdfwrite -dBATCH -dNOPAUSE -dSAFER -sColorConversionStrategy=Gray -sOutputFile=grayscale.pdf flattened.pdf
 ```
 
@@ -73,14 +73,22 @@ Flattening bakes AcroForm widget and annotation appearances into page content. R
 ### Local text and image edits
 
 ```sh
-python3 scripts/edit_pdf.py text input.pdf corrected.pdf --page 2 --old 'Old caption' --new 'New caption' --font helv --max-width 160
-python3 scripts/inspect_pdf.py corrected.pdf
+"$OMNIPDF_PYTHON" scripts/edit_pdf.py text input.pdf corrected.pdf --page 2 --old 'Old caption' --new 'New caption' --font helv --max-width 160
+"$OMNIPDF_PYTHON" scripts/inspect_pdf.py corrected.pdf
 pdfimages -list corrected.pdf
-python3 scripts/edit_pdf.py image corrected.pdf revised.pdf --page 2 --xref 17 --file approved.png
+"$OMNIPDF_PYTHON" scripts/edit_pdf.py image corrected.pdf revised.pdf --page 2 --xref 17 --file approved.png
 qpdf --check revised.pdf
 ```
 
-The text command accepts one complete horizontal span on an unrotated page in an untagged PDF. It uses the selected built-in font and preserves the baseline, size, color and supported fill opacity. It checks extracted text order and preserves simple unstyled URI links that match the span, including their destinations and resized active areas. Regenerate tagged PDFs from editable source to preserve their reading structure. The command stops for invisible OCR text, overlapping annotations, form fields and rendering that it cannot preserve. For a visual change to a scanned caption, edit the raster artwork and rebuild its OCR layer. Proof the result against surrounding artwork and links. Use the permanent redaction workflow for confidential removals.
+The text command accepts one complete horizontal painted span on an unrotated page. On an untagged PDF, select a built-in font with `--font`. The edit preserves the baseline, size, color and supported fill opacity. It checks extracted text order and preserves simple unstyled URI links that match the span, including their destinations and resized active areas. The command stops for invisible OCR text, later paint overlapping the edit area, overlapping annotations or form fields, and rendering it cannot preserve.
+
+On an eligible tagged PDF, omit `--font` to reuse the existing font. The helper edits an isolated text-showing operation inside its original marked-content section, keeps its parent and reading order, and checks extraction and placement after reopening the output. It supports certain single-stream pages with a standard simple font or an Identity-H font with a supported Unicode map. Replacement characters must already be encoded in that font. Regenerate from the editable source if the edit needs reflow, new glyphs, changes to alternate text, a tagged link or unsupported structure. Revalidate any required PDF/UA profile on the derivative.
+
+```sh
+"$OMNIPDF_PYTHON" scripts/edit_pdf.py text tagged.pdf corrected-tagged.pdf --page 2 --old 'Old caption' --new 'New caption' --max-width 160
+```
+
+For a visual change to a scanned caption, edit the raster artwork and rebuild its OCR layer. Proof the result against surrounding artwork and links. Use the permanent redaction workflow for confidential removals.
 
 Use the image object number reported by `pdfimages -list` for the relevant page. An object reused in several placements changes at every use. Supply the intended aspect ratio and check every placement. Inline images, isolated replacements of a shared object, and masks requiring separate changes need source editing or object-level analysis.
 
@@ -127,7 +135,7 @@ qpdf --show-encryption unlocked.pdf
 ### Run the comparison
 
 ```sh
-python3 scripts/compression_candidates.py input.pdf fresh-candidates
+"$OMNIPDF_PYTHON" scripts/compression_candidates.py input.pdf fresh-candidates
 ```
 
 The [candidate generator](../scripts/compression_candidates.py) requires qpdf and can use PyMuPDF for an additional full-save candidate. It lists paths in ascending byte size. Use `--keep-version` for the conservative qpdf-only route. Use `--python /path/to/python` for a separate document runtime. Each external command has a 120-second default limit. Adjust it with `--timeout-seconds` for a large document.

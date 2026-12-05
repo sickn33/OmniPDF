@@ -19,6 +19,27 @@ The December 2026 macOS proof used Pandoc 3.14, WeasyPrint 67.0, Typst 0.15.1 an
 
 Choose Typst for Markdown with equations, long tables or a strict accessibility target. Choose WeasyPrint for existing static HTML and custom CSS. Inspect the wide insert before accepting its pagination. Group very wide columns or use larger trim to give long labels more room, especially in the A5 edition. The mixed-script proof preserved Arabic shaping and CJK glyphs with the bundled faces. Poppler’s plain-text RTL extraction reordered some punctuation, so check copy and search in the recipient’s reader. Machine validation covers the automated profile rules. Assistive-technology and reader-specific acceptance remain separate checks.
 
-Reproduce the production route with [typeset.py](../scripts/typeset.py) and the [authoring commands](layout.md#markdown-to-print). Typst’s documentation describes default tagging, PDF standard selection and authored math alternatives. [PDF export](https://typst.app/docs/reference/pdf/) · [Math accessibility](https://typst.app/docs/reference/math/)
+## Replay the Italian stress manuscript
+
+The full package and regression kit include the recovered original at `regression/inputs/stress-it.md`, the edition with authored equation alternatives at `regression/inputs/stress-it-ua.md`, and the historical text-and-tables edition at `regression/inputs/stress-it-weasy.md`. The archived Markdown trims trailing spaces on three lines of each file. Pandoc produces the same syntax tree from each archived file and its original counterpart.
+
+From the full distribution, [select the Python interpreter](dependencies.md#select-the-python-interpreter) with pikepdf and use a fresh output directory. Set `OMNIPDF_VERAPDF` if the validator is outside PATH. These commands exercise the production routes with the installed version:
+
+```sh
+mkdir stress-proof
+"$OMNIPDF_PYTHON" scripts/typeset.py regression/inputs/stress-it.md stress-proof/report.pdf \
+  --profile report --engine typst --lang it --paper a4 --toc --running-head
+"$OMNIPDF_PYTHON" scripts/typeset.py regression/inputs/stress-it.md stress-proof/book.pdf \
+  --profile book --engine typst --lang it --paper a5 --toc --running-head
+"$OMNIPDF_PYTHON" scripts/typeset.py regression/inputs/stress-it-ua.md stress-proof/accessible.pdf \
+  --profile report --engine typst --lang it --paper a4 --toc --running-head --pdf-ua
+"$OMNIPDF_PYTHON" scripts/typeset.py regression/inputs/stress-it-weasy.md stress-proof/weasyprint.pdf \
+  --profile report --engine weasyprint --lang it --paper a4 --toc --running-head
+"$OMNIPDF_PYTHON" scripts/check_structure_ids.py stress-proof/accessible.pdf
+"$OMNIPDF_PYTHON" scripts/check_tag_roles.py stress-proof/accessible.pdf \
+  --document --require H6 --require Formula --require Table/THead
+```
+
+Check items 1–69 in `pdftotext -layout`, inspect all 12 columns at reading size and verify the landscape insert with `pdfinfo`. The PDF/UA-1 case has two tables and 288 data-cell header associations, calculated as 69 × 4 plus 1 × 12. The archived WeasyPrint edition ends at its landscape insert and retains an unused footnote definition from the original. Engine versions and font libraries can affect pagination. [Typst PDF export](https://typst.app/docs/reference/pdf/) · [Typst math accessibility](https://typst.app/docs/reference/math/)
 
 Native Windows Server 2025 installed Typst 0.15.1 from the verified x64 release binary and compiled the gallery article. The reader checks covered the title, equation reference, numerical result, A4 geometry and embedded math font. [Windows job](https://github.com/sickn33/OmniPDF/actions/runs/47112687160/job/144275320105)

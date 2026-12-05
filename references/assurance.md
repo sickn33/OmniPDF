@@ -5,8 +5,8 @@
 Run the local helper with a Python environment containing `pikepdf.form`. Inspection prints current values, which may contain personal data. Keep its output local.
 
 ```sh
-python3 scripts/acroform.py inspect source.pdf
-python3 scripts/acroform.py fill source.pdf filled.pdf --values values.json
+"$OMNIPDF_PYTHON" scripts/acroform.py inspect source.pdf
+"$OMNIPDF_PYTHON" scripts/acroform.py fill source.pdf filled.pdf --values values.json
 ```
 
 Supply a JSON object such as `{"Name":"Ada Riva","Section":"S","Session":"Evening"}`, using fully qualified field names from inspection. Use `--values -` to read directly from a protected pipe. The helper keeps fields editable and preserves reset defaults. It supports Western text, single-select combo boxes with listed export strings, ordinary checkboxes (JSON booleans) and radio groups (one named on-state). Use the native authoring application for XFA, calculated fields or scripts, specialized text, complex fonts, multi-select lists or other unsupported controls.
@@ -33,15 +33,15 @@ For a static form, map visible boxes to page coordinates, overlay entries and re
 
 ## Signatures
 
-1. Identify the requested outcome. A visible signature mark is artwork. An empty field reserves a place for signing. A certificate signature permits cryptographic verification.
+1. Use [signature-image placement](stamps.md) for a visible mark. An empty field reserves a place for signing. A certificate signature permits cryptographic verification.
 2. For a certificate signature, identify the authorized signer and field. Inspect previous signatures and certification permissions, finish content edits, and use the signer-controlled key or provider.
 3. For local PKCS#12, check `pyhanko sign addsig --help` and `pyhanko sign addsig pkcs12 --help`. For an existing field, one route is `pyhanko sign addsig --field Signature1 pkcs12 final.pdf signed.pdf signer.p12`. Use a secure passphrase prompt or provider. Keep private keys outside deliverables.
 4. Verify the signer, field, signed revision, coverage and permitted modifications with `pdfsig signed.pdf` or `pyhanko sign validate --pretty-print signed.pdf`. Report integrity, trust, revocation and trusted time separately. A timestamp or long-term validation profile requires the appropriate trust material or service.
 
 ## Password protection
 
-1. For password-required opening, run `python3 scripts/encrypt_pdf.py input.pdf protected.pdf` in a terminal. Enter distinct strong opening and owner passwords at the hidden prompts. This workflow uses qpdf 11.7+ and AES-256. Reader permissions are a separate policy.
-2. For unattended operation, pipe a trusted secret provider into `python3 scripts/encrypt_pdf.py input.pdf protected.pdf --passwords-stdin`. The provider must emit one UTF-8 JSON object with string keys `opening` and `owner`. Both values must be nonempty and at most 127 UTF-8 bytes, without newline, carriage return or NUL. Keep passwords out of command arguments, shell history, chat, logs and deliverables. If a secure input channel is unavailable, have the user enter them locally.
+1. For password-required opening, run `"$OMNIPDF_PYTHON" scripts/encrypt_pdf.py input.pdf protected.pdf` in a terminal. Enter distinct strong opening and owner passwords at the hidden prompts. This workflow uses qpdf 11.7+ and AES-256. Reader permissions are a separate policy.
+2. For unattended operation, pipe a trusted secret provider into `"$OMNIPDF_PYTHON" scripts/encrypt_pdf.py input.pdf protected.pdf --passwords-stdin`. The provider must emit one UTF-8 JSON object with string keys `opening` and `owner`. Both values must be nonempty and at most 127 UTF-8 bytes, without newline, carriage return or NUL. Keep passwords out of command arguments, shell history, chat, logs and deliverables. If a secure input channel is unavailable, have the user enter them locally.
 3. The helper checks password-required opening, both credential roles, AES-256 and PDF syntax before publishing a fresh file. Verify requested reader permissions separately. For authorized decryption, pass the supplied password via qpdf's `--password-file` using a protected file or stdin, and write a separate output.
 
 ## Permanent redaction
@@ -56,7 +56,7 @@ For a static form, map visible boxes to page coordinates, overlay entries and re
 Use PyMuPDF with explicit image and line-art redaction policies, plus the qpdf and Poppler tools required by [verification](verification.md#verify-a-proposed-redacted-release). The helper takes the same private JSON spec as the verifier. Regions use physical one-based pages and coordinates in points on the rotated, visible CropBox. Supply reviewed opaque black or white fills. Keep the spec local, and resolve any pre-existing redaction annotations before running the helper.
 
 ```sh
-python3 scripts/redact_pdf.py private.pdf release-candidate.pdf --spec /private/regions.json
+"$OMNIPDF_PYTHON" scripts/redact_pdf.py private.pdf release-candidate.pdf --spec /private/regions.json
 ```
 
 The helper copies page content into a fresh document, applies the mapped removals, scrubs it, performs a full rewrite and calls the independent verifier before creating the destination. It omits original annotations, links, widgets, outlines, signatures and document-level metadata and attachments. Inspect the changed page and adjacent material, along with any tags, page labels or other features required by the recipient.
@@ -74,10 +74,10 @@ Exit 0 records a clean automated result for the supplied identifiers and regions
 ## PDF/UA-1 release checks
 
 1. **Export from semantic source.** Preserve document language, title, headings, table captions, meaningful alt text and link labels. For HTML, use `weasyprint --pdf-variant pdf/ua-1 source.html candidate.pdf` when supported. For a library-loading failure, see [dependencies](dependencies.md).
-2. **Check the roles and document metadata.** For a first-level heading and captioned table, run `python3 scripts/check_tag_roles.py final.pdf --document --require H1 --require Table/Caption`. The document check requires a catalog language, a title in Info or XMP, and nonempty Alt or ActualText for each reachable Figure. Review the *meaning* of those values against the source. Custom roles are resolved through the role map.
-3. **Trace data cells to their headers.** Run `python3 scripts/check_structure_ids.py final.pdf --show-headers` with pikepdf. It checks indexed IDs, resolves each TD's explicit header references to THs in the same table, and checks straightforward forward row/column scopes, including spans. Inspect complex, irregular and subdivided tables in the intended reader. [PDF Association, Tagged PDF Best Practice Guide](https://pdfa.org/download-area/publications/Tagged-PDF-Best-Practice-Guide.pdf)
+2. **Check the roles and document metadata.** For a first-level heading and captioned table, run `"$OMNIPDF_PYTHON" scripts/check_tag_roles.py final.pdf --document --require H1 --require Table/Caption`. The document check requires a catalog language, a title in Info or XMP, and nonempty Alt or ActualText for each reachable Figure. Review the *meaning* of those values against the source. Custom roles are resolved through the role map.
+3. **Trace data cells to their headers.** Run `"$OMNIPDF_PYTHON" scripts/check_structure_ids.py final.pdf --show-headers` with pikepdf. It checks indexed IDs, resolves each TD's explicit header references to THs in the same table, and checks straightforward forward row/column scopes, including spans. Inspect complex, irregular and subdivided tables in the intended reader. [PDF Association, Tagged PDF Best Practice Guide](https://pdfa.org/download-area/publications/Tagged-PDF-Best-Practice-Guide.pdf)
 4. **Verify the intended relationships.** For the first table with two column headings in row 1 and values in row 2, add `--expect-header 1:2:1=1:1 --expect-header 1:2:2=1:2`. These one-based coordinates compare the complete set of header cells for each specified TD with the source. Repeat the flag when a cell has multiple headers. A valid ID can still refer to the wrong column.
-5. **Repair from evidence.** For a fresh unsigned, unencrypted export with existing unique IDs and a missing index, `python3 scripts/check_structure_ids.py candidate.pdf --write-indexed-copy final.pdf` creates a new copy for up to 64 IDs. The new path uses the source's read/write permissions subject to the process umask. Correct wrong roles or header associations in the source or tagging step, then export again.
+5. **Repair from evidence.** For a fresh unsigned, unencrypted export with existing unique IDs and a missing index, `"$OMNIPDF_PYTHON" scripts/check_structure_ids.py candidate.pdf --write-indexed-copy final.pdf` creates a new copy for up to 64 IDs. The new path uses the source's read/write permissions subject to the process umask. Correct wrong roles or header associations in the source or tagging step, then export again.
 6. **Test and validate the final bytes.** Verify that the link annotation belongs to its structure element. Run the [keyboard and reader checks](#keyboard-and-reader-checks), repeat the role and ID checks after any repair, and run veraPDF with the exact UA profile. Report human checks separately from the machine result.
 
 ## Press proof

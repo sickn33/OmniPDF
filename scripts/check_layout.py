@@ -6,11 +6,14 @@ import json
 import math
 from pathlib import Path
 import re
-import shutil
 from statistics import median
 import subprocess
 import sys
 import unicodedata
+
+from rendered_text import rendered_text_findings
+from table_geometry import table_geometry_findings
+from tool_runtime import executable_path
 
 
 MM = 72 / 25.4
@@ -116,7 +119,7 @@ def raw_math(text):
 
 
 def font_inventory(path):
-    executable = shutil.which("pdffonts")
+    executable = executable_path("pdffonts")
     if not executable:
         raise RuntimeError("Poppler pdffonts is required for the font check.")
     result = subprocess.run([executable, str(path.resolve())], capture_output=True,
@@ -484,33 +487,6 @@ def prose_collision(lines):
     return None
 
 
-def invisible_text_contrast(pdf, page):
-    traces = []
-    for item in page.get_texttrace():
-        color = item["color"]
-        if item["type"] not in (0, 1) or len(item["chars"]) < 3 or not color:
-            continue
-        if min(color) >= .94:
-            traces.append(("light", item["bbox"]))
-        elif max(color) <= .06:
-            traces.append(("dark", item["bbox"]))
-    invisible = set()
-    if not traces:
-        return invisible
-    image = page.get_pixmap(colorspace=pdf.csGRAY, annots=False)
-    samples = image.samples
-    for tone, bounds in traces:
-        box = (pdf.Rect(bounds) * page.rotation_matrix).irect & image.irect
-        if box.is_empty or tone in invisible:
-            continue
-        rows = (samples[(y - image.y) * image.stride + box.x0 - image.x:
-                        (y - image.y) * image.stride + box.x1 - image.x]
-                for y in range(box.y0, box.y1))
-        if all(min(row) >= 247 if tone == "light" else max(row) <= 8 for row in rows):
-            invisible.add(tone)
-    return invisible
-
-
 def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, add):
     over_trim = []
     over_margin = []
@@ -541,9 +517,11 @@ def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, 
     if collision:
         add("prose-text-overlap", f"Prose baselines are unusually close near y={collision.center_y:.1f} pt.",
             page=number, severity="error")
-    for tone in sorted(invisible_text_contrast(pdf, page)):
-        add(f"text-invisible-on-{tone}-background", f"Extractable {tone} text leaves no contrasting raster marks.",
-            page=number, severity="error")
+    traces = page.get_texttrace()
+    for code, message in rendered_text_findings(pdf, page, traces).items():
+        add(code, message, page=number, severity="error")
+    for code, message in table_geometry_findings(pdf, page, frame, traces, args.min_table_font).items():
+        add(code, message, page=number, severity="error")
 
     for line in lines:
         if raw_math(line.text):
@@ -594,6 +572,8 @@ def main():
                         help="Expected abstract heading in the LaTeX preprint")
     parser.add_argument("--anonymous", action="store_true",
                         help="Require empty PDF author metadata in the LaTeX preprint")
+    parser.add_argument("--min-table-font", type=float, default=8, metavar="PT",
+                        help="Minimum type size in detected table cells (default: 8 pt)")
     parser.add_argument("--strict", action="store_true", help="Fail on review warnings as well as errors")
     parser.add_argument("--json", action="store_true", help="Emit a machine-readable report")
     args = parser.parse_args()
@@ -603,6 +583,8 @@ def main():
         parser.error(f"The {args.profile} profile has a fixed paper size.")
     if any(not math.isfinite(number) or number < 0 for number in [args.tolerance, *(args.margins or [])]):
         parser.error("Margins and tolerance must be finite and nonnegative.")
+    if not math.isfinite(args.min_table_font) or args.min_table_font <= 0:
+        parser.error("The table type minimum must be finite and positive.")
     if any(not text.strip() for text in args.expect_font + args.allow_font):
         parser.error("Font names must be nonempty.")
     heads = {}

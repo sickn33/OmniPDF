@@ -1,6 +1,5 @@
 """Check observable source properties and render review pages for a PDF candidate."""
 from collections import Counter
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,14 +8,13 @@ import shutil
 from statistics import median
 import sys
 
+from native_html import read_html
 from publish_pdf import publish_new
 from source_fidelity import inventory, normalized, source_checks
+from table_fidelity import assess_tables, csv_table, pandoc_table
 from authoring_brief import CHECKLISTS, assess_brief
-
-
-def digest(path):
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+from authoring_config import digest
+from tool_runtime import probe_version, weasy_environment
 
 
 def figure_checks(document, figures):
@@ -54,7 +52,30 @@ def prose_advisories(document, manuscript, nodes, inline_text, profile):
     return findings
 
 
-def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text, weasy_environment):
+def apply_csv_tables(manuscript, csv_tables):
+    """Replace logical tables in document order with CSV-backed tables, appending any extras."""
+    remaining = iter(csv_tables)
+
+    def replace(node):
+        if isinstance(node, dict):
+            if node.get("t") == "Table":
+                replacement = next(remaining, None)
+                if replacement is not None:
+                    updated = pandoc_table(replacement)
+                    updated["c"][1] = node["c"][1]
+                    return updated
+                return node
+            return {key: replace(value) for key, value in node.items()}
+        if isinstance(node, list):
+            return [replace(item) for item in node]
+        return node
+
+    manuscript["blocks"] = replace(manuscript["blocks"])
+    for extra in remaining:
+        manuscript["blocks"].append(pandoc_table(extra))
+
+
+def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text):
     try:
         import pymupdf as pdf
     except ImportError as error:
@@ -76,13 +97,18 @@ def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text,
     report["omnipdf_version"] = re.search(r'^  version: "([^"]+)"',
                                           (skill / "SKILL.md").read_text(encoding="utf-8"), re.M)[1]
     report["visual_review"]["checklist"] = [CHECKLISTS["latex-preprint" if engine == "tectonic" else args.profile]]
+    report["tools"] = {}
+
+    def record_version(name):
+        status, banner = probe_version(name, tool(name), env=weasy_environment() if name == "weasyprint" else None)
+        report["tools"][name] = banner if status == 0 else None
+
     for name in (engine, "qpdf", "pdftotext"):
-        probe = run([tool(name), "-v" if name == "pdftotext" else "--version"], capture_output=True,
-                    env=weasy_environment() if name == "weasyprint" else None)
-        report.setdefault("tools", {})[name] = (probe.stdout or probe.stderr).splitlines()[0]
-    if (work / "source.json").exists():
-        probe = run([tool("pandoc"), "--version"], capture_output=True)
-        report["tools"]["pandoc"] = probe.stdout.splitlines()[0]
+        record_version(name)
+    ast = work / "source.json"
+    native_html = source.suffix.lower() in {".htm", ".html"}
+    if ast.exists():
+        record_version("pandoc")
 
     run([tool("qpdf"), "--check", candidate], capture_output=True)
     checks["pdf_structure"] = {"status": "pass"}
@@ -112,21 +138,37 @@ def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text,
         report["pages"] = len(document)
         if args.expect_pages:
             checks["page_count"]["observed"] = len(document)
-        ast = work / "source.json"
-        if ast.exists():
-            manuscript = json.loads(ast.read_text(encoding="utf-8"))
+        csv_tables = [csv_table(path) for path in getattr(args, "table_csv", ())]
+        if ast.exists() or native_html:
+            if native_html:
+                manuscript, manual_html = read_html(source)
+                if args.css:
+                    manual_html["HTML stylesheet effects and generated content"] += 1
+            else:
+                manuscript = json.loads(ast.read_text(encoding="utf-8"))
             report["visual_review"]["advisories"] = prose_advisories(document, manuscript, nodes, inline_text, args.profile)
+            if csv_tables:
+                apply_csv_tables(manuscript, csv_tables)
             text = run([tool("pdftotext"), "-layout", candidate, "-"], capture_output=True).stdout
             structure = ""
-            if (manuscript.get("meta", {}).get("omni-toc")
-                    or any(node["t"] == "Table" for node in nodes(manuscript["blocks"]))):
-                pdfinfo = tool("pdfinfo")
-                version = run([pdfinfo, "-v"], capture_output=True)
-                report["tools"]["pdfinfo"] = (version.stdout or version.stderr).splitlines()[0]
-                structure = run([pdfinfo, "-enc", "UTF-8", "-struct-text", candidate],
+            tables = [node for node in nodes(manuscript["blocks"]) if node["t"] == "Table"]
+            if args.key_column is not None:
+                widest = max((len(table["c"][2]) for table in tables), default=0)
+                if widest < args.key_column:
+                    detail = f"The widest source table has {widest} column(s)." if widest else "No source table was found."
+                    raise ValueError(f"--key-column {args.key_column} does not identify a source column. {detail}")
+            if manuscript.get("meta", {}).get("omni-toc") or tables:
+                record_version("pdfinfo")
+                structure = run([tool("pdfinfo"), "-enc", "UTF-8", "-struct-text", candidate],
                                 capture_output=True, check=False).stdout
-            checks["source_anchors"] = source_checks(document, manuscript, nodes, inline_text, text,
-                                                      profile=args.profile, paper=args.paper, structure_text=structure)
+            anchors = source_checks(document, manuscript, nodes, inline_text, text, profile=args.profile,
+                                    paper=args.paper, structure_text=structure, key_column=args.key_column)
+            checks["source_anchors"] = anchors
+            if native_html and manual_html:
+                anchors["manual_review"].update(manual_html)
+                if anchors["status"] in {"pass", "not-applicable"}:
+                    anchors["status"] = "partial" if anchors["checked"] else "manual-review"
+        if ast.exists():
             inputs = args.design
             report["theme"] = inputs.palette_record()
             report["language"] = inputs.lang
@@ -152,8 +194,37 @@ def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text,
                 for requirement in checks["brief"]["requirements"]:
                     if requirement["status"] == "review":
                         manual[requirement["review_key"]] = 1
-        else:
-            checks["source_anchors"] = {"status": "manual-review", "reason": "No Markdown source inventory for native inputs."}
+        elif not native_html and csv_tables:
+            if args.key_column is not None:
+                widest = max((table.columns for table in csv_tables), default=0)
+                if widest < args.key_column:
+                    detail = f"The widest source table has {widest} column(s)." if widest else "No source table was found."
+                    raise ValueError(f"--key-column {args.key_column} does not identify a source column. {detail}")
+            text = run([tool("pdftotext"), "-layout", candidate, "-"], capture_output=True).stdout
+            record_version("pdfinfo")
+            structure = run([tool("pdfinfo"), "-enc", "UTF-8", "-struct-text", candidate],
+                            capture_output=True, check=False).stdout
+            checked = Counter()
+            problems = []
+            summaries = []
+            advisories = []
+            for summary, findings, warnings in assess_tables(document, csv_tables, structure, args.key_column, text):
+                summaries.append(summary)
+                checked["simple table rows"] += summary["rows_verified"]
+                checked["partially verified table rows"] += summary["rows_partially_verified"]
+                problems.extend(findings)
+                advisories.extend(warnings)
+            checked = +checked
+            manual = {"native source content": 1}
+            status = ("fail" if any(item["assessment"] != "inconclusive" for item in problems)
+                      else "inconclusive" if problems else "partial" if checked and manual
+                      else "pass" if checked else "manual-review")
+            checks["source_anchors"] = {
+                "status": status, "checked": dict(checked), "manual_review": manual,
+                "findings": problems, "tables": summaries, "advisories": advisories,
+            }
+        elif not native_html:
+            checks["source_anchors"] = {"status": "manual-review", "reason": "No automatic source inventory for this native format."}
         previews = work / "preview"
         previews.mkdir()
         for index, page in enumerate(document, 1):

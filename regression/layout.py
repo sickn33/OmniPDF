@@ -98,6 +98,32 @@ def add_defect(pdf, page, left, defect):
         page.draw_rect((left, 230, left + 240, 275), color=None, fill=(0, 0, 0))
         color = (0, 0, 0) if defect == "text-invisible-on-dark-background" else (1, 1, 1)
         page.insert_text((left + 8, 252), "Key label", fontname="body", color=color)
+    elif defect in {"masked-prose", "ghost-prose", "transparent-prose", "washed-out-prose"}:
+        page.insert_text((left, 250), "This line should remain readable in the final PDF.", fontname="body",
+                         color=(.78, .78, .78) if defect == "washed-out-prose" else (0, 0, 0),
+                         render_mode=3 if defect == "ghost-prose" else 0,
+                         fill_opacity=0 if defect == "transparent-prose" else 1)
+        if defect == "masked-prose":
+            page.draw_rect((left - 1, 237, left + 253, 254), color=None, fill=(1, 1, 1))
+            # The unrelated rule passes through the word boxes. Its contrast
+            # cannot establish that the obscured glyphs still have ink.
+            page.draw_line((left, 246), (left + 250, 246), width=1)
+    elif defect in {"wide-clear", "wide-cell-hidden", "wide-cell-small", "wide-columns-collide"}:
+        columns = [left + 72 * column for column in range(6)]
+        for row in range(5):
+            y = 250 + row * 22
+            if row % 2 == 0:
+                page.draw_rect((left - 4, y - 14, columns[-1] + 52, y + 6), color=None, fill=(.9, .92, .94))
+            for column, x in enumerate(columns):
+                cell = str(100 + column + row)
+                if defect == "wide-columns-collide" and row == 2 and column == 2:
+                    cell = "Overlong value overlaps"
+                size = 5 if defect == "wide-cell-small" and row == 2 and column == 5 else 10
+                page.insert_text((x, y), cell, fontname="body", fontsize=size)
+            if defect == "wide-cell-hidden" and row == 2:
+                x = columns[-1]
+                page.draw_rect((x - 1, y - 11, x + 24, y + 3), color=None, fill=(.9, .92, .94))
+                page.draw_line((x - 1, y - 4), (x + 24, y - 4), width=.6)
     elif defect == "possible-prose-in-running-head":
         page.insert_text((left, 35), "A second line of body text entered the header by mistake.", fontname="body")
         page.insert_text((left, 47), "A third line makes this look more like prose than a running head.", fontname="body")
@@ -181,6 +207,15 @@ def main():
         ("short black label on black", "text-invisible-on-dark-background",
          {("text-invisible-on-dark-background", 2)}, ()),
         ("short white label on black", "dark-background-contrast", set(), ()),
+        ("masked prose behind a dark rule", "masked-prose", {("text-obscured", 2)}, ()),
+        ("selectable prose using invisible render mode", "ghost-prose", {("text-invisible", 2)}, ()),
+        ("selectable prose with zero opacity", "transparent-prose", {("text-invisible", 2)}, ()),
+        ("low contrast prose", "washed-out-prose", {("text-low-contrast", 2)}, ()),
+        ("wide table with contrast and column clearance", "wide-clear", set(), ()),
+        ("masked last table cell with a contrasting stroke", "wide-cell-hidden", {("text-obscured", 2)}, ()),
+        ("undersized last table cell", "wide-cell-small", {("table-text-too-small", 2)}, ()),
+        ("adjacent table columns colliding", "wide-columns-collide", {("table-column-collision", 2)}, ()),
+        ("custom minimum table type", "wide-clear", {("table-text-too-small", 2)}, ("--min-table-font", "11")),
         ("body content in the running-head zone", "possible-prose-in-running-head",
          {("possible-prose-in-running-head", 2)}, ()),
         ("literal TeX in extracted text", "raw-tex", {("raw-tex", 2)}, ()),

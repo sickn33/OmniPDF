@@ -14,6 +14,7 @@ from urllib.parse import unquote
 
 from publish_pdf import publish_new
 from authoring_config import AuthoringInputs, asset_target
+from tool_runtime import executable_path, probe_version, version_number, weasy_environment
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -62,39 +63,44 @@ def run(command, *, check=True, **kwargs):
 
 
 def tool(name):
-    executable = shutil.which(os.environ.get("OMNIPDF_" + name.upper(), name))
+    executable = executable_path(name)
     if not executable:
         raise ValueError(f"{name} is required for this route and could not be located.")
     return executable
 
 
-def weasy_environment():
-    env = os.environ.copy()
-    if sys.platform == "darwin" and "DYLD_FALLBACK_LIBRARY_PATH" not in env:
-        brew = shutil.which("brew")
-        if brew:
-            prefix = run([brew, "--prefix"], capture_output=True).stdout.strip()
-            env["DYLD_FALLBACK_LIBRARY_PATH"] = str(Path(prefix) / "lib")
-    return env
-
-
 def verify_ua(pdf, validator):
-    result = subprocess.run([validator, "--format", "json", "--flavour", "ua1", pdf],
-                            capture_output=True, text=True, encoding="utf-8")
+    try:
+        result = run([validator, "--format", "json", "--flavour", "ua1", pdf],
+                     capture_output=True, check=False)
+    except subprocess.TimeoutExpired as error:
+        raise ValueError(f"veraPDF timed out after {error.timeout} seconds.") from error
     try:
         jobs = json.loads(result.stdout)["report"]["jobs"]
-    except (ValueError, KeyError) as error:
+        [job] = jobs if isinstance(jobs, list) else []
+        results = job["validationResult"]
+        [report] = results if isinstance(results, list) else []
+        compliant = report["compliant"]
+        profile = report["profileName"]
+        status = report["jobEndStatus"]
+        if type(compliant) is not bool or not isinstance(profile, str) or not isinstance(status, str):
+            raise ValueError("Invalid validation result fields.")
+    except (ValueError, KeyError, TypeError) as error:
         detail = result.stderr.strip()
-        raise ValueError(f"veraPDF did not return a readable report (status {result.returncode}): {detail}") from error
-    if len(jobs) == 1 and len(jobs[0].get("validationResult", [])) == 1:
-        report = jobs[0]["validationResult"][0]
-        if report["compliant"] and result.returncode == 0:
-            return
-        failures = report.get("details", {}).get("ruleSummaries", [])
-        detail = "\n".join(f"  {item['clause']} test {item['testNumber']}: {item['description']}"
-                           for item in failures if item["ruleStatus"] == "FAILED")
-        raise ValueError("veraPDF rejected the PDF/UA-1 candidate. " + report["statement"] + "\n" + detail)
-    raise ValueError("veraPDF returned no PDF/UA-1 validation result.")
+        raise ValueError(f"veraPDF did not return a readable validation result (status {result.returncode}). {detail}") from error
+    if profile != "PDF/UA-1 validation profile":
+        raise ValueError(f"veraPDF returned an unexpected validation profile {profile!r}.")
+    if status != "normal":
+        raise ValueError(f"veraPDF did not finish normally ({status!r}).")
+    if not compliant:
+        details = report.get("details")
+        summaries = details.get("ruleSummaries") if isinstance(details, dict) else None
+        failures = [f"  {item.get('clause')} test {item.get('testNumber')}: {item.get('description')}"
+                    for item in summaries if isinstance(item, dict) and item.get("ruleStatus") == "FAILED"
+                    and all(key in item for key in ("clause", "testNumber", "description"))] if isinstance(summaries, list) else []
+        raise ValueError("\n".join(["veraPDF rejected the PDF/UA-1 candidate.", *failures]))
+    if result.returncode != 0:
+        raise ValueError(f"veraPDF exited with status {result.returncode}. {result.stderr.strip()}")
 
 
 def meta_text(node):
@@ -229,12 +235,12 @@ def has_wide_table(node, minimum):
 
 
 def typst_available():
-    executable = shutil.which(os.environ.get("OMNIPDF_TYPST", "typst"))
+    executable = executable_path("typst")
     if not executable:
         return None
-    version = run([executable, "--version"], capture_output=True).stdout
-    number = re.search(r"typst (\d+)\.(\d+)", version)
-    return executable if number and tuple(map(int, number.groups())) >= (0, 15) else None
+    status, banner = probe_version("typst", executable)
+    version = version_number("typst", banner) if status == 0 else None
+    return executable if version and tuple(map(int, version.split(".")[:2])) >= (0, 15) else None
 
 
 class HtmlMath(HTMLParser):
@@ -493,6 +499,10 @@ def main():
     parser.add_argument("--csl", type=Path)
     parser.add_argument("--quality", choices=("publication",),
                         help="Check PDF structure, layout and observable source anchors before publishing")
+    parser.add_argument("--key-column", type=int, metavar="N",
+                        help="One-based identifying column for publication table checks")
+    parser.add_argument("--table-csv", type=Path, action="append", default=[], metavar="PATH",
+                        help="Supply an RFC 4180 UTF-8 CSV file as the expected source for a table in document order")
     parser.add_argument("--report", type=Path, help="QA report path, defaults to PDF stem with .qa.json")
     parser.add_argument("--preview-dir", type=Path, help="Page PNG directory, defaults to PDF stem with .qa-pages")
     parser.add_argument("--keep-work", type=Path, help="Save intermediates and logs in a fresh directory")
@@ -517,6 +527,14 @@ def main():
             raise ValueError("--validator is used with --pdf-ua.")
         if args.expect_pages is not None and args.expect_pages < 1:
             raise ValueError("--expect-pages must be a positive integer.")
+        if args.table_csv and not args.quality:
+            raise ValueError("--table-csv requires --quality publication.")
+        args.table_csv = [path.resolve(strict=True) for path in args.table_csv]
+        if args.key_column is not None:
+            if args.key_column < 1 or not args.quality:
+                raise ValueError("--key-column requires a positive integer and --quality publication.")
+            if source.suffix.lower() not in MARKDOWN | HTML and not args.table_csv:
+                raise ValueError("--key-column requires a Markdown, HTML or --table-csv source.")
         if any((args.report, args.preview_dir, args.allow_blank, args.allow_missing_head, args.expect_head)) and not args.quality:
             raise ValueError("QA artifacts and layout review options require --quality publication.")
         if args.anonymous and (not args.quality or source.suffix.lower() != ".tex"):
@@ -558,6 +576,8 @@ def main():
 
 def complete_build(args, source, work, output, qpdf, validator):
     args.design = AuthoringInputs(work)
+    for path in args.table_csv:
+        args.design.track(path)
     if args.quality:
         from publication_checks import digest, publish_previews, publish_report, verify
         source_hash = digest(source)
@@ -575,8 +595,7 @@ def complete_build(args, source, work, output, qpdf, validator):
         if validator:
             verify_ua(candidate, validator)
         if args.quality:
-            report = verify(args, source, work, candidate, engine, run, tool, ast_nodes, meta_text,
-                            weasy_environment)
+            report = verify(args, source, work, candidate, engine, run, tool, ast_nodes, meta_text)
             if source_hash != report["source_sha256"] or source_hash != digest(source):
                 raise ValueError("The manuscript changed during the build. Repeat the checks with a stable source.")
             args.design.verify_inputs()

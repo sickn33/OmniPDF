@@ -4,7 +4,9 @@ import json
 from pathlib import Path
 import sys
 
-from publication_checks import digest
+from authoring_config import digest
+
+MANUAL_OUTCOMES = ("pass", "fail", "pending")
 
 
 def read_object(path):
@@ -22,6 +24,24 @@ def index_pages(entries, count, label):
     if set(pages) != set(range(1, count + 1)):
         raise ValueError(f"{label} has missing, duplicated or invalid page numbers.")
     return pages
+
+
+def manual_categories(anchors):
+    categories = anchors.get("manual_review", {})
+    if not isinstance(categories, dict):
+        raise ValueError("The publication report must identify manual review categories in an object.")
+    if anchors["status"] == "manual-review" and not categories:
+        return ["native source fidelity"]
+    return sorted(categories)
+
+
+def manual_outcome(entry):
+    if isinstance(entry, dict) and entry.get("outcome") in MANUAL_OUTCOMES:
+        note = entry.get("note")
+        if isinstance(note, str) and note.strip():
+            return entry["outcome"]
+    # Legacy notes and malformed entries need a new attestation.
+    return "pending"
 
 
 def verify_delivery(pdf, qa_path, review_path, preview_dir=None):
@@ -46,19 +66,17 @@ def verify_delivery(pdf, qa_path, review_path, preview_dir=None):
         entry = reviewed[page]
         if entry.get("preview_sha256") != preview["sha256"] or entry.get("outcome") != "pass":
             raise ValueError(f"Page {page} needs a passing review of the matching preview.")
-    anchors = checks["source_anchors"]
-    required = set(anchors.get("manual_review", {}))
-    if anchors["status"] == "manual-review" and not required:
-        required.add("native source fidelity")
-    notes = review.get("manual_review", {})
-    if not isinstance(notes, dict):
-        raise ValueError("Manual review must be an object with a note for each checked category.")
-    missing = sorted(key for key in required if not isinstance(notes.get(key), str) or not notes[key].strip())
-    if missing:
-        raise ValueError("Record the results of the required manual checks: " + ", ".join(missing))
+    required = manual_categories(checks["source_anchors"])
+    manual = review.get("manual_review", {})
+    if not isinstance(manual, dict):
+        raise ValueError("Manual review must be an object with an outcome and note for each checked category.")
+    outcomes = {key: manual_outcome(manual.get(key)) for key in sorted(set(required) | manual.keys())}
+    incomplete = [f"{key} ({outcome})" for key, outcome in outcomes.items() if outcome != "pass"]
+    if incomplete:
+        raise ValueError("Record passing outcomes for the required manual checks: " + ", ".join(incomplete))
     return {"schema": 1, "status": "verified-delivery", "pdf_sha256": sha,
             "qa_sha256": digest(qa_path), "review_sha256": digest(review_path),
-            "pages": count, "manual_categories_reported": sorted(required),
+            "pages": count, "manual_categories_reported": required,
             "review_basis": "Reviewer attestation bound to the PDF and previews by SHA-256"}
 
 

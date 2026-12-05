@@ -1,4 +1,8 @@
 """Exercise page transforms, outline merge, redaction, web capture and local edits."""
+
+if not __debug__:
+    raise SystemExit("Run regressions without -O or PYTHONOPTIMIZE so all checks execute.")
+
 import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -227,7 +231,9 @@ def signed_redaction_derivative(folder):
 def text_layer_and_links(folder):
     uri = 'https://example.test/guide'
     outputs = {}
-    for case in ('visible', 'linked', 'ocr', 'mixed', 'structured-link', 'tagged-paragraph', 'translucent'):
+    cases = ('visible', 'linked', 'ocr', 'mixed', 'structured-link', 'tagged-paragraph',
+             'tagged-actual-text', 'translucent', 'overpainted', 'image-covered', 'background')
+    for case in cases:
         source, edited = (folder / f'{case}-{suffix}.pdf' for suffix in ('source', 'edited'))
         with fitz.open() as document:
             page = document.new_page()
@@ -239,16 +245,25 @@ def text_layer_and_links(folder):
                     image = painted.get_pixmap()
                     page.insert_image(page.rect, pixmap=image)
                 page.insert_text((72, 90), 'Scan caption', render_mode=3)
+            if case == 'background':
+                page.draw_rect(fitz.Rect(65, 130, 170, 150), fill=(.8, .8, .8), color=None)
             if case != 'ocr':
                 page.insert_text((72, 145), 'Old label', fill_opacity=.2 if case == 'translucent' else 1)
+            if case == 'overpainted':
+                page.draw_rect(fitz.Rect(65, 130, 170, 150), fill=(1, 1, 1), color=None)
+            if case == 'image-covered':
+                image = fitz.Pixmap(fitz.csRGB, 2, 2, b'\xff' * 12, False)
+                page.insert_image(fitz.Rect(65, 130, 170, 150), pixmap=image)
             if case in {'linked', 'structured-link'}:
                 box, = page.search_for('Old label')
                 page.insert_link({'kind': fitz.LINK_URI, 'from': box, 'uri': uri})
-            if case in {'structured-link', 'tagged-paragraph'}:
+            if case in {'structured-link', 'tagged-paragraph', 'tagged-actual-text'}:
                 root, paragraph = (document.get_new_xref() for _ in range(2))
                 document.update_object(root, f'<</Type/StructTreeRoot /K [{paragraph} 0 R] '
                                        f'/ParentTree <</Nums [0 [{paragraph} 0 R]]>>>>')
                 document.update_object(paragraph, f'<</Type/StructElem /S/P /P {root} 0 R /Pg {page.xref} 0 R /K 0>>')
+                if case == 'tagged-actual-text':
+                    document.xref_set_key(paragraph, 'ActualText', '(Old label)')
                 document.xref_set_key(document.pdf_catalog(), 'StructTreeRoot', f'{root} 0 R')
                 document.xref_set_key(page.xref, 'StructParents', '0')
                 stream, = page.get_contents()
@@ -259,8 +274,11 @@ def text_layer_and_links(folder):
                                  '--old', old, '--new', 'Longer label', '--font', 'helv', '--max-width', '100'],
                                 capture_output=True, timeout=30)
         outputs[case] = edited
-        if case in {'ocr', 'structured-link', 'tagged-paragraph'}:
-            diagnostic = b'invisible text' if case == 'ocr' else b'tagged PDF structure'
+        diagnostics = {'ocr': b'invisible text', 'structured-link': b'tagged link geometry',
+                       'tagged-actual-text': b'tagged PDF structure', 'overpainted': b'Later painted content',
+                       'image-covered': b'Later painted content'}
+        if case in diagnostics:
+            diagnostic = diagnostics[case]
             assert result.returncode == 1 and diagnostic in result.stderr and not edited.exists(), result.stderr
         else:
             assert result.returncode == 0, result.stderr
@@ -275,7 +293,52 @@ def text_layer_and_links(folder):
     with fitz.open(outputs['translucent']) as document:
         trace, = document[0].get_texttrace()
         assert abs(trace['opacity'] - .2) < .001 and 'Longer label' in document[0].get_text()
-    return 'URI and opacity survived supported edits. Invisible OCR and tagged content were refused.'
+    with pikepdf.open(outputs['tagged-paragraph']) as document:
+        page = document.pages[0]
+        root = document.Root.StructTreeRoot
+        owner = root.ParentTree.Nums[1][0]
+        assert owner.S == pikepdf.Name.P and owner.Pg.objgen == page.obj.objgen and owner.K == 0
+        assert root.K[0].objgen == owner.objgen
+        operations = pikepdf.parse_content_stream(page)
+        assert [str(item.operator) for item in operations if str(item.operator) in ('BDC', 'Tj', 'EMC')] == ['BDC', 'Tj', 'EMC']
+    return 'Preserved URI, opacity and paragraph markup. Refused invisible OCR, overpaint and unsupported tagged semantics.'
+
+
+def tagged_gallery_edit(folder):
+    source = ROOT / 'examples' / 'report.pdf'
+    edited = folder / 'edited-gallery.pdf'
+    before = source.read_bytes()
+    command(sys.executable, SCRIPTS / 'edit_pdf.py', 'text', source, edited, '--page', '1',
+            '--old', 'Harbor monitoring pilot', '--new', 'Harbor pilot', '--max-width', '540')
+    command('qpdf', '--check', edited)
+    with fitz.open(edited) as doc:
+        assert 'Harbor pilot' in doc[0].get_text() and 'Harbor monitoring pilot' not in doc[0].get_text()
+    assert source.read_bytes() == before and b'Tagged:          yes' in command('pdfinfo', edited)
+    return 'Reopened the modified heading with its original embedded font and tag tree.'
+
+
+def grid_preview(folder):
+    from PIL import Image
+
+    source, output = folder / 'grid-source.pdf', folder / 'grid'
+    with pikepdf.new() as document:
+        document.add_blank_page()
+        page = document.add_blank_page(page_size=(360, 480))
+        page.obj.CropBox = pikepdf.Array([20, 40, 260, 440])
+        page.obj.Rotate = 90
+        page.obj.UserUnit = 2
+        document.save(source)
+    original = source.read_bytes()
+    helper = (sys.executable, SCRIPTS / 'preview_grid.py', source)
+    report = json.loads(command(*helper, output, '--pages', '2', '--step', '72', '--dpi', '72'))
+    assert report['pages'] == [{'page': 2, 'width_pt': 800, 'height_pt': 480, 'preview': 'page-0002.png'}]
+    with Image.open(output / 'page-0002.png') as image:
+        assert image.width > 800 and image.height > 480
+        line = image.getpixel((45 + 72, 32 + 73))
+        assert line[2] > line[0] and image.getpixel((45 + 73, 32 + 73)) == (255, 255, 255)
+    assert len(list(output.iterdir())) == 1 and source.read_bytes() == original
+    command(*helper, output, '--pages', '2', expected=1)
+    return 'Rotated, cropped UserUnit page aligned to a 72-point pixel grid at 72 DPI.'
 
 
 def redaction_test(folder):
@@ -511,6 +574,8 @@ def main():
                 check('unsigned redaction derivative from a signed source', lambda: signed_redaction_derivative(folder),
                       ('qpdf', 'pdftotext', 'pdfimages', 'pdfinfo', 'pdftoppm')),
                 check('native, OCR and linked text', lambda: text_layer_and_links(folder), ('qpdf',)),
+                check('tagged embedded font edit', lambda: tagged_gallery_edit(folder), ('qpdf', 'pdfinfo')),
+                check('displayed coordinate grid', lambda: grid_preview(folder)),
             ]
             if shutil.which('node') and subprocess.run(
                 ['node', '-e', 'require("playwright")'], capture_output=True, env=env, timeout=15

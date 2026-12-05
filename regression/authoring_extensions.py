@@ -1,5 +1,9 @@
 """Verify recovered projects, research, rendering adapters, native forms and Word."""
 
+if not __debug__:
+    raise SystemExit("Run regressions without -O or PYTHONOPTIMIZE so all checks execute.")
+
+
 import argparse
 import asyncio
 import hashlib
@@ -39,15 +43,50 @@ def resume(work):
     target = work / "candidate.pdf"
     state = work / "state.json"
     assert cli("typeset.py", source, target, "--quality", "publication", "--engine", "typst").returncode == 0
-    ready(cli("project_state.py", state, "init", "--manuscript", "report.md"))
+    evidence = work / "evidence.txt"
+    approved_evidence = "Complete test budget."
+    evidence.write_text(approved_evidence, encoding="utf-8")
+    register = data(work / "sources.json", {"schema": 1, "sources": [
+        {"id": "budget", "location": "evidence.txt", "version": "1", "consultation": "full-text",
+         "sha256": hashlib.sha256(evidence.read_bytes()).hexdigest()}], "claims": []})
+    ready(cli("project_state.py", state, "init", "--manuscript", "report.md", "--sources", "sources.json"))
     ready(cli("project_state.py", state, "note", "decision", "Approve the pilot budget layout."))
     attach = (state, "attach", "candidate.pdf", "candidate.qa.json", "--previews", "candidate.qa-pages")
     assert ready(cli("project_state.py", *attach))["remaining_pages"] == [1]
     result = ready(cli("project_state.py", state, "review", "--page", "1"))
-    for category in result["remaining_manual_checks"]:
-        ready(cli("project_state.py", state, "review", "--check", category, "Synthetic review fixture."))
+    categories = result["remaining_manual_checks"]
+    category = categories[0]
+    for outcome in ("fail", "pending"):
+        result = ready(cli("project_state.py", state, "review", "--check", category, outcome, "Synthetic review fixture."))
+        assert result["status"] == "in-review" and category in result["remaining_manual_checks"]
+        assert cli("project_state.py", state, "receipt", "unready.json").returncode == 1
+        assert not (work / "unready.json").exists()
+    for item in categories:
+        ready(cli("project_state.py", state, "review", "--check", item, "pass", "Synthetic review fixture."))
+    legacy = json.loads(state.read_text())
+    legacy["review"]["manual_review"][category] = "Old review note"
+    legacy_path = data(work / "legacy-manual.json", legacy)
+    assert category in ready(cli("project_state.py", legacy_path, "status"))["remaining_manual_checks"]
+    assert cli("project_state.py", legacy_path, "receipt", "legacy-result.json").returncode == 1
     result = ready(cli("project_state.py", *attach))
     assert result["status"] == "review-complete" and not result["remaining_pages"]
+    approved_register = register.read_bytes()
+    register.write_bytes(approved_register + b"\n")
+    result = ready(cli("project_state.py", state, "status"))
+    assert result["status"] == "stale" and result["changed_files"] == ["sources.json"]
+    assert cli("project_state.py", state, "receipt", "changed-register.json").returncode == 1
+    assert not (work / "changed-register.json").exists()
+    register.write_bytes(approved_register)
+    evidence.write_text("Changed test budget.", encoding="utf-8")
+    for issue in ("changed", "missing"):
+        result = ready(cli("project_state.py", state, "status"))
+        assert result["status"] == "stale" and result["source_register"]["source_changes"] == [
+            {"source": "budget", "issue": issue}]
+        rejected = cli("project_state.py", state, "receipt", "changed-sources.json")
+        assert rejected.returncode == 1 and "source register" in rejected.stderr
+        assert not (work / "changed-sources.json").exists()
+        evidence.unlink(missing_ok=True)
+    evidence.write_text(approved_evidence, encoding="utf-8")
     assert ready(cli("project_state.py", state, "receipt", "review.json"))["status"] == "verified-delivery"
     source.write_text(source.read_text() + "\nThe later edit changes the build.\n", encoding="utf-8")
     result = ready(cli("project_state.py", state, "status"))
@@ -57,7 +96,7 @@ def resume(work):
     assert cli("typeset.py", source, revised, "--quality", "publication", "--engine", "typst").returncode == 0
     assert ready(cli("project_state.py", state, "attach", "revised.pdf", "revised.qa.json",
                      "--previews", "revised.qa-pages"))["remaining_pages"] == [1]
-    return "Recovered verified progress across CLI sessions and invalidated it after a changed manuscript"
+    return "Recovered review progress and blocked receipts for nonpassing checks, stale evidence and a changed manuscript"
 
 
 def supporting_revision(work):
@@ -84,7 +123,7 @@ def supporting_revision(work):
     result = ready(cli("project_state.py", *attach))
     ready(cli("project_state.py", state, "review", "--page", "1"))
     for category in result["remaining_manual_checks"]:
-        ready(cli("project_state.py", state, "review", "--check", category, "Reviewed the synthetic figure."))
+        ready(cli("project_state.py", state, "review", "--check", category, "pass", "Reviewed the synthetic figure."))
     assert ready(cli("project_state.py", *attach))["status"] == "review-complete"
     legacy = json.loads(state.read_text())
     del legacy["build"]["bound_supporting_files"]

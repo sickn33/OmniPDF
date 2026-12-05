@@ -1,5 +1,16 @@
 # OmniPDF release history
 
+## 1.8.0 · 2026-12-05
+
+- Require a passing verdict and the counts it rests on before any statement that a PDF is ready, finished or delivered. Document the publication QA and delivery receipt verdict strings, what each permits and how to quote table row and column evidence.
+- Compare PDF tables against RFC 4180 CSV sources with `--table-csv`, in place of or alongside a Markdown or native source. Report the same row, column and cell findings, and block publication on a difference.
+- Compare structurally identified PDF tables with Markdown and native HTML sources. Report row and column counts, missing or reordered rows, cell differences and per-column checksums. Include the last column and an optional selected column.
+- Check rendered text visibility and table legibility as part of publication QA. Track individual external link labels and destinations and defer unsupported content for review.
+- Require explicit passing manual outcomes for delivery. Invalidate project receipts when registered local evidence changes. Validate veraPDF's result type, profile and exit status with a bounded runtime.
+- Export tables to CSV, XLSX, Markdown and DOCX and verify the saved cells against the PDF. Support reviewed cross-page samples, grid boundaries and subtotals.
+- Preview stamp and form coordinates on a grid, align pages across revision comparisons and preserve tags for supported text edits. Refuse edits to obscured text.
+- Include the original Italian stress manuscripts, the 1.7.1 regression evidence and checks for broken documentation anchors and optimized regression invocations.
+
 ## 1.7.1 · 2026-12-04
 
 - Require build fingerprints for tracked supporting files before resuming page review. Accept changed files with `reopen` and attach a matching rebuild.

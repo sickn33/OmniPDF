@@ -27,10 +27,54 @@
 | DOCX/PPTX | Rebuild editable paragraphs, tables, lists or slide objects from verified structure. For DOCX, a reviewed Markdown intermediate can go through Pandoc. Reopen, edit a cell and export again. Page snapshots are appropriate for a requested facsimile. |
 | TXT | Check page boundaries, columns, hyphenation and the last paragraph against the page. |
 
+## Export and verify a PDF table
+
+Use the table export for an editable record of one logical table. Choose a new destination ending in `.csv`, `.md`, `.docx` or `.xlsx`. The output contains one rectangular table with one header row. The route uses PyMuPDF and Poppler's `pdftotext`. Markdown and DOCX also use Pandoc. XLSX uses the optional `openpyxl` package in the selected Python environment.
+
+```sh
+"$OMNIPDF_PYTHON" scripts/export_tables.py input.pdf figures.csv
+"$OMNIPDF_PYTHON" scripts/verify_export.py input.pdf figures.csv
+```
+
+The automatic route requires a single detected ruled table. Both commands compare PDF cell text from PyMuPDF and Poppler and check for visible text in the selected region. They reopen the saved format and compare every cell. The JSON result records the row and column counts, the number of cells checked and file hashes. An automatic check is labeled `machine-checked`.
+
+Use `--spec review.json` on both commands to select parts across pages, identify a table among several, or check rows and subtotals you reviewed on the rendered PDF. Number PDF pages and tables from one. Within a page, ruled tables are ordered by their top edge and then by their left edge. List parts in PDF reading order. The first part supplies the header. Each continuation must show the same header or specify `"header": false` when it starts with data. Data row numbers are global across the stitched table and exclude the header. Supply at least one full sample row per part and use the exact column order seen on the page.
+
+```json
+{
+  "parts": [{"page": 1}, {"page": 2, "table": 1}],
+  "rows": 3,
+  "columns": 3,
+  "samples": [
+    {"page": 1, "row": 1, "cells": ["001", "April", "1.200,50"]},
+    {"page": 2, "row": 2, "cells": ["002", "May", "-200,25"]}
+  ],
+  "subtotals": [
+    {
+      "column": 3,
+      "first_row": 1,
+      "last_row": 2,
+      "total_row": 3,
+      "decimal_mark": ",",
+      "group_mark": ".",
+      "expected": "1000.25"
+    }
+  ]
+}
+```
+
+Each optional subtotal checks an inclusive range of data rows in one column. Write the expected value with a decimal point and omit digit grouping. The decimal mark defaults to a point. Supply `group_mark` for grouped inputs. If the PDF prints a subtotal, set `total_row` to check the printed value as well. The result is labeled `reviewed-samples` and lists the source pages for those samples.
+
+For borderless tables, add `"grid": {"x": [40, 100, 230, 340], "y": [80, 110, 142]}` to a part. Give the complete list of column and row edges, including the outer edges, in PDF points measured from the top left of the unrotated crop box. Use `pdftotext -cropbox -bbox-layout input.pdf words.html` to find word positions and confirm the edges against the rendered page.
+
+XLSX uses text cells to preserve identifiers, decimal punctuation and strings that resemble formulas. Import CSV columns as text for the same behavior in a spreadsheet. Markdown uses an explicit pipe grid and DOCX uses native Word table cells. Layout whitespace within a cell becomes a single space.
+
+An inconclusive extraction exits with code 2 and leaves the destination empty. Causes include missing table rules without a reviewed grid, conflicting text evidence, obscured values, merged cells and raster content inside the table. An invalid review, a changed export cell or a failed subtotal exits with code 1. For scans, resolve the OCR and review each critical value before rebuilding an editable table.
+
 ## Editable mathematical slides
 
 1. **Rebuild native equations.** The [Office Math example](../assets/native-math.pptx) includes a matrix and square root. To adapt it, inspect `ppt/slides/slide1.xml` inside the PPTX. Preserve the DrawingML paragraph, `a14:m` wrapper and `m:oMath` tree. Use `m:m` for the matrix, `m:mr` for a row and `m:e` for a cell. For a square root suppress the empty degree slot. When reusing a template, replace its document title and regenerate or remove its preview thumbnail.
-2. **Check the saved deck.** Run `python3 scripts/inspect_office_math.py deck.pptx --min-matrices N --min-radicals R`, substituting counts from the source. Compare the reported cell values. For embedded equation objects, use their native editor. Drawing shapes or editable text boxes alone lose matrix editing.
+2. **Check the saved deck.** Run `"$OMNIPDF_PYTHON" scripts/inspect_office_math.py deck.pptx --min-matrices N --min-radicals R`, substituting counts from the source. Compare the reported cell values. For embedded equation objects, use their native editor. Drawing shapes or editable text boxes alone lose matrix editing.
 3. **Exercise a real edit.** Reopen the deck in the intended editor. On a disposable copy, change one actual cell or radicand. Export both decks separately. For unattended LibreOffice, locate `soffice` on PATH or in the system/user application folder. Run the same executable for each deck using fresh output directories:
 
    ```sh

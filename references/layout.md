@@ -40,14 +40,18 @@ Run from the skill directory. The authoring command creates a new file and write
 Select `--profile` to apply an executable genre layout to your manuscript. See [Markdown profiles and front matter](typeset-profiles.md).
 
 ```sh
-python3 scripts/typeset.py notes.md report.pdf --lang en --toc --running-head
-python3 scripts/typeset.py manuscript.md book.pdf --profile book --lang en --running-head
-python3 scripts/typeset.py report.html report.pdf --engine weasyprint --css overrides.css
-python3 scripts/typeset.py paper.md paper.pdf --bibliography sources.bib --csl journal.csl
+"$OMNIPDF_PYTHON" scripts/typeset.py notes.md report.pdf --lang en --toc --running-head
+"$OMNIPDF_PYTHON" scripts/typeset.py manuscript.md book.pdf --profile book --lang en --running-head
+"$OMNIPDF_PYTHON" scripts/typeset.py report.html report.pdf --engine weasyprint --css overrides.css
+"$OMNIPDF_PYTHON" scripts/typeset.py paper.md paper.pdf --bibliography sources.bib --csl journal.csl
 ```
 
-- **Title, hierarchy and page furniture.** Set the metadata title and language in front matter or pass `--title` and `--lang`. A matching initial H1 is printed once. In a manuscript without a front-matter title, a sole initial H1 serves as the title. Use heading levels in sequence. `--toc` adds a linked outline with destination folios and `--toc-depth 1…6` controls its depth. `--running-head` puts a document or chapter label on content pages, including chapter openings. The thesis frontispiece has neither a running head nor a folio. The A5 book profile uses the document title on even pages, mirrors the inside and outside margins, indents consecutive paragraphs and opens later chapters on recto. Inserted blank versos stay free of page furniture. For deliberate verse, use Markdown line blocks. Check chapter starts, headings, link destinations and the distinction between printed folios and viewer page labels.
-- **Lists, notes and tables.** Keep lists as native Markdown lists and indent continuation paragraphs under their item. WeasyPrint’s Markdown stylesheet keeps nested lists and continuation paragraphs in the containing list item’s PDF body. Ordinary Markdown notes remain in the page’s foot area. WeasyPrint’s Markdown note filter accepts ordinary paragraphs and inline formatting. The Markdown profiles repeat table heads and right-align columns declared as numeric. Print profiles place top-level tables with eight or more columns on landscape pages before returning to the normal page size. Slides and posters retain their dimensions. Typst can insert invisible line-break opportunities in long words or codes in landscape cells. Check copying and searching exact identifiers when those values must be reused. Confirm long labels, complex spans and narrow trims at reading size. Split any over-height row into clearly labelled continuations and split extremely wide tables into related column groups.
+- **Title and hierarchy.** Set title and language in front matter or with `--title` and `--lang`. A matching initial H1 prints once. A sole initial H1 also supplies the title when front matter omits it. Use heading levels in sequence. `--toc` adds a linked outline with destination folios. `--toc-depth 1…6` controls its depth.
+- **Running heads and folios.** `--running-head` labels content pages, including chapter openings. The thesis frontispiece and inserted blank versos omit page furniture. Check headings, link destinations and printed folios alongside viewer page labels.
+- **Book openings and verse.** The A5 book uses the document title on even pages, mirrors the margins, indents consecutive paragraphs and opens later chapters on recto. Use Markdown line blocks for deliberate verse.
+- **Lists and footnotes.** Use native Markdown lists and indent continuation paragraphs under their item. WeasyPrint keeps the list body and nested continuations together in the tag structure. The Markdown route places ordinary footnotes in the page’s foot area. WeasyPrint’s note filter accepts paragraphs and inline formatting.
+- **Table dimensions.** The Markdown profiles repeat headers and right-align numeric columns. Print profiles use a landscape insert for top-level tables with eight or more columns. Slides and posters retain their dimensions. Split over-height rows into labelled continuations and group especially wide columns into related tables.
+- **Table legibility.** Inspect long labels, complex spans and narrow trims at reading size. Typst can add invisible break opportunities to long words and codes in landscape cells. Test copying and searching exact identifiers when readers will reuse those values.
 - **Typography and references.** Set the manuscript language for hyphenation and punctuation. For a multilingual passage, mark its language in a fenced Div or a bracketed Span and proof it. Use Pandoc citation keys and specify a bibliography in front matter or with `--bibliography`. Add the destination’s CSL style with `--csl`. Use `--citeproc` for references supplied inline in the Markdown metadata. Review the rendered citations and references against the required style.
 - **Mathematics.** Markdown TeX expressions become native Typst equations. For CSS-based HTML, supply pre-rendered math, such as SVG with alternative text. For a PDF/UA-1 export, supply a localized spoken description of each equation and real descriptions of figures.
 
@@ -58,9 +62,9 @@ python3 scripts/typeset.py paper.md paper.pdf --bibliography sources.bib --csl j
 ```
 
 ```sh
-python3 scripts/typeset.py accessible.md accessible.pdf --lang en --toc --pdf-ua
-python3 scripts/check_tag_roles.py accessible.pdf --document --require H1
-python3 scripts/check_structure_ids.py accessible.pdf
+"$OMNIPDF_PYTHON" scripts/typeset.py accessible.md accessible.pdf --lang en --toc --pdf-ua
+"$OMNIPDF_PYTHON" scripts/check_tag_roles.py accessible.pdf --document --require H1
+"$OMNIPDF_PYTHON" scripts/check_structure_ids.py accessible.pdf
 ```
 
 `--pdf-ua` requires veraPDF on PATH, via `OMNIPDF_VERAPDF`, or through `--validator`. OmniPDF publishes the new file only after the compiler and validator succeed. Confirm semantics, reading order, descriptions, final keyboard navigation and human checkpoints separately. [PDF/UA-1 release checks](assurance.md#pdfua-1-release-checks)

@@ -19,6 +19,11 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
 def canonical(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
@@ -154,15 +159,12 @@ class AuthoringInputs:
 
     def verify_inputs(self):
         for path, fingerprint in self.files.items():
-            with path.open("rb") as stream:
-                observed = hashlib.file_digest(stream, "sha256").hexdigest()
-            if observed != fingerprint:
+            if digest(path) != fingerprint:
                 raise ValueError(f"{path.name} changed during the build. Repeat with stable inputs.")
 
     def track(self, path):
         path = path.resolve(strict=True)
-        with path.open("rb") as stream:
-            fingerprint = hashlib.file_digest(stream, "sha256").hexdigest()
+        fingerprint = digest(path)
         if self.files.setdefault(path, fingerprint) != fingerprint:
             raise ValueError(f"{path.name} changed during the build.")
 

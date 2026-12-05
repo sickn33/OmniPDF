@@ -261,7 +261,7 @@ jobs:
         run: |
           python regression/suite.py --group qpdf-smoke --group typst-smoke --group general --group incremental \
             --group inventory --group tagged --group verifiers --group stamps --group layout \
-            --group typeset-profiles --group authoring-integrity --group branded-authoring --json | tee "$RUNNER_TEMP/linux-layout-and-operations.json"
+            --group typeset-profiles --group authoring-integrity --group branded-authoring --group table-fidelity --group native-publication --group table-exports --json | tee "$RUNNER_TEMP/linux-layout-and-operations.json"
       - name: Test revised long documents and delivery receipts
         shell: bash
         run: |
@@ -314,4 +314,4 @@ jobs:
           cd "$runtime/omnipdf"
           env -u PYTHONPATH python scripts/first_report.py first-report.pdf
           python -m zipfile -e "$kit" "$runtime"
-          env -u PYTHONPATH python regression/suite.py --group authoring-integrity --group branded-authoring --json
+          env -u PYTHONPATH python regression/suite.py --group authoring-integrity --group branded-authoring --group table-fidelity --group native-publication --group table-exports --json

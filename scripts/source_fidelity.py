@@ -1,47 +1,15 @@
 """Compare the observable Markdown content with text and cells in the rendered PDF."""
 from collections import Counter
-from contextlib import redirect_stdout
-from dataclasses import dataclass
 import re
 from statistics import median
-import sys
 from types import SimpleNamespace
-import unicodedata
 
 from check_layout import page_frame
+from table_fidelity import INLINE_REVIEW, assess_tables, normalized, source_table
 
 
-EXTRACTION_CHARACTERS = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "‐": "-"})
-INLINE_REVIEW = {"Math", "Note", "Image", "Cite", "RawInline"}
 LIST_PREFIX = r"(?:[•◦▪–—*+-]|\(?\d+(?:\.\d+)*[.)]|[A-Za-z][.)])\s+"
 TOC_LEADER = re.compile(r"(?:\.\s*){4,}(?:\u2060?\d+)?$")
-
-
-def normalized(text):
-    return " ".join(unicodedata.normalize("NFC", text.translate(EXTRACTION_CHARACTERS)).replace("\u00ad", "").split())
-
-
-def table_rows(table, nodes, inline_text):
-    _, specs, head, bodies, foot = table["c"][1:]
-    groups = [head[1], *(rows for body in bodies for rows in body[2:4]), foot[1]]
-    rows = []
-    for row in (item for group in groups for item in group):
-        cells = row[1]
-        if (len(cells) != len(specs) or any(cell[2:4] != [1, 1] for cell in cells)
-                or len(cells) < 2):
-            return None
-        values = []
-        for cell in cells:
-            blocks = cell[4]
-            if any(block["t"] not in {"Plain", "Para"} for block in blocks):
-                return None
-            if any(node["t"] in INLINE_REVIEW for node in nodes(blocks)):
-                return None
-            values.append(normalized(" ".join(inline_text(block) for block in blocks)))
-        rows.append(tuple(values))
-    if not rows or len(head[1]) != 1 or any(not cell for cell in rows[0]):
-        return None
-    return rows
 
 
 def inventory(ast, nodes, inline_text):
@@ -67,18 +35,22 @@ def inventory(ast, nodes, inline_text):
                     visit(content if kind == "BlockQuote" else content[1])
                 elif kind == "DefinitionList":
                     for term, definitions in content:
-                        visit([{"t": "Plain", "c": term}])
-                        for entry in definitions:
-                            visit(entry)
+                        if definitions and definitions[0] and definitions[0][0]["t"] in {"Plain", "Para"}:
+                            first, *continuation = definitions[0]
+                            visit([{"t": "Plain", "c": [*term, {"t": "Space"}, *first["c"]]}])
+                            visit(continuation)
+                            for entry in definitions[1:]:
+                                visit(entry)
+                        else:
+                            visit([{"t": "Plain", "c": term}])
+                            for entry in definitions:
+                                visit(entry)
                 else:
                     for entry in content if kind == "BulletList" else content[1]:
                         visit(entry)
             elif kind == "Table":
-                rows = table_rows(block, nodes, inline_text)
-                if rows is None:
-                    manual["complex tables"] += 1
-                else:
-                    tables.append(rows)
+                if table := source_table(block, nodes, inline_text, manual):
+                    tables.append(table)
                 if normalized(inline_text(content[1])):
                     manual["table captions"] += 1
             elif kind not in {"Null", "HorizontalRule"}:
@@ -268,117 +240,96 @@ def assess_prose(anchors, lines, tentative):
     return findings
 
 
-def layout_rows(layout_text):
-    return [ObservedRow(tuple((normalized(value),) for value in re.split(r"\s{2,}", line.strip())), number)
-            for number, page in enumerate(layout_text.split("\f"), 1)
-            for line in page.splitlines() if line.strip()]
+def annotated_links(document):
+    """Recover the text covered by each URI annotation, at glyph granularity."""
+    from pymupdf import TEXTFLAGS_RAWDICT, TEXT_PRESERVE_IMAGES
 
-
-@dataclass
-class ObservedRow:
-    cells: tuple
-    page: int | None
-
-    def matches(self, values):
-        return len(self.cells) == len(values) and all(cell_matches(parts, value) for parts, value in zip(self.cells, values))
-
-
-def cell_matches(parts, expected):
-    if len(parts) < 2:
-        return (parts[0] if parts else "") == expected
-    expression = ""
-    for index, part in enumerate(parts):
-        if (index + 1 < len(parts) and re.search(r"[^\W\d_][-‐]$", part)
-                and re.match(r"[^\W\d_]", parts[index + 1])):
-            expression += re.escape(part[:-1]) + f"(?:{re.escape(part[-1])} ?)?"
-        else:
-            expression += re.escape(part)
-            if index + 1 < len(parts):
-                expression += " ?"
-    return re.fullmatch(expression, expected) is not None
-
-
-def tagged_rows(structure_text):
-    """Read TH and TD text from Poppler's indented structure listing."""
-    row, cell, row_depth, cell_depth = None, None, -1, -1
-    for line in structure_text.splitlines():
-        value = line.lstrip(" ")
-        depth = len(line) - len(value)
-        if row is not None and depth <= row_depth:
-            yield ObservedRow(tuple(map(tuple, row)), None)
-            row, cell = None, None
-        if cell is not None and depth <= cell_depth:
-            cell = None
-        if re.match(r"TR(?:\s|:|$)", value):
-            row, row_depth = [], depth
-        elif row is not None and re.match(r"T[HD](?:\s|:|$)", value):
-            cell, cell_depth = [], depth
-            row.append(cell)
-        elif cell is not None and value.startswith('"') and value.endswith('"'):
-            text = normalized(value[1:-1])
-            if text:
-                cell.append(text)
-    if row is not None:
-        yield ObservedRow(tuple(map(tuple, row)), None)
-
-
-def geometric_rows(document, strategy):
+    annotations = []
     for number, page in enumerate(document, 1):
-        # Some PyMuPDF releases print a layout recommendation on stdout.
-        with redirect_stdout(sys.stderr):
-            finder = page.find_tables(strategy=strategy)
-        for table in sorted(finder.tables, key=lambda item: (item.bbox[1], item.bbox[0])):
-            for row in table.rows:
-                cells = tuple(tuple(normalized(part) for part in page.get_textbox(cell).splitlines() if part.strip())
-                              if cell else () for cell in row.cells)
-                yield ObservedRow(cells, number)
+        links = [link for link in page.get_links() if link.get("uri")]
+        if not links:
+            continue
+        blocks = page.get_text("rawdict", flags=TEXTFLAGS_RAWDICT & ~TEXT_PRESERVE_IMAGES)["blocks"]
+        lines = [line for block in blocks for line in block.get("lines", ())]
+        seen = set()
+        for link in sorted(links, key=lambda item: (item["from"].y0, item["from"].x0)):
+            box = link["from"]
+            identity = (link["uri"], tuple(round(coord, 2) for coord in box))
+            if identity in seen:
+                continue
+            seen.add(identity)
+            parts = []
+            for line in lines:
+                x0, y0, x1, y1 = line["bbox"]
+                if x0 >= box.x1 or x1 <= box.x0 or y0 >= box.y1 or y1 <= box.y0:
+                    continue
+                chars = []
+                for span in line["spans"]:
+                    for char in span["chars"]:
+                        left, top, right, bottom = char["bbox"]
+                        if (box.x0 - .2 <= (left + right) / 2 <= box.x1 + .2
+                                and box.y0 - 1 <= (top + bottom) / 2 <= box.y1 + 1):
+                            chars.append(char["c"])
+                if chars:
+                    parts.append("".join(chars))
+            annotations.append((link["uri"], normalized(" ".join(parts)), number, box))
+    return annotations
 
 
-def table_findings(tables, evidence):
-    findings = []
-    cursor = 0
-    verified = 0
-    for index, table in enumerate(tables, 1):
-        header, *rows = table
-        start = next((i for i in range(cursor, len(evidence)) if evidence[i].matches(header)), None)
-        if start is None:
-            findings.append({"code": "table-header-unverified", "assessment": "inconclusive",
-                             "table": index, "expected": list(header)})
+def assess_links(document, ast, nodes, inline_text, manual):
+    links = []
+    for node in nodes(ast["blocks"]):
+        if node["t"] != "Link":
+            continue
+        _, content, (target, _) = node["c"]
+        if not target.startswith(("https://", "http://", "mailto:")):
+            manual["internal or relative links"] += 1
+        elif not (label := normalized(inline_text(content))) or any(item["t"] == "Image" for item in nodes(content)):
+            manual["non-text external links"] += 1
         else:
-            page = evidence[start].page
-            cursor = start + 1
-            verified += 1
-        for row_number, row in enumerate(rows, 1):
-            actual = None
-            if start is not None:
-                while cursor < len(evidence):
-                    candidate = evidence[cursor]
-                    if candidate.matches(header):
-                        if candidate.page == page or row_number == 1:
-                            break
-                        cursor += 1
-                        page = candidate.page
-                        continue
-                    cursor += 1
-                    if len(candidate.cells) == len(row):
-                        page = candidate.page
-                        actual = candidate
+            links.append((target, label))
+    if not links:
+        return 0, []
+    annotations = annotated_links(document)
+    annotation_indices = {}
+    for index, (target, _, _, _) in enumerate(annotations):
+        annotation_indices.setdefault(target, []).append(index)
+    claimed = set()
+    problems = []
+    # Match the complete labels first. Engines can emit a separate annotation
+    # per rendered line when one source link wraps.
+    for occurrence, (target, label) in sorted(enumerate(links, 1), key=lambda item: -len(item[1][1])):
+        expression = r"\s+".join(map(word_pattern, label.split()))
+        pattern = re.compile(expression)
+        match = None
+        for index in annotation_indices.get(target, ()):
+            combined = []
+            for offset in range(index, len(annotations)):
+                uri, text, page, box = annotations[offset]
+                if offset in claimed or uri != target or not text:
+                    break
+                if offset > index:
+                    _, _, prior_page, prior_box = annotations[offset - 1]
+                    if (page != prior_page or box.y0 <= prior_box.y0 + 1
+                            or box.y0 - prior_box.y1 > 1.5 * max(box.height, prior_box.height)):
                         break
-            if actual and actual.matches(row):
-                verified += 1
-            else:
-                finding = {"code": "table-row-unverified", "assessment": "inconclusive",
-                           "table": index, "row": row_number, "expected": list(row)}
-                if actual and row[0] and cell_matches(actual.cells[0], row[0]):
-                    finding.update(code="table-cell-mismatch", assessment="difference",
-                                   observed=[" ".join(cell) for cell in actual.cells])
-                    if page is not None:
-                        finding["page"] = page
-                findings.append(finding)
-    return verified, findings
+                combined.append(text)
+                if pattern.fullmatch("\n".join(combined)):
+                    match = range(index, offset + 1)
+                    break
+                if len(" ".join(combined)) >= len(label) + len(combined):
+                    break
+            if match is not None:
+                claimed.update(match)
+                break
+        if match is None:
+            problems.append({"code": "external-link-missing" if target not in annotation_indices else "external-link-label-unverified",
+                             "assessment": "difference", "source_occurrence": occurrence,
+                             "expected": target, "label": label})
+    return len(links) - len(problems), sorted(problems, key=lambda item: item["source_occurrence"])
 
 
-def source_checks(document, ast, nodes, inline_text, layout_text, *, profile="report", paper=None, structure_text=""):
+def source_checks(document, ast, nodes, inline_text, layout_text, *, profile="report", paper=None, structure_text="", key_column=None):
     anchors, tables, manual = inventory(ast, nodes, inline_text)
     checked = Counter()
     problems = []
@@ -391,34 +342,20 @@ def source_checks(document, ast, nodes, inline_text, layout_text, *, profile="re
         checked.update(kind for kind, _ in anchors)
         checked.subtract(finding["kind"] for finding in prose)
         problems.extend(prose)
+    summaries = []
+    advisories = []
     if tables:
-        results = [table_findings(tables, layout_rows(layout_text))]
-        if results[0][1]:
-            semantic = list(tagged_rows(structure_text))
-            if semantic:
-                results.append(table_findings(tables, semantic))
-            if all(result[1] for result in results):
-                for strategy in ("lines_strict", "lines"):
-                    evidence = list(geometric_rows(document, strategy))
-                    if evidence:
-                        results.append(table_findings(tables, evidence))
-        verified, findings = min(results, key=lambda result: (len(result[1]),
-                                 -sum(finding["assessment"] == "difference" for finding in result[1])))
-        checked["simple table rows"] = verified
-        problems.extend(findings)
-    uris = {link["uri"] for page in document for link in page.get_links() if link.get("uri")}
-    for node in nodes(ast["blocks"]):
-        if node["t"] != "Link":
-            continue
-        target = node["c"][2][0]
-        if not target.startswith(("https://", "http://", "mailto:")):
-            manual["internal or relative links"] += 1
-        elif target not in uris:
-            problems.append({"code": "external-link-missing", "assessment": "difference", "expected": target})
-        else:
-            checked["external link destinations"] += 1
+        for summary, findings, warnings in assess_tables(document, tables, structure_text, key_column, layout_text):
+            summaries.append(summary)
+            checked["simple table rows"] += summary["rows_verified"]
+            checked["partially verified table rows"] += summary["rows_partially_verified"]
+            problems.extend(findings)
+            advisories.extend(warnings)
+    checked["external link destinations"], findings = assess_links(document, ast, nodes, inline_text, manual)
+    problems.extend(findings)
     checked = +checked
     status = ("fail" if any(item["assessment"] != "inconclusive" for item in problems)
               else "inconclusive" if problems else "partial" if checked and manual
               else "pass" if checked else "manual-review" if manual else "not-applicable")
-    return {"status": status, "checked": dict(checked), "manual_review": dict(manual), "findings": problems}
+    return {"status": status, "checked": dict(checked), "manual_review": dict(manual), "findings": problems,
+            "tables": summaries, "advisories": advisories}

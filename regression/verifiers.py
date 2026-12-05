@@ -1,4 +1,7 @@
 """Run reusable PDF verification commands on known positive and negative documents."""
+
+if not __debug__:
+    raise SystemExit("Run regressions without -O or PYTHONOPTIMIZE so all checks execute.")
 import argparse
 import hashlib
 import json
@@ -11,6 +14,34 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT.parent / 'scripts' / 'verify_pdf.py'
+
+
+def check_page_alignment(operation, source, folder):
+    base = folder / (operation + '-base.pdf')
+    inserted = folder / (operation + '-inserted.pdf')
+    # The synthetic booklet has distinct visual and selectable-text page identifiers.
+    pages = [source / 'small.pdf', source / 'a.pdf', source / 'scan.pdf']
+    for path, order in ((base, (0, 2)), (inserted, (0, 1, 2))):
+        selection = [str(option) for i in order for option in (pages[i], '1')]
+        subprocess.run(['qpdf', '--empty', '--pages', *selection, '--', path],
+                       capture_output=True, check=True, timeout=30)
+    reverse = [(base, inserted, None, 2, 'added'), (inserted, base, 2, None, 'removed')]
+    for index, (left, right, source_page, candidate_page, kind) in enumerate(reverse):
+        diff = folder / f'{operation}-{index}-diff'
+        options = ['--diff-file', diff] if operation == 'text' else ['--diff-dir', diff]
+        result = subprocess.run([sys.executable, SCRIPT, operation, left, right, *options],
+                                capture_output=True, timeout=30)
+        report = json.loads(result.stdout)
+        change, = report['changed_pages']
+        expected = [{'source_page': 2, 'candidate_page': 3}] if kind == 'added' else [{'source_page': 3, 'candidate_page': 2}]
+        assert result.returncode == 1 and report['shifted_pages'] == expected
+        assert change['source_page'] == source_page and change['candidate_page'] == candidate_page
+        if operation == 'visual':
+            assert change[kind] and list(diff.iterdir()) == [diff / change['diff_image']]
+        else:
+            assert change['status'] == kind
+            assert '/dev/null' in diff.read_text(encoding='utf-8')
+    return 'Insertion and deletion each localize to page 2 and preserve the matching suffix.'
 
 
 def main():
@@ -40,6 +71,7 @@ def main():
     results = []
     requirements = {
         'visual': ['qpdf', 'pdftoppm'],
+        'text': ['qpdf', 'pdftotext'],
         'compression': ['qpdf', 'pdftoppm', 'pdfinfo', 'pdffonts', 'pdftotext'],
         'redaction': ['qpdf', 'pdftoppm', 'pdftotext', 'pdfimages'],
     }
@@ -73,6 +105,17 @@ def main():
     else:
         results.append({'name': 'visual reports removed pages without PNG export', 'status': 'skip',
                         'detail': 'missing qpdf or pdftoppm'})
+    for operation in ('visual', 'text'):
+        name = f'{operation} aligns middle page insertions and deletions'
+        if any(shutil.which(exe) is None for exe in requirements[operation]):
+            results.append({'name': name, 'status': 'skip', 'detail': 'missing comparison tools'})
+            continue
+        try:
+            with tempfile.TemporaryDirectory() as work:
+                detail = check_page_alignment(operation, source, Path(work))
+            results.append({'name': name, 'status': 'pass', 'detail': detail})
+        except (AssertionError, KeyError, ValueError, OSError, subprocess.SubprocessError) as error:
+            results.append({'name': name, 'status': 'fail', 'detail': f'{type(error).__name__}: {error}'})
     for codec in ('utf-8', 'utf-16-le', 'utf-16-be'):
         name = f'redaction reads {codec} attachment without echoing target'
         missing = [exe for exe in requirements['redaction'] if shutil.which(exe) is None]

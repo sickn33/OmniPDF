@@ -6,6 +6,8 @@ Run the complete kit from the directory containing `SKILL.md`:
 python3 regression/suite.py --json
 ```
 
+Use the standard interpreter mode for regression runs. The suite rejects Python optimization flags that disable assertion checks.
+
 Select individual groups with repeated `--group` flags. For example, `python3 regression/suite.py --group live --group specialist` runs the conversion and specialist checks and prints a readable report.
 
 ## Portable smoke test
@@ -29,6 +31,9 @@ The test creates a two-page PDF, edits a separate copy, invokes OmniPDF's `inspe
 | typst-smoke | Native Typst article compilation, embedded math font and independent PDF checks |
 | typeset-profiles | Real Markdown conversion, source preservation, page and column geometry, citations, math, links and tags for the executable genre profiles. Requires PyMuPDF, Pandoc, Typst and WeasyPrint. |
 | authoring-integrity | Raw HTML routing, nested contents, profile-aware equation diagnostics and successful and rejected publication builds. |
+| table-fidelity | Source and PDF table shape, row order, per-column values and cell-level defects, including a 12-column table. |
+| native-publication | Native HTML inventory and publication checks, including dependency version diagnostics. |
+| table-exports | Verified table extraction into CSV, Markdown, DOCX and XLSX, including multipage cases. |
 | branded-authoring | Both renderers, brand precedence, figure alternatives, original chart data hashes, brief requirements and revision preservation. Requires PyYAML for the YAML fixtures. |
 | authoring-extensions | Project recovery, source and editorial checks, static forms, chart and diagram geometry, MathJax, Word editing and MCP stdio. Set `NODE_PATH` to an installed MathJax module directory. See the [extension commands](../references/authoring-extensions.md) for per-route dependencies. |
 | long-documents | A multipage report, anonymous LaTeX paper and multilingual thesis with revisions, publication checks and independent content oracles. |

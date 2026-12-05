@@ -6,9 +6,8 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
+from authoring_config import digest, string
 from check_delivery import read_object
-from publication_checks import digest
-from authoring_config import string
 
 
 def project_file(root, name):

@@ -5,18 +5,26 @@ Use [themes, brand profiles, CSV charts and optional briefs](branded-authoring.m
 ## Generate with publication checks
 
 ```sh
-python3 scripts/typeset.py manuscript.md report.pdf --profile report --quality publication
+"$OMNIPDF_PYTHON" scripts/typeset.py manuscript.md report.pdf --profile report --quality publication
 ```
 
 The command stages the render and checks PDF structure, embedded fonts, stock layout and observable source anchors before it publishes the PDF at a fresh path. Supply `--expect-pages` or `--pdf-ua` when the brief requires those checks. After visual confirmation, use `--allow-blank PAGE` or `--allow-missing-head PAGE` for intentional exceptions. Use `--expect-head PAGE=TEXT` for exact furniture. These options can be repeated. Set `--report` or `--preview-dir` to choose fresh paths for the JSON report and thumbnails. They default to `report.qa.json` and `report.qa-pages/`. Use `--keep-work` with a fresh path to retain diagnostic intermediates, including rejected candidates, for local review.
 
-The JSON records the source and candidate hashes, renderer versions, page count, font inventory, individual check results and the status of visual review. The Markdown comparison consumes each matching occurrence of a heading, plain paragraph, list item or block quote in body order. It excludes text in the stock running margins when matching text across pages, so body numbers stay part of the comparison. Short anchors must match a whole line.
+The JSON records the source and candidate hashes, renderer versions, page count, font inventory, individual check results and the status of visual review. A usable executable with unavailable version information has a `null` version. The Markdown comparison matches each occurrence of a heading, plain paragraph, list item or block quote in body order. It excludes text in the stock running margins so body numbers stay part of the comparison. Short anchors must match a whole line. A supported external link needs a distinct annotation at each occurrence of its label.
 
-The table check uses visible row alignment, tagged cell text or geometric cell bounds. It accepts wrapped cells when it can match each value to its row and column. The report distinguishes a cell difference from an inconclusive association and lists the expected values. Both findings block publication. When the automated matches pass and other content needs manual review, the source check reports `partial`. This includes complex tables, captions, notes, images, equations and citations. External link checks confirm supported destinations. Inspect the remaining content and reading order at final size before delivering the PDF.
+`checks.source_anchors.tables` records expected, observed, verified and partially verified logical row counts, including the header, plus column counts and the extractor used. Each column summary compares counts of nonempty body cells and normalized value hashes. It includes a sum when the numeric values are unambiguous. Use `last_column` to inspect the final column, or pass `--key-column N` to report another one-based column as `key_column`.
+
+Pass `--table-csv PATH` once per logical table in document order to compare PDF tables against RFC 4180 UTF-8 CSV files, with an optional BOM and the first row as the header. Alongside a Markdown or native HTML source, each supplied CSV takes precedence for its corresponding table. Without a Markdown or HTML source, only the CSV-backed tables are checked automatically, and other native content remains for manual review. Table captions, notes, surrounding prose and visual legibility still require manual review.
+
+Table checks require tagged structure or geometric table evidence. They diagnose missing, extra, repeated and reordered rows, missing or extra columns and changed cells. A detected difference or an inconclusive association blocks publication. The report identifies simple cells it verified and defers unsupported content in complex cells to manual review. A split within a word can produce a `table-cell-wrapped-midword` advisory. The layout check also screens text visibility, contrast and table legibility in the rendered pages. [Layout checks](layout-checks.md)
+
+When automated matches pass and other content still needs manual review, the source check reports `partial`. Compare deferred cells, captions, notes, images, equations and citations, as applicable. Inspect the reading order and affected pages at final size before delivering the PDF.
 
 Raw Markdown blocks and inline content are checked before routing. With `--engine auto`, compatible profiles can use WeasyPrint for raw HTML when there is no native math. An explicit incompatible route stops and names the raw format. For profiles that require WeasyPrint, supply equations as rendered SVGs with alternative text.
 
-Publication checks require `qpdf`, Poppler's `pdffonts`, `pdftotext` and `pdfinfo`, and PyMuPDF in the current Python. For a native source, use the stock layout profile or run a layout check with the geometry specified by the publisher. For native LaTeX with the bundled preprint template, the publication route also rejects unresolved references or citations reported by Tectonic.
+Native static HTML shares these checks for supported headings, paragraphs, lists, quotations, table cells and external HTTP(S) or `mailto` links. Review unsupported elements, including figures, inline images, SVG, forms and preformatted blocks, and check author stylesheets, generated content and internal or relative links. Supported text in the DOM remains an expected match when CSS hides it.
+
+Publication checks require `qpdf`, Poppler's `pdffonts`, `pdftotext` and `pdfinfo`, and PyMuPDF in the selected Python. Use the stock layout profile for native sources or check the geometry specified by the publisher. Review native Typst and LaTeX content against the source. The bundled LaTeX preprint route also rejects unresolved references or citations reported by Tectonic.
 
 After inspecting the final pages, tie the review to the PDF and previews with the [delivery check](delivery.md). The QA report supplies the page hashes for that review record.
 
@@ -25,9 +33,9 @@ After inspecting the final pages, tie the review to the PDF and previews with th
 Run from the skill directory. Give `typeset.py` your manuscript and a fresh output path.
 
 ```sh
-python3 scripts/typeset.py letter.md letter.pdf --profile letter
-python3 scripts/typeset.py dissertation.md dissertation.pdf --profile thesis --paper a4 --toc
-python3 scripts/typeset.py manuscript.md manuscript.pdf --profile scientific-article
+"$OMNIPDF_PYTHON" scripts/typeset.py letter.md letter.pdf --profile letter
+"$OMNIPDF_PYTHON" scripts/typeset.py dissertation.md dissertation.pdf --profile thesis --paper a4 --toc
+"$OMNIPDF_PYTHON" scripts/typeset.py manuscript.md manuscript.pdf --profile scientific-article
 ```
 
 The manuscript supplies the content. Use Markdown headings, links, lists, tables, figure descriptions and footnotes as you would for the [report route](layout.md#markdown-to-print). Use YAML front matter for the fields below. The CLI uses the chosen profile's styles and page geometry, including for files that have no YAML. Set `title` or pass `--title` when the manuscript opens with a chapter heading. Keep salutation paragraphs, procedures, results, figures, clauses and payment details in the manuscript.
@@ -97,9 +105,9 @@ Use fenced Divs for short, explicitly grouped content. A `takeaway` Div creates 
 ## Match fixed page requirements
 
 ```sh
-python3 scripts/typeset.py deck.md deck.pdf --profile slides --inline-slide-title --expect-pages 4
-python3 scripts/typeset.py poster.md poster.pdf --profile poster --paper a2 --orientation landscape --expect-pages 1
-python3 scripts/typeset.py stories.md stories.pdf --profile book --paper 6x9 --toc
+"$OMNIPDF_PYTHON" scripts/typeset.py deck.md deck.pdf --profile slides --inline-slide-title --expect-pages 4
+"$OMNIPDF_PYTHON" scripts/typeset.py poster.md poster.pdf --profile poster --paper a2 --orientation landscape --expect-pages 1
+"$OMNIPDF_PYTHON" scripts/typeset.py stories.md stories.pdf --profile book --paper 6x9 --toc
 ```
 
 With `--expect-pages`, qpdf counts the candidate immediately before publication. A mismatch leaves the destination empty. Without this option, continuation pages are allowed. For free-flowing profiles, use a top-level fenced Div with class `page-start` to mark a source group that must start a fresh sheet. Check the boundary with extracted text on both pages.

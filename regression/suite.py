@@ -1,4 +1,8 @@
 """Run OmniPDF's local regression groups with one result schema and exit status."""
+
+if not __debug__:
+    raise SystemExit("Run regressions without -O or PYTHONOPTIMIZE so all checks execute.")
+
 import argparse
 from collections import Counter
 import json
@@ -16,6 +20,9 @@ GROUPS = {
     'typst-smoke': ('typst_smoke.py', ()),
     'typeset-profiles': ('typeset_profiles.py', ()),
     'authoring-integrity': ('authoring_integrity.py', ()),
+    'table-fidelity': ('table_fidelity.py', ()),
+    'native-publication': ('native_publication.py', ()),
+    'table-exports': ('export_tables.py', ()),
     'branded-authoring': ('branded_authoring.py', ()),
     'authoring-extensions': ('authoring_extensions.py', ()),
     'long-documents': ('long_documents.py', ('tex',)),
@@ -66,6 +73,7 @@ def run_group(group, args):
     relative, options = GROUPS[group]
     # These groups run a PDF helper with the selected inspection runtime.
     uses_pdf_libraries = group in ('smoke', 'qpdf-smoke', 'typst-smoke', 'typeset-profiles', 'authoring-integrity', 'branded-authoring', 'authoring-extensions',
+                                   'table-fidelity', 'native-publication', 'table-exports',
                                    'tagged', 'inventory', 'layout', 'live', 'long-documents', 'delivery')
     python = args.python if uses_pdf_libraries and args.python else sys.executable
     command = [python, str(ROOT / relative), '--json']

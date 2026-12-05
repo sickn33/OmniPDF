@@ -96,14 +96,14 @@ The preregistered redaction rule requires black across each preset mark interior
 
 ## Reproduce
 
-The original environment used Poppler 26.11.0, qpdf 12.4.2, img2pdf 0.6.3, OCRmyPDF 17.14.2, Tesseract 5.5.4 and Python 3.14.10. The publication verifier also used PyMuPDF 2.2 and Pillow 13.0.0. The host exposed Typst 0.15.1 and Pandoc 3.14. Its WeasyPrint 67.0 installation required the Homebrew library directory to be set explicitly in a login shell.
+The original environment used Poppler 26.11.0, qpdf 12.4.2, img2pdf 0.6.3, OCRmyPDF 17.14.2, Tesseract 5.5.4 and Python 3.14.10. The wide-report result recorded `2.2` in its `pymupdf` environment field and Pillow 13.0.0. Use the supported release dependencies for a new run. The original host exposed Typst 0.15.1 and Pandoc 3.14. Its WeasyPrint 67.0 installation required the Homebrew library directory in the login shell. [Dependencies](dependencies.md#version-requirements)
 
 Use the [runner and cases](../regression/comparison/) with a ChatGPT-authenticated Codex CLI, Poppler, qpdf, img2pdf, OCRmyPDF, Tesseract with Portuguese data, and a Python environment with Pillow, pypdf, PyMuPDF and pikepdf. Activate the Python environment before launching the runner so its subprocess has the same libraries on PATH. For the historical cases, the runner fetches the required public originals or uses the supplied cache, verifies input SHA-256 and derives the image-only scan. The publication inputs are provisioned locally from the Markdown brief and fixture generator. The runner then checks each saved result. Use `--progress` to see case completion and `--evidence-dir` to retain generated files.
 
 Fetch the router's [tested upstream revision](https://github.com/sickn33/agentic-awesome-skills/blob/00a4cf931d73804619de50f776cf406a85a77844/skills/pdf-conversion-router/SKILL.md) into a directory named `pdf-conversion-router`. Use `skills/pdf` from the Anthropic repository at [revision 6e83444ffacecd38b93d1be8381967de84a427f6](https://github.com/anthropics/skills/tree/6e83444ffacecd38b93d1be8381967de84a427f6/skills/pdf). Its [pinned license](https://github.com/anthropics/skills/blob/6e83444ffacecd38b93d1be8381967de84a427f6/skills/pdf/LICENSE.txt) is Apache 2.0. The comparison reads external skills in disposable projects and retains their digests.
 
 ```bash
-python regression/comparison/run.py \
+"$OMNIPDF_PYTHON" regression/comparison/run.py \
   --router /path/to/pdf-conversion-router \
   --anthropic-pdf /path/to/anthropics-skills/skills/pdf \
   --case scan --case bilingual --case form \
@@ -118,18 +118,18 @@ The optional local `pdf2md` comparison uses the installed snapshot identified by
 
 To run the publication cohort, select `--case authoring --case redaction --jobs 5 --timeout 420` instead of the original three cases. Add the local pdf2md condition to duplicate the five-condition cohort. The two selected cases require no public downloads.
 
-Select only `--case wide-financial-report --jobs 5 --timeout 420` to run the financial report cohort. The input is provisioned locally. Run `python regression/comparison/wide_report.py` to reproduce the standalone verifier controls. The report verifier uses qpdf, Poppler, PyMuPDF and Pillow.
+Select only `--case wide-financial-report --jobs 5 --timeout 420` to run the financial report cohort. The input is provisioned locally. Run `"$OMNIPDF_PYTHON" regression/comparison/wide_report.py` to reproduce the standalone verifier controls. The report verifier uses qpdf, Poppler, PyMuPDF and Pillow.
 
 For the repeated cohort, prepare and freeze the two synthetic fixtures and pinned skill snapshots before launching the trials. The font input is the TrueType Source Sans 3 Regular file. The prepare step verifies its SHA-256 and runs the six verifier controls. Use the versions recorded in the frozen manifest to reproduce the same fixture bytes. The two commands below retain the original fixtures, raw Codex event logs, per-trial scores and saved PDFs in the run directory. [Pinned font](https://github.com/adobe-fonts/source-sans/blob/87b37a2daaed80fcb8e8ccb0085c4d72ddade12e/TTF/SourceSans3-Regular.ttf).
 
 ```bash
 mkdir /tmp/omnipdf-v1.3.1-snapshot
 git archive v1.3.1 | tar -xf - -C /tmp/omnipdf-v1.3.1-snapshot
-python regression/comparison/repeated-run.py prepare /tmp/omnipdf-repeated-run \
+"$OMNIPDF_PYTHON" regression/comparison/repeated-run.py prepare /tmp/omnipdf-repeated-run \
   --font /path/to/SourceSans3-Regular.ttf \
   --omnipdf /tmp/omnipdf-v1.3.1-snapshot \
   --router /path/to/pdf-conversion-router \
   --anthropic-pdf /path/to/anthropics-skills/skills/pdf \
   --pdf2md /path/to/pdf2md
-python regression/comparison/repeated-run.py run /tmp/omnipdf-repeated-run
+"$OMNIPDF_PYTHON" regression/comparison/repeated-run.py run /tmp/omnipdf-repeated-run
 ```

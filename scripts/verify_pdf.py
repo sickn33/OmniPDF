@@ -137,31 +137,69 @@ def diff_png(original, candidate, destination):
     Image.composite(tint, grayscale, mask).save(destination, 'PNG')
 
 
-def visual(source, candidate, dpi, tolerant=False, cropbox=True, diff_dir=None):
+def aligned_pages(before, after):
+    """Keep equal pages in order and pair changed pages between matching anchors."""
+    for kind, a, b, c, d in difflib.SequenceMatcher(None, before, after, autojunk=False).get_opcodes():
+        if kind == 'equal':
+            for left, right in zip(range(a + 1, b + 1), range(c + 1, d + 1)):
+                yield left, right, True
+        else:
+            for offset in range(max(b - a, d - c)):
+                left = a + offset + 1 if a + offset < b else None
+                right = c + offset + 1 if c + offset < d else None
+                yield left, right, False
+
+
+def page_numbers(left, right):
+    return {'page': right if right is not None else left, 'source_page': left, 'candidate_page': right}
+
+
+def visual(source, candidate, dpi, tolerant=False, cropbox=True, diff_dir=None, align=True):
     before, after = pages(source), pages(candidate)
     issues = [] if before == after else ['page count changed']
     changes = []
-    for page in range(1, max(before, after) + 1):
-        if diff_dir is None and (page > before or page > after):
-            changes.append({'page': page, 'added' if page > before else 'removed': True})
+    shifts = []
+    if align:
+        def fingerprints(path, count):
+            return [hashlib.sha256(render(path, number, dpi, cropbox)).digest()
+                    for number in range(1, count + 1)]
+        alignment = aligned_pages(fingerprints(source, before), fingerprints(candidate, after))
+    else:
+        alignment = ((n if n <= before else None, n if n <= after else None, False)
+                     for n in range(1, max(before, after) + 1))
+    for left, right, equal in alignment:
+        if equal:
+            if left != right:
+                shifts.append({'source_page': left, 'candidate_page': right})
             continue
-        left = render(source, page, dpi, cropbox) if page <= before else None
-        right = render(candidate, page, dpi, cropbox) if page <= after else None
-        if left is None or right is None:
-            diff = {'added': True} if left is None else {'removed': True}
+        if left is None:
+            diff = {'added': True}
+            issues.append(f'candidate page {right} added')
+        elif right is None:
+            diff = {'removed': True}
+            issues.append(f'source page {left} removed')
         else:
-            diff = raster_diff(left, right, tolerant)
+            before_render = render(source, left, dpi, cropbox)
+            after_render = render(candidate, right, dpi, cropbox)
+            diff = raster_diff(before_render, after_render, tolerant)
         if diff.get('changed_pixels') == 0:
             continue
+        numbers = page_numbers(left, right)
         if diff_dir is not None:
-            name = f'page-{page:04d}.png'
-            diff_png(left, right, diff_dir / name)
+            if left is None:
+                before_render, after_render = None, render(candidate, right, dpi, cropbox)
+            elif right is None:
+                before_render, after_render = render(source, left, dpi, cropbox), None
+            suffix = '-removed' if right is None else ''
+            name = f"page-{numbers['page']:04d}{suffix}.png"
+            diff_png(before_render, after_render, diff_dir / name)
             diff['diff_image'] = name
-        changes.append({'page': page, **diff})
+        changes.append({**numbers, **diff})
         if diff.get('failed_tiles') or diff.get('different_dimensions'):
-            issues.append(f'page {page} visible change')
+            issues.append(f"page {numbers['page']} visible change")
     return {'differences': issues, 'page_counts': [before, after], 'dpi': dpi,
-            'box': 'CropBox' if cropbox else 'MediaBox', 'tolerant': tolerant, 'changed_pages': changes}
+            'box': 'CropBox' if cropbox else 'MediaBox', 'tolerant': tolerant,
+            'shifted_pages': shifts, 'changed_pages': changes}
 
 
 def compare_text(source, candidate, raw=False, diff_file=None):
@@ -175,21 +213,22 @@ def compare_text(source, candidate, raw=False, diff_file=None):
 
     before, after = extract(source), extract(candidate)
     issues = [] if len(before) == len(after) else ['page count changed']
-    changes, patches = [], []
-    for index in range(max(len(before), len(after))):
-        left = before[index] if index < len(before) else None
-        right = after[index] if index < len(after) else None
-        if left == right:
+    changes, patches, shifts = [], [], []
+    for left, right, equal in aligned_pages(before, after):
+        if equal:
+            if left != right:
+                shifts.append({'source_page': left, 'candidate_page': right})
             continue
-        number = index + 1
+        numbers = page_numbers(left, right)
         status = 'added' if left is None else 'removed' if right is None else 'changed'
-        changes.append({'page': number, 'status': status})
-        issues.append(f'page {number} text {status}')
+        changes.append({**numbers, 'status': status})
+        issues.append(f"page {numbers['page']} text {status}")
         if diff_file is not None:
             patches.extend(difflib.unified_diff(
-                (left or '').splitlines(keepends=True), (right or '').splitlines(keepends=True),
-                fromfile=f'source/page-{number}' if left is not None else '/dev/null',
-                tofile=f'candidate/page-{number}' if right is not None else '/dev/null'))
+                before[left - 1].splitlines(keepends=True) if left is not None else [],
+                after[right - 1].splitlines(keepends=True) if right is not None else [],
+                fromfile=f'source/page-{left}' if left is not None else '/dev/null',
+                tofile=f'candidate/page-{right}' if right is not None else '/dev/null'))
     if diff_file is not None:
         output = diff_file.open('x', encoding='utf-8', newline='\n')
         try:
@@ -202,7 +241,7 @@ def compare_text(source, candidate, raw=False, diff_file=None):
             diff_file.unlink(missing_ok=True)
             raise
     return {'differences': issues, 'page_counts': [len(before), len(after)],
-            'order': 'stream' if raw else 'layout', 'changed_pages': changes}
+            'order': 'stream' if raw else 'layout', 'shifted_pages': shifts, 'changed_pages': changes}
 
 
 def stream_data(path, reference):
@@ -253,7 +292,7 @@ def pdf_details(path, count):
 
 def compression(source, candidate, dpi):
     # Compare media pixels as well as crop coordinates; ink outside the trim can matter in print.
-    result = visual(source, candidate, dpi, cropbox=False)
+    result = visual(source, candidate, dpi, cropbox=False, align=False)
     inventories = [read_qpdf_json(p, 'qpdf', 'attachments', 'acroform') for p in (source, candidate)]
     values = []
     reviews = set()

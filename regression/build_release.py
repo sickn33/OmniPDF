@@ -1,6 +1,8 @@
 """Build deterministic OmniPDF runtime, full and regression-kit archives."""
 import argparse
 import hashlib
+import html
+from html.parser import HTMLParser
 import json
 from pathlib import Path, PurePosixPath
 import posixpath
@@ -42,18 +44,62 @@ def public_bytes(relative):
     return current.read_bytes()
 
 
+def markdown_anchors(data):
+    prose = FENCED_CODE.sub('', data.decode('utf-8'))
+    anchors = set(re.findall(r"""<(?:a|span|div)\b[^>]*?\s(?:id|name)=["']([^"']+)["']""", prose, re.I))
+    used = set()
+    for title in re.findall(r'^ {0,3}#{1,6}[ \t]+(.+)$', prose, re.M):
+        title = re.sub(r'[ \t]+#+[ \t]*$', '', title)
+        title = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', title)
+        title = re.sub(r'<[^>]+>', '', title)
+        slug = re.sub(r'[^\w \-]', '', html.unescape(title).strip().lower()).replace(' ', '-')
+        anchor = slug
+        suffix = 0
+        while anchor in used:
+            suffix += 1
+            anchor = f'{slug}-{suffix}'
+        used.add(anchor)
+    return anchors | used
+
+
+class HtmlAnchors(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.anchors = set()
+
+    def handle_starttag(self, tag, attrs):
+        for key, value in attrs:
+            if key == 'id' or (tag == 'a' and key == 'name'):
+                self.anchors.add(value)
+
+
+def document_anchors(target, data):
+    if target.endswith('.md'):
+        return markdown_anchors(data)
+    html_parser = HtmlAnchors()
+    html_parser.feed(data.decode('utf-8'))
+    html_parser.close()
+    return html_parser.anchors
+
+
 def check_links(files, allowed_targets):
+    anchor_cache = {}
     for name in sorted(files):
         if not name.endswith('.md'):
             continue
         prose = FENCED_CODE.sub('', files[name].decode('utf-8'))
         for bracketed, bare in MARKDOWN_LINK.findall(prose):
             url = urlsplit(bracketed or bare)
-            if url.scheme or url.netloc or not url.path:
+            if url.scheme or url.netloc:
                 continue
-            target = posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(url.path)))
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(url.path))) if url.path else name
             if target not in allowed_targets and not any(p.startswith(target + '/') for p in allowed_targets):
                 raise ValueError(f'{name}: local link points outside the package: {url.path}')
+            if url.fragment and target.endswith(('.md', '.html')) and target in files:
+                if target not in anchor_cache:
+                    anchor_cache[target] = document_anchors(target, files[target])
+                if unquote(url.fragment) not in anchor_cache[target]:
+                    raise ValueError(f'{name}: missing link anchor: {target}#{url.fragment}')
 
 
 def load_release(version):

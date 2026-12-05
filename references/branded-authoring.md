@@ -7,8 +7,8 @@ Use a Markdown profile for the document's genre. Apply a theme for the visual tr
 From the OmniPDF runtime directory:
 
 ```sh
-python3 -m pip install PyYAML
-python3 scripts/typeset.py examples/marketing/base/report.md campaign.pdf \
+"$OMNIPDF_PYTHON" -m pip install PyYAML
+"$OMNIPDF_PYTHON" scripts/typeset.py examples/marketing/base/report.md campaign.pdf \
   --profile report --theme editorial \
   --brand examples/marketing/brand-editorial.yaml \
   --brief examples/marketing/brief.yaml --keep-work campaign-work
@@ -39,7 +39,7 @@ Reference a project-relative `*.chart.json` in a standalone Markdown figure. Its
 A spec has `schema: 1`, `type`, `data`, `data_sha256` and `alt`. It can set `locale` to `en` or `it`, `decimals` to the input's precision, and `unit` to the axis label. `data` names a local UTF-8 CSV underneath the spec directory. Record SHA-256 from the supplied data file. This command works on any supported OS:
 
 ```sh
-python3 -c "from pathlib import Path; import hashlib; print(hashlib.sha256(Path('channels.csv').read_bytes()).hexdigest())"
+"$OMNIPDF_PYTHON" -c "from pathlib import Path; import hashlib; print(hashlib.sha256(Path('channels.csv').read_bytes()).hexdigest())"
 ```
 
 | Chart | CSV layout |
@@ -54,8 +54,8 @@ python3 -c "from pathlib import Path; import hashlib; print(hashlib.sha256(Path(
 Values are finite decimals. A waterfall intermediate or final total must match the preceding sum exactly. Use short category labels and state the actual unit when scaling amounts. Provide a clear alternative description and keep precise values available in the source or a companion table. Sources and specs are separate from the figure so the geometry can be regenerated against the original data.
 
 ```sh
-python3 scripts/chart.py build channels.chart.json channels.svg --theme editorial
-python3 scripts/chart.py check channels.chart.json channels.svg --theme editorial
+"$OMNIPDF_PYTHON" scripts/chart.py build channels.chart.json channels.svg --theme editorial
+"$OMNIPDF_PYTHON" scripts/chart.py check channels.chart.json channels.svg --theme editorial
 ```
 
 Run `check` with the same theme and optional `--accent` used for `build`. The full SVG must match the deterministic export. For an independent pin inside a project, set `chart_data_sha256` in the brief, keyed by Markdown chart path. An authorized change to a pinned dataset calls for an explicit brief revision. Keep the approved brief and original CSV with the job.
@@ -65,7 +65,7 @@ Publication QA records each specification, CSV, SVG and theme hash, and checks f
 For a graph already exported as a beautiful-mermaid SVG with root `--bg` and `--fg` color roles, normalize its static colors and typography before including it:
 
 ```sh
-python3 scripts/mermaid_normalize.py flowchart.svg flowchart-print.svg --theme editorial
+"$OMNIPDF_PYTHON" scripts/mermaid_normalize.py flowchart.svg flowchart-print.svg --theme editorial
 ```
 
 This route handles graphs with inline color roles and two-color sRGB mixes. Confirm the result in the PDF, especially text wrapping and arrow placement. For data charts, use the CSV route.

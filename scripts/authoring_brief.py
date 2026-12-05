@@ -62,7 +62,7 @@ def read_brief(inputs, args, ast, nodes, inline_text, actual_paper):
             raise ValueError("Each brief row requires at least two cells.")
     anchors, tables, _ = inventory(ast, nodes, inline_text)
     headings = Counter(text for kind, text in anchors if kind == "headings")
-    rows = Counter(row for table in tables for row in table[1:])
+    rows = Counter(row for table in tables for row in table.body_rows)
     for name, available in (("required_headings", headings), ("required_rows", rows)):
         requested = Counter(tuple(map(normalized, value)) if isinstance(value, list) else normalized(value)
                             for value in brief.get(name, ()))
@@ -125,8 +125,13 @@ def assess_brief(inputs, args, document, ast, nodes, inline_text, text, structur
     findings = source_report["findings"]
     headings = Counter(text for kind, text in anchors if kind == "headings")
     headings.subtract(item["expected"] for item in findings if item.get("kind") == "headings")
-    rows = Counter(row for table in tables for row in table[1:])
-    rows.subtract(tuple(item["expected"]) for item in findings if item.get("row"))
+    failed_tables = {item["table"] for item in findings
+                     if item["code"] in {"table-structure-missing", "table-column-missing", "table-column-extra"}}
+    failed_rows = {(item["table"], event["source_row"]) for item in findings
+                   if item["code"] in {"table-row-missing", "table-row-order", "table-cell-mismatch"}
+                   for event in item.get("occurrences", [item])}
+    rows = Counter(row for number, table in enumerate(tables, 1) if number not in failed_tables
+                   for i, row in enumerate(table.body_rows, table.header_count + 1) if (number, i) not in failed_rows)
     for name, observed in (("required_headings", headings), ("required_rows", rows)):
         requested = Counter(tuple(map(normalized, v)) if isinstance(v, list) else normalized(v)
                             for v in brief.get(name, ()))

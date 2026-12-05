@@ -57,12 +57,12 @@ The 11 HTML samples share [gallery.css](../examples/gallery.css) and use relativ
 
 ## Rebuild and verify
 
-Run from the skill root with Python 3.10+, Typst, WeasyPrint and Poppler (`pdfinfo`, `pdffonts`, `pdftotext`). The stored examples were built with WeasyPrint 67.0 and Typst 0.15.1. On macOS, if a Python-installed WeasyPrint cannot load Pango, see the native library setup in [dependencies](dependencies.md). [WeasyPrint tag option](https://doc.courtbouillon.org/weasyprint/v67.0/api_reference.html) · [Typst font discovery](https://typst.app/docs/reference/text/text)
+Run from the skill root with Python 3.11 or newer, Typst, WeasyPrint and Poppler (`pdfinfo`, `pdffonts`, `pdftotext`). The checked-in HTML gallery PDFs were built with WeasyPrint 67.0. The scientific article used Typst 0.15.1. CI rebuilds the gallery with WeasyPrint 70.0 and Typst 0.15.1. For interpreter selection and Pango setup, see [dependencies](dependencies.md#select-the-python-interpreter).
 
 ```sh
-python3 scripts/gallery.py
-python3 scripts/gallery.py scientific-article
-python3 scripts/gallery.py --check
+"$OMNIPDF_PYTHON" scripts/gallery.py
+"$OMNIPDF_PYTHON" scripts/gallery.py scientific-article
+"$OMNIPDF_PYTHON" scripts/gallery.py --check
 ```
 
 The first command replaces the examples after checking every newly rendered PDF. The second limits that operation to one preset. The third rebuilds in a temporary directory, audits the fresh and stored output, and compares extracted per-page text. The audit checks page count and dimensions, text within page bounds, required content, tag presence and embedded font subsets with Unicode maps. Cross-platform engine and font-library differences can change line breaking or extraction. Recheck changed pages at output size and audit the tag hierarchy and reading order separately for accessibility claims. See [assurance](assurance.md).

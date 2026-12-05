@@ -1,4 +1,8 @@
 """Reproduce the reported authoring defects through the public typesetting command."""
+
+if not __debug__:
+    raise SystemExit("Run regressions without -O or PYTHONOPTIMIZE so all checks execute.")
+
 import argparse
 import hashlib
 import json
@@ -125,8 +129,10 @@ Add the signed audit record after the committee votes.
     report = json.loads(dst.with_suffix(".qa.json").read_text())
     assert report["status"] == "checks-failed"
     findings = report["checks"]["source_anchors"]["findings"]
-    assert any(item["code"] == "table-row-unverified" and item["expected"] == ["42000", "12000"]
-               and item["assessment"] == "inconclusive" for item in findings), findings
+    missing_rows = [item for item in findings if item["code"] == "table-row-missing"]
+    if len(missing_rows) != 1 or not any(event["expected"] == ["42000", "12000"]
+                                         for event in missing_rows[0].get("occurrences", missing_rows)):
+        raise AssertionError(findings)
     return "A stylesheet that hid the data produced an exact missing-row finding and no final PDF"
 
 
@@ -246,9 +252,10 @@ def flowing_footnote(work, engine):
     import pymupdf
 
     source, target = work / "allocation.md", work / "allocation.pdf"
+    # Keep a substantial continuation on the last page across supported renderers.
     paragraph = " ".join(
         f"Record {i:03d} confirms the certified allocation and the audit rule for the entire operating window."
-        for i in range(1, 81)
+        for i in range(1, 87)
     )
     source.write_text("# Allocation\n\nThe field log follows the published sampling rule.[^log]\n\n"
                       f"{paragraph}\n\n[^log]: The field log excludes windows that never opened.\n", encoding="utf-8")
@@ -259,7 +266,7 @@ def flowing_footnote(work, engine):
     with pymupdf.open(target) as pdf:
         assert len(pdf) > 1 and "Record 001" in pdf[0].get_text(), "Paragraph did not start on the note page"
         assert "excludes windows" in " ".join(pdf[0].get_text().split())
-        assert "Record 080" in " ".join(pdf[-1].get_text().split()), "Fixture did not flow"
+        assert "Record 086" in " ".join(pdf[-1].get_text().split()), "Fixture did not flow"
     return f"{engine} verified a complete paragraph split across pages with a footnote on the first page"
 
 

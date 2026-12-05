@@ -1,45 +1,48 @@
 ---
 name: omnipdf
 metadata:
-  version: "1.7.1"
+  version: "1.8.0"
 license: MIT
 description: Create and typeset PDFs, merge, split, extract, reorder, rotate or delete pages, fill forms, watermark, stamp, sign, redact, encrypt, compress, compare and convert PDFs, scans, images, tables and Markdown. Use for PDF layout, scientific LaTeX preprints, OCR, PDF/A and accessible PDF/UA. In italiano, usa per impaginare, unire, dividere, estrarre, riordinare, ruotare, eliminare o numerare pagine, compilare, firmare, oscurare, comprimere o convertire PDF e rendere ricercabili le scansioni.
 ---
 
 # OmniPDF
 
-For a new installation, follow the [cross-platform setup](README.md). Run `python scripts/doctor.py` with the selected interpreter to locate tools for the job.
+For a new installation, follow the [cross-platform setup](README.md). Set `OMNIPDF_PYTHON` to the interpreter with the packages for your operation and run `"$OMNIPDF_PYTHON" scripts/doctor.py` to locate tools. [Select the interpreter](references/dependencies.md#select-the-python-interpreter)
 
 Choose the output by its intended use. A searchable facsimile preserves page appearance. An editable manuscript preserves structure. Keep the source, write to a fresh path and work locally unless transmission is authorized.
 
-| When the task is… | Open this guide |
+Choose the row by the requested result. If the task combines several results, use each matching row at its own step, then verify the final file.
+
+| Requested result | Open this guide |
 |---|---|
-| Writing, typesetting equations in any genre, exporting Office files, Markdown or a web page | [Authoring and typography](references/layout.md) and the [editable genre presets](references/genre-presets.md) |
-| Preparing a scientific preprint or compiling LaTeX with equations, figures and citations | [Scientific preprints in LaTeX](references/scientific-preprints.md) |
-| Typesetting a manuscript as a letter, thesis, scientific article or another named genre | [Markdown authoring profiles](references/typeset-profiles.md) |
-| Applying a brand or theme, drawing a chart from CSV, or checking a design brief | [Branded and data-driven authoring](references/branded-authoring.md) |
-| Resuming a long manuscript, tracking sources or reviewing copy | [Project state and source review](references/project-workflows.md) |
-| Preparing a static form, SVG math, a diagram or an editable Word companion | [Optional authoring extensions](references/authoring-extensions.md) |
-| Selecting a writing structure, publication convention or submission standard by genre | [Editorial guides by genre and destination](references/editorial-guides.md) |
-| Converting PDF to Markdown, DOCX, editable PowerPoint (PPTX), HTML, JSON, CSV or searchable text, including OCR | [Extraction and reconstruction](references/extraction.md) |
-| Making an image-only scan searchable while preserving appearance | Start from the original raster at its native resolution using `ocrmypdf --output-type pdf --optimize 0 -l LANGUAGE source.pdf searchable.pdf`. Check the final pixels and exact visible anchors, including diacritics. [OCR verification](references/extraction.md#ocr-and-searchable-facsimiles) |
-| Joining, splitting, reordering, rotating, deleting, cropping, numbering, stamping, optimizing, editing or comparing | [Page and file operations](references/operations.md) |
-| Compressing photographic scans to a byte target or creating PDF/A | [Compression and archival export](references/compression-and-archive.md) |
-| Checking redactions, compression fidelity or visual differences | [Verification on a real document](references/verification.md) |
-| Numbering or stamping rotated and cropped pages | [Bates numbering and stamps](references/stamps.md) |
-| Creating PDFs from images, exporting page images or extracting embedded originals | [Image operations](references/operations.md#images) |
-| Filling forms, signing, protecting, permanently redacting, producing PDF/A, PDF/UA or PDF/X | [Sensitive and standards-based workflows](references/assurance.md) |
-| Delivering PDF/UA-1 | [PDF/UA-1 release checks](references/assurance.md#pdfua-1-release-checks) · Validate the final export, inspect table relationships and exercise links from the keyboard |
-| Rebuilding a slide with editable equations or matrices | [Use native Office Math and verify a single-cell edit in a second export](references/extraction.md#editable-mathematical-slides) |
-| Reviewing typographic defects, margins, embedded fonts, running heads or sparse pages | [Layout checks](references/layout-checks.md) |
-| Finding a tested command or identifying losses for an editing task | [Operation status](references/operation-status.md) |
-| Finding a tool, choosing a Python interpreter or recovering from a missing dependency | [Dependencies by operation](references/dependencies.md) |
+| A typeset PDF from Markdown or Typst | [Typesetting profiles and publication checks](references/typeset-profiles.md). For Markdown equations rendered as SVG by WeasyPrint, see the [MathJax route](references/authoring-extensions.md#render-markdown-math-in-weasyprint). |
+| A PDF using LaTeX or a venue-specific preprint template | [Scientific preprints](references/scientific-preprints.md) |
+| A PDF from Office, HTML, or a live website | [Other authoring sources](references/layout.md#other-sources) |
+| A genre or submission specification | [Editorial guides by genre and destination](references/editorial-guides.md) |
+| An approved design applied to a manuscript, a CSV chart, a diagram or brief validation | [Branded and data-driven authoring](references/branded-authoring.md) |
+| Draft colors, fonts or logo candidates from a website | [Website brand extraction with `brand_extract.py`](references/authoring-extensions.md#draft-a-brand-from-a-website) |
+| A saved project, source register or editorial review | [Project state and source review](references/project-workflows.md) |
+| An editable Word manuscript paired with a PDF | [Word companion delivery](references/authoring-extensions.md#deliver-editable-word-and-a-matching-pdf) |
+| Text, tables, an editable reconstruction, or searchable pages from a PDF or scan | [Extraction and reconstruction](references/extraction.md). Select searchable facsimile for page appearance, native Office Math for editable slide equations, or the table export workflow for structured cells. |
+| Assembled, reordered, rotated, cropped, resized, locally edited, flattened, grayscale or repaired pages | [Page and file operations](references/operations.md) |
+| A text, image or PDF stamp, a signature image, Bates numbering or physical pagination | [Stamps and placement](references/stamps.md) |
+| A PDF made from images, page images, or original embedded images | [Image operations](references/operations.md#images) |
+| A filled AcroForm or a mapped static PDF form | [AcroForm fields](references/assurance.md#forms) or [static form overlay](references/authoring-extensions.md#preview-and-fill-a-static-form), according to the form type |
+| Certificate signing, password protection, authorized unlocking or permanent redaction | [Signatures, encryption and redaction](references/assurance.md) |
+| A smaller PDF | [Lossless candidates](references/operations.md#lossless-compression-with-a-byte-limit) or [selected-photo compression](references/compression-and-archive.md#compress-selected-photographs) |
+| An archival PDF/A, an accessible PDF/UA-1 or a PDF/X press proof | [Archival, accessible and press output](references/assurance.md#archival-accessible-and-press-output) |
+| A comparison or verification report for existing PDFs | [Final PDF verification](references/verification.md) for visual, text, compression and redaction checks. Use [layout checks](references/layout-checks.md) for typography and page geometry. |
+| A delivery receipt for a reviewed candidate | [Delivery check](references/delivery.md) |
+| Tool calls from an MCP client | [Local stdio server with `mcp_server.py`](references/authoring-extensions.md#use-omnipdf-through-mcp) |
 
-For a new PDF, read the matching authoring profile before choosing a renderer. For a finished manuscript, run `python3 scripts/typeset.py source.md output.pdf --quality publication`. Start review with the QA report and page previews. At final size, verify the original values and associations, charts, formulas and reader actions that need manual review. For a verified handoff, record your review and run the [delivery check](references/delivery.md) on the final file. See the [verified authoring workflow](references/typeset-profiles.md#generate-with-publication-checks).
+Use the [operation status matrix](references/operation-status.md) for preservation limits and regression groups, and the [dependency table](references/dependencies.md) for tool setup.
 
-The full distribution includes the maintenance kit. Run `python3 regression/suite.py` after changing the skill or its toolchain.
+For a finished Markdown manuscript, run `"$OMNIPDF_PYTHON" scripts/typeset.py source.md output.pdf --quality publication`. Start review with the QA report and page previews. At final size, verify the original values and associations, charts, formulas and reader actions that need manual review. See the [verified authoring workflow](references/typeset-profiles.md#generate-with-publication-checks).
 
-1. **Inspect the source.** Check physical page boxes and labels, text layers, interactive features and signatures as relevant. Use `pdfinfo -box`, `pdffonts`, `pdfsig` or `python3 scripts/inspect_pdf.py input.pdf`. Map printed folios to physical pages before editing. Page selectors in these guides are physical and one-based unless specified otherwise.
+The full distribution includes the maintenance kit. Run `"$OMNIPDF_PYTHON" regression/suite.py` after changing the skill or its toolchain.
+
+1. **Inspect the source.** Check physical page boxes and labels, text layers, interactive features and signatures as relevant. Use `pdfinfo -box`, `pdffonts`, `pdfsig` or `"$OMNIPDF_PYTHON" scripts/inspect_pdf.py input.pdf`. Map printed folios to physical pages before editing. Page selectors in these guides are physical and one-based unless specified otherwise.
 2. **Resolve conflicts.** Name the properties that must survive. Preserve signed originals and label redacted derivatives unsigned. Include a sensitive original in delivery only when explicitly requested for that recipient. For archiving plus encryption, produce a PDF/A master and a protected distribution copy. For a strict byte limit, [compare compression candidates](references/operations.md#run-the-comparison) and report the measured size. If a necessary input is missing, complete independent work and identify the missing item.
 3. **Order the work.** Edit the native source when available. Assemble and paginate before stamping. Redact before releasing derivatives. Inspect permitted changes on existing signatures, then sign the final revision using the authorized workflow.
-4. **Verify the delivered file.** Reopen it in an independent reader and check what the request depends on, such as page order, exact values, signature coverage or file size. For designed documents, review thumbnails of every page and inspect dense tables, figures, notes, transitions and changed pages at reading size. Fix defects, repeat affected checks and disclose material loss or unresolved requirements.
+4. **Verify the delivered file.** Reopen it in an independent reader and check what the request depends on, such as page order, exact values, signature coverage or file size. For designed documents, review thumbnails of every page and inspect dense tables, figures, notes, transitions and changed pages at reading size. Fix defects, repeat affected checks and disclose material loss or unresolved requirements. Never state that a PDF is ready, finished, done or delivered unless the publication QA report — and, when a receipt is required, `scripts/check_delivery.py` — returned a passing verdict. Name the check and quote its [verdict string](references/verification.md#completion-verdicts-and-evidence) and supporting counts from a re-read of the produced file (for tables, `rows_observed` against `rows_expected`, `rows_verified` and the `last_column` match) plus every open `manual-review` or `partial` item; the agent's own claim is never evidence.

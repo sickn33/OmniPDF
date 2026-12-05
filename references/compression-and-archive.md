@@ -7,7 +7,7 @@
 3. **Create a candidate.** For a screen proof, 180 ppi and JPEG quality 82 can be starting values. Choose higher resolution for fine detail or print. Pass the original photograph's object number and generation, as shown by Poppler:
 
    ```sh
-   python3 scripts/compress_photos.py input.pdf candidate.pdf \
+   "$OMNIPDF_PYTHON" scripts/compress_photos.py input.pdf candidate.pdf \
      --image 12:0 --image 18:0 --ppi 180 --quality 82 --max-bytes 10000000
    ```
 
@@ -22,7 +22,7 @@ For a scanned distribution copy where optimization of all eligible images is acc
 Approve the image object list as above and order the trials from most to least preferred. Set the last trial at the lowest resolution and JPEG quality suitable for the document's intended use.
 
 ```sh
-python3 scripts/compress_photos.py input.pdf candidate.pdf \
+"$OMNIPDF_PYTHON" scripts/compress_photos.py input.pdf candidate.pdf \
   --image 12:0 --image 18:0 --auto --max-bytes 10000000 \
   --trial 240:88 --trial 180:82 --trial 150:78
 ```

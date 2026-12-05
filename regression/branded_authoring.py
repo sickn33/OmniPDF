@@ -1,5 +1,9 @@
 """Exercise themes, CSV geometry and briefs through public authoring commands."""
 
+if not __debug__:
+    raise SystemExit("Run regressions without -O or PYTHONOPTIMIZE so all checks execute.")
+
+
 import argparse
 from collections import Counter
 import hashlib

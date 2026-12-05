@@ -1,0 +1,160 @@
+{
+  "counts": {
+    "pass": 25,
+    "fail": 0,
+    "skip": 0,
+    "total": 25
+  },
+  "results": [
+    {
+      "group": "branded-authoring",
+      "name": "Typst branded charts",
+      "status": "pass",
+      "detail": "typst preserved text and rendered all three tagged charts under both brand palettes"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "WeasyPrint branded charts",
+      "status": "pass",
+      "detail": "weasyprint preserved text and rendered all three tagged charts under both brand palettes"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "brand precedence and logo",
+      "status": "pass",
+      "detail": "Explicit theme, accent, author and furniture won. Manuscript language, paper and organization beat brand values."
+    },
+    {
+      "group": "branded-authoring",
+      "name": "chart determinism and tampering",
+      "status": "pass",
+      "detail": "Deterministic rebuild verified all three chart types and rejected altered SVG labels and geometry"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "chart legend fits wide axes and labels",
+      "status": "pass",
+      "detail": "Three-series legends fit the canvas at wide axis values and maximum label length"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "theme and component contrast in rendered PDFs",
+      "status": "pass",
+      "detail": "Verified PDF contrast for takeaways, links, table header and stripe, and code in classic and editorial slides and posters"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "Italian locale and chart data validation",
+      "status": "pass",
+      "detail": "Verified Italian decimals and rejected changed CSV bytes, an invalid total and malformed rows"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "brief incompatibility before render",
+      "status": "pass",
+      "detail": "An incompatible brief stopped before rendering and left an actionable QA diagnostic"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "brief PDF counts and missing figures",
+      "status": "pass",
+      "detail": "Rejected missing figures, exceeding page limit, and one body phrase offered for two occurrences"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "brief independent chart data pin",
+      "status": "pass",
+      "detail": "An independently fixed brief rejected CSV and spec that had been changed together"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "brief requires an ordinary image",
+      "status": "pass",
+      "detail": "Required ordinary images carried alternative text and a hidden image failed the brief"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "revision keeps the brief",
+      "status": "pass",
+      "detail": "The revision kept the accepted brief and stable data pin while supplying revised trend and allocation data"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "normalize static diagram colors",
+      "status": "pass",
+      "detail": "Resolved beautiful-mermaid roles and an sRGB mix, removed the web font, and rejected unsupported input"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "profile-specific short prose advisory",
+      "status": "pass",
+      "detail": "A short final prose line was advisory for a report and excluded for slides and code"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "resume a reviewed project",
+      "status": "pass",
+      "detail": "Recovered verified progress across CLI sessions and invalidated it after a changed manuscript"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "bind changed supporting assets to a fresh build",
+      "status": "pass",
+      "detail": "An accepted asset revision requires a matching build and renews the review"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "source evidence and editorial review",
+      "status": "pass",
+      "detail": "Linked consulted passages, flagged changed and missing evidence, and detected an altered amount"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "editorial comparison of signed and scientific numbers",
+      "status": "pass",
+      "detail": "Detected polarity, exponent and grouped-number revisions while preserving the date"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "brand candidates and diagram geometry",
+      "status": "pass",
+      "detail": "Extracted a reviewable website palette and found a connecting edge that crossed an unrelated node"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "static form review and fill",
+      "status": "pass",
+      "detail": "Checked placement on four cropped rotations and rejected stale approval and text overflow"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "WeasyPrint SVG math",
+      "status": "pass",
+      "detail": "WeasyPrint rendered inline and block equations with tagged alternatives and stopped on invalid TeX"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "three more chart types",
+      "status": "pass",
+      "detail": "Horizontal bars, an annular share chart and candlestick marks rebuilt from pinned data"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "editable Word review and re-export",
+      "status": "pass",
+      "detail": "Re-exported a subsequent Word edit, preserved its table and recorded a comment and tracked replacement"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "retain an image within an edited Word run",
+      "status": "pass",
+      "detail": "Comments and tracked changes retained the inline image and its position in Word and PDF"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "MCP authoring over stdio",
+      "status": "pass",
+      "detail": "Called an actual MCP stdio server for PDF generation and preview and checked project path bounds"
+    }
+  ]
+}

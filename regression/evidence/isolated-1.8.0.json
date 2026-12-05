@@ -1,0 +1,208 @@
+{
+  "counts": {
+    "pass": 33,
+    "fail": 0,
+    "skip": 0,
+    "total": 33
+  },
+  "results": [
+    {
+      "group": "table-fidelity",
+      "name": "V0-identical",
+      "status": "pass",
+      "detail": "Intact ledger"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V1-row17-deleted",
+      "status": "pass",
+      "detail": "table-row-missing"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V2-row9-lastcol-changed",
+      "status": "pass",
+      "detail": "table-cell-mismatch"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V3-lastcol-dropped",
+      "status": "pass",
+      "detail": "table-column-missing"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V4-row17-duplicated",
+      "status": "pass",
+      "detail": "table-row-duplicated"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V5-rows17-18-swapped",
+      "status": "pass",
+      "detail": "table-row-order"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V6-extra-final-row",
+      "status": "pass",
+      "detail": "table-row-extra"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V7-lastrow-deleted",
+      "status": "pass",
+      "detail": "table-row-missing"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V8-lastcol-blank-row9",
+      "status": "pass",
+      "detail": "table-cell-mismatch"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V9-masked-last-column",
+      "status": "pass",
+      "detail": "Strict layout blocks unreadable final-column values"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V10-cropped-last-column",
+      "status": "pass",
+      "detail": "Strict layout blocks unreadable final-column values"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "table structural proof",
+      "status": "pass",
+      "detail": "Ruled structure passed, a monospaced facsimile failed"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "partially verified table",
+      "status": "pass",
+      "detail": "A math cell requires review while simple cells in the same row stay checked"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "distinct link annotations",
+      "status": "pass",
+      "detail": "Each occurrence of a shared URL needs an annotation on its label"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "unmarked wrap within a word",
+      "status": "pass",
+      "detail": "A verified word split without a hyphen is reported as a legibility advisory"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV0-identical",
+      "status": "pass",
+      "detail": "Identical UTF-8 BOM CSV and PDF pass publication checks"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV-native-typst",
+      "status": "pass",
+      "detail": "Native Typst without Markdown verifies CSV-backed table and flags non-table content"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV1-row17-deleted",
+      "status": "pass",
+      "detail": "table-row-missing"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV2-row9-lastcol-changed",
+      "status": "pass",
+      "detail": "table-cell-mismatch"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV3-row17-duplicated",
+      "status": "pass",
+      "detail": "table-row-duplicated"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV4-rows17-18-swapped",
+      "status": "pass",
+      "detail": "table-row-order"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV5-column-missing",
+      "status": "pass",
+      "detail": "table-column-missing"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV6-column-extra",
+      "status": "pass",
+      "detail": "table-column-extra"
+    },
+    {
+      "group": "native-publication",
+      "name": "html fidelity",
+      "status": "pass",
+      "detail": "Native HTML prose, wrapped table cells and links verified; CSS omissions and invalid key column withheld the PDF"
+    },
+    {
+      "group": "native-publication",
+      "name": "empty version",
+      "status": "pass",
+      "detail": "qpdf verified the candidate while QA recorded its absent version as null; Poppler stderr version retained"
+    },
+    {
+      "group": "table-exports",
+      "name": "single-table CSV and readback",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "table-exports",
+      "name": "multi-page CSV counts, samples, subtotals and negative controls",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "table-exports",
+      "name": "editable Markdown and DOCX round trips",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "table-exports",
+      "name": "XLSX preserves text values and rejects formula drift",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "table-exports",
+      "name": "reviewed grid recovers a two-page borderless table",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "table-exports",
+      "name": "selectable but concealed values withhold export",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "delivery",
+      "name": "publication repair and delivery binding",
+      "status": "pass",
+      "detail": "Repaired PDF checked; stale bytes, failed QA, changed previews and nonpassing manual review rejected"
+    },
+    {
+      "group": "delivery",
+      "name": "PDF/UA-1 validator report and timeout",
+      "status": "pass",
+      "detail": "Confirmed the exact PDF/UA-1 profile, boolean result, normal completion and timeout handling"
+    }
+  ]
+}

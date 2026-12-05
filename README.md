@@ -16,7 +16,7 @@ https://github.com/user-attachments/assets/f4d72385-aeee-472e-a3c8-e6e093c3d245
 
 Start with an editable source and its rendered counterpart. The [scientific article](examples/scientific-article.pdf) includes mathematics; the [report](examples/report.pdf) organizes evidence for a decision; the [book](examples/book.pdf) demonstrates long-form reading. The [genre guide](references/genre-presets.md) lists the complete gallery, dimensions, type settings and the sources behind each choice.
 
-For your own Markdown manuscript, pass a genre to the authoring command. For example, `python scripts/typeset.py article.md article.pdf --profile scientific-article --quality publication` builds an article with native equations, a QA report and page previews. Use `--profile letter` for correspondence or `--profile thesis` for a title page and chapters. For LaTeX papers, start with the anonymous preprint template or compile your existing `.tex` source with Tectonic. [Authoring profiles](references/typeset-profiles.md) · [LaTeX preprints](references/scientific-preprints.md)
+For your own Markdown manuscript, [select the Python interpreter](references/dependencies.md#select-the-python-interpreter) and pass a genre to the authoring command. For example, `"$OMNIPDF_PYTHON" scripts/typeset.py article.md article.pdf --profile scientific-article --quality publication` builds an article with native equations, a QA report and page previews. Use `--profile letter` for correspondence or `--profile thesis` for a title page and chapters. For LaTeX papers, start with the anonymous preprint template or compile your existing `.tex` source with Tectonic. [Authoring profiles](references/typeset-profiles.md) · [LaTeX preprints](references/scientific-preprints.md)
 
 Try one of these requests with your document.
 
@@ -30,8 +30,10 @@ For larger jobs, the full package includes a revised 15-page report, 6-page scie
 ## Install in an agent
 
 1. Extract the runtime or full package. Keep the directory containing `SKILL.md`, `scripts/`, `references/` and `assets/` together and name it `omnipdf`. The full package adds the maintenance suite and its fixtures.
-2. Copy the whole `omnipdf` directory into a skills location supported by your agent. For a repository installation, use `.agents/skills/omnipdf/` in Codex or `.claude/skills/omnipdf/` in Claude Code. Open a new session if your host only loads skills at startup. [Codex skill locations](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills) · [Claude Code skill locations](https://code.claude.com/docs/en/skills#choose-where-skills-load)
+2. Copy the freshly extracted `omnipdf` directory into a skills location supported by your agent. For a repository installation, use `.agents/skills/omnipdf/` in Codex or `.claude/skills/omnipdf/` in Claude Code. Open a new session if your host only loads skills at startup. [Codex skill locations](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills) · [Claude Code skill locations](https://code.claude.com/docs/en/skills#choose-where-skills-load)
 3. If the agent can read files but has no skills installer, put the directory in a workspace it can access. Ask it to read `omnipdf/SKILL.md` before starting and to open the linked references for the requested operation. Running helpers requires shell access and dependencies in the agent’s execution environment. You can also run the helpers directly in a terminal.
+
+For a source checkout, build the runtime ZIP with `"$OMNIPDF_PYTHON" regression/build_release.py --version VERSION --output-dir fresh-dist`, using the version in `SKILL.md`. Extract that ZIP for installation. The package allowlist excludes local `__pycache__`, `.pyc` and virtual environments.
 
 ## Brand a report and chart its data
 
@@ -45,15 +47,16 @@ Save the approved brief, sources and review progress between sessions. Optional 
 
 ## Build your first report
 
-Run the commands from the extracted `omnipdf` directory. If Python 3.11+, PyMuPDF, Pandoc 3.14+, Typst 0.15+, qpdf and Poppler are already available, run `python scripts/first_report.py` with that Python.
+Run the commands from the extracted `omnipdf` directory. If Python 3.11+, PyMuPDF, Pandoc 3.14+, Typst 0.15+, qpdf and Poppler are already available, select that Python and run `"$OMNIPDF_PYTHON" scripts/first_report.py`.
 
 ### macOS with Homebrew
 
 ```sh
 brew install python pandoc typst qpdf poppler
 python3 -m venv .venv
-.venv/bin/python -m pip install "PyMuPDF==1.27.1"
-.venv/bin/python scripts/first_report.py
+export OMNIPDF_PYTHON="$PWD/.venv/bin/python"
+"$OMNIPDF_PYTHON" -m pip install "PyMuPDF==1.27.1"
+"$OMNIPDF_PYTHON" scripts/first_report.py
 ```
 
 [Homebrew installation](https://brew.sh/) · [PyMuPDF wheels](https://pymupdf.readthedocs.io/en/latest/installation.html)
@@ -84,7 +87,7 @@ conda run -n omnipdf python scripts/first_report.py
 
 ### Review the result
 
-Open `first-report.pdf`, check the findings in `first-report.qa.json` and inspect the page in `first-report.qa-pages/`. The report contains a table, equation, footnote and external link. For another run, choose a fresh name such as `python scripts/first_report.py another-report.pdf`. [Verified authoring and delivery](references/typeset-profiles.md#generate-with-publication-checks)
+Open `first-report.pdf`, check the findings in `first-report.qa.json` and inspect the page in `first-report.qa-pages/`. The report contains a table, equation, footnote and external link. For another run, choose a fresh name such as `"$OMNIPDF_PYTHON" scripts/first_report.py another-report.pdf`. [Verified authoring and delivery](references/typeset-profiles.md#generate-with-publication-checks)
 
 ## Check the inspection workflow
 
@@ -97,10 +100,11 @@ Use an existing Python installation or install a current release from your opera
 ```sh
 python3 --version
 python3 -m venv .venv
-.venv/bin/python -m pip install pymupdf
-.venv/bin/python scripts/doctor.py --route inspect
-.venv/bin/python -c "import pymupdf; pdf = pymupdf.open(); pdf.new_page().insert_text((72, 72), 'OmniPDF sample'); pdf.save('omnipdf-sample.pdf')"
-.venv/bin/python scripts/inspect_pdf.py omnipdf-sample.pdf
+export OMNIPDF_PYTHON="$PWD/.venv/bin/python"
+"$OMNIPDF_PYTHON" -m pip install "PyMuPDF==1.27.1"
+"$OMNIPDF_PYTHON" scripts/doctor.py --route inspect
+"$OMNIPDF_PYTHON" -c "import pymupdf; pdf = pymupdf.open(); pdf.new_page().insert_text((72, 72), 'OmniPDF sample'); pdf.save('omnipdf-sample.pdf')"
+"$OMNIPDF_PYTHON" scripts/inspect_pdf.py omnipdf-sample.pdf
 ```
 
 ### Windows PowerShell
@@ -110,11 +114,11 @@ Install CPython from Python.org, then open a fresh PowerShell window. If your in
 ```powershell
 python --version
 python -m venv .venv
-$python = '.\.venv\Scripts\python.exe'
-& $python -m pip install pymupdf
-& $python scripts/doctor.py --route inspect
-& $python -c "import pymupdf; pdf = pymupdf.open(); pdf.new_page().insert_text((72, 72), 'OmniPDF sample'); pdf.save('omnipdf-sample.pdf')"
-& $python scripts/inspect_pdf.py omnipdf-sample.pdf
+$env:OMNIPDF_PYTHON = '.\.venv\Scripts\python.exe'
+& $env:OMNIPDF_PYTHON -m pip install "PyMuPDF==1.27.1"
+& $env:OMNIPDF_PYTHON scripts/doctor.py --route inspect
+& $env:OMNIPDF_PYTHON -c "import pymupdf; pdf = pymupdf.open(); pdf.new_page().insert_text((72, 72), 'OmniPDF sample'); pdf.save('omnipdf-sample.pdf')"
+& $env:OMNIPDF_PYTHON scripts/inspect_pdf.py omnipdf-sample.pdf
 ```
 
 Check that the inspection reports `"inspection_status": "complete"`, `"page_count": 1` and a positive `text_characters` count. The commands call the virtual environment directly and work without shell activation.
@@ -140,14 +144,15 @@ Run `scripts/doctor.py` with the Python interpreter the agent will use. The defa
 
 ## Compatibility and evidence
 
-OmniPDF 1.7.0 passed 240 macOS checks and 20 checks from an isolated runtime and regression kit. All seven release CI jobs passed, including the Linux regression suite and installation quickstarts on Ubuntu, macOS and Windows. Its verification ZIP includes six reviewed PDFs with PDF/UA-1 validation, covering branded campaigns, SVG equations and additional chart types. [Release v1.7.0](https://github.com/sickn33/OmniPDF/releases/tag/v1.7.0) · [Release CI](https://github.com/sickn33/OmniPDF/actions/runs/47305490016)
-
-In the matched 1.6.1 and 1.7.0 trial, each version completed one two-session campaign workflow. Both updated the visible chart and resumed partial page review. The 1.7.0 candidate also included the corrected value in its chart alternative. The current scorer measures those outcomes separately and records phase-boundary hashes. See the trial protocol and replay instructions in the full package under `regression/behavior/`.
+Run `"$OMNIPDF_PYTHON" regression/suite.py --json` from the full package to verify the checkout and toolchain you are using. The [operation status matrix](references/operation-status.md) maps workflows to specific groups and documents their coverage.
 
 ### Historical results
 
 | Environment | Recorded evidence |
 |---|---|
+| v1.8.0 | 290 macOS checks and 33 selected checks in an isolated runtime and regression kit. The kit includes `regression/evidence/macos-1.8.0.json` and `regression/evidence/isolated-1.8.0.json`. [Release v1.8.0](https://github.com/sickn33/OmniPDF/releases/tag/v1.8.0) |
+| v1.7.1 (`216652f`) | 245 macOS checks and 25 selected checks in an isolated runtime and regression kit. The full kit includes the result records at `regression/evidence/macos-1.7.1.json` and `regression/evidence/isolated-1.7.1.json`. In one matched two-session campaign workflow per version, v1.7.0 and v1.7.1 each passed all 11 criteria. [Release v1.7.1](https://github.com/sickn33/OmniPDF/releases/tag/v1.7.1) · [Release CI](https://github.com/sickn33/OmniPDF/actions/runs/47311089836) |
+| v1.7.0 (`fd15661`) | 240 macOS checks and 20 checks from an isolated runtime and regression kit. All seven CI jobs passed. The verification ZIP includes six reviewed PDFs with PDF/UA-1 validation. [Release v1.7.0](https://github.com/sickn33/OmniPDF/releases/tag/v1.7.0) · [Release CI](https://github.com/sickn33/OmniPDF/actions/runs/47305490016) |
 | v1.6.1 | Six revised and original long-document PDFs with their page reviews and delivery receipts, plus the install-and-deliver Codex exercise. [Release v1.6.1](https://github.com/sickn33/OmniPDF/releases/tag/v1.6.1) · [Long-document verification](references/long-document-verification.md) |
 | v1.6.0 (`8ba9df9`) | 214 macOS checks and passing Linux regression and Ubuntu, macOS and Windows smoke jobs. [Release CI](https://github.com/sickn33/OmniPDF/actions/runs/47181790604) |
 | v1.5.0 (`61bbca4`) | 199 local macOS checks and passing Linux regression and Ubuntu, macOS and Windows smoke jobs. [Release CI](https://github.com/sickn33/OmniPDF/actions/runs/47170996029) |
@@ -159,7 +164,7 @@ In the matched 1.6.1 and 1.7.0 trial, each version completed one two-session cam
 | OpenCode | English and Italian discovery probes with observed skill tool calls |
 | Claude Code | Version 2.1.335 registered the project skill and slash command. An authenticated inference turn remains to be verified. |
 
-See the [operations and verification matrix](references/operation-status.md) for what each operation preserves and how it was tested. The [layout checks](references/layout-checks.md) cover embedded fonts, page margins, running heads, exposed TeX and sparse pages. The [engine comparison](references/engine-comparison.md) explains when to choose Typst, WeasyPrint or a venue’s native LaTeX template.
+The [layout checks](references/layout-checks.md) cover embedded fonts, page margins, running heads, exposed TeX and sparse pages. The [engine comparison](references/engine-comparison.md) explains when to choose Typst, WeasyPrint or a venue’s native LaTeX template.
 
 OmniPDF’s original material is available under the [MIT license](LICENSE). See [third-party notices](NOTICE) and [provenance](references/provenance.md) for incorporated guidance, fonts and other assets.
 

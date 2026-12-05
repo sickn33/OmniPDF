@@ -5,14 +5,20 @@ Use the helper on an unsigned, unencrypted working copy. It creates a new file, 
 Run from the skill directory. Each example writes a separate result.
 
 ```sh
-python3 scripts/stamp_pages.py exhibits.pdf numbered.pdf --bates-prefix CASE- --start 100 --digits 6 --pages 2-5,8
-python3 scripts/stamp_pages.py proofs.pdf numbered.pdf --paginate --number-style roman --skip-cover --position bottom-center
-python3 scripts/stamp_pages.py proofs.pdf numbered-it.pdf --paginate --lang it
-python3 scripts/stamp_pages.py proofs.pdf draft.pdf --text DRAFT --position center --font-size 48 --color '#AA0000' --opacity 0.3 --rotation 35
-python3 scripts/stamp_pages.py proofs.pdf watermark.pdf --stamp-image logo.png --width 144 --position center --opacity 0.25 --rotation 35
-python3 scripts/stamp_pages.py sheets.pdf marked.pdf --stamp-pdf mark.pdf --width 72 --position top-left --inset 24
-python3 scripts/stamp_pages.py agreement.pdf signature-appearance.pdf --signature-image signature.png --pages 3 --width 108 --x 85 --y 640
-python3 scripts/stamp_pages.py tagged-agreement.pdf tagged-signature-appearance.pdf --signature-image signature.png --signature-alt "Handwritten signature of Alex Rivera" --pages 3 --width 108 --x 85 --y 640
+"$OMNIPDF_PYTHON" scripts/preview_grid.py agreement.pdf placement-preview --pages 3 --step 36
+```
+
+The grid writes a PNG for each selected physical page and reports the displayed page dimensions in points. Read the horizontal and vertical coordinates from the top left of the visible rotated page. Use those points in `--x` and `--y` or in a static form field map. The preview accepts cropped and rotated pages and keeps the source PDF unchanged. [Static form mapping](authoring-extensions.md#preview-and-fill-a-static-form)
+
+```sh
+"$OMNIPDF_PYTHON" scripts/stamp_pages.py exhibits.pdf numbered.pdf --bates-prefix CASE- --start 100 --digits 6 --pages 2-5,8
+"$OMNIPDF_PYTHON" scripts/stamp_pages.py proofs.pdf numbered.pdf --paginate --number-style roman --skip-cover --position bottom-center
+"$OMNIPDF_PYTHON" scripts/stamp_pages.py proofs.pdf numbered-it.pdf --paginate --lang it
+"$OMNIPDF_PYTHON" scripts/stamp_pages.py proofs.pdf draft.pdf --text DRAFT --position center --font-size 48 --color '#AA0000' --opacity 0.3 --rotation 35
+"$OMNIPDF_PYTHON" scripts/stamp_pages.py proofs.pdf watermark.pdf --stamp-image logo.png --width 144 --position center --opacity 0.25 --rotation 35
+"$OMNIPDF_PYTHON" scripts/stamp_pages.py sheets.pdf marked.pdf --stamp-pdf mark.pdf --width 72 --position top-left --inset 24
+"$OMNIPDF_PYTHON" scripts/stamp_pages.py agreement.pdf signature-appearance.pdf --signature-image signature.png --pages 3 --width 108 --x 85 --y 640
+"$OMNIPDF_PYTHON" scripts/stamp_pages.py tagged-agreement.pdf tagged-signature-appearance.pdf --signature-image signature.png --signature-alt "Handwritten signature of Alex Rivera" --pages 3 --width 108 --x 85 --y 640
 ```
 
 - **Sequence.** The first example marks physical pages 2, 3, 4, 5 and 8 with CASE-000100 through CASE-000104. Page selections are one-based and processed once in document order. Omit `--pages` to stamp all pages. The digit count is a minimum width. The identifier becomes visible page content. Handle logical page labels separately.
