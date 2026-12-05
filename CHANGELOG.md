@@ -1,5 +1,14 @@
 # OmniPDF release history
 
+## 1.8.1 · 2026-12-05
+
+- Report every table in the reviewed PDF, not only the ones a source row happened to match. A whole table added to the PDF is a `table-extra` finding, a repeated one is `table-duplicated`, and a table left outside a partial CSV inventory is an advisory rather than a silent pass. Each report now carries a `table_inventory` count of expected, observed, compared, missing, unmatched and unverified tables.
+- Recognise a non-ASCII external address as the same link as the percent-encoded form the engine writes, while reserved escapes such as `%2F` and `%25` still distinguish two addresses.
+- Compute a table's logical width from its spans, so a header using `rowspan` or `colspan` is compared against the columns it really declares. When the structure tree publishes no span coverage, place the reported header cells on the source grid and raise `table-header-span-not-declared` for the visual review.
+- Judge rendered text as it prints: a printable annotation that covers glyphs is reported as `text-obscured`, while the same mark at screen only is not.
+- Keep the PDF/UA-1 verdict inspectable. The QA report records the validator profile, flavour, build and the digest of its own JSON report, retained beside the PDF as `.verapdf.json`.
+- Ship a `verification.zip` a reviewer can read: the suite evidence plus eight worked examples, each produced by the shipped scripts while the archive was built and read back before it was included.
+
 ## 1.8.0 · 2026-12-05
 
 - Require a passing verdict and the counts it rests on before any statement that a PDF is ready, finished or delivered. Document the publication QA and delivery receipt verdict strings, what each permits and how to quote table row and column evidence.

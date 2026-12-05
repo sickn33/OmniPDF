@@ -23,6 +23,31 @@ class Element:
     children: list = field(default_factory=list)
 
 
+def logical_width(rows):
+    """Count grid columns after expanding spans, including those carried by earlier rows."""
+    active = {}
+    width = 0
+    for spans in rows:
+        column = 0
+        for row_span, col_span in spans:
+            while active.get(column):
+                column += 1
+            start, placed = column, 0
+            while placed < col_span:
+                if not active.get(column):
+                    placed += 1
+                column += 1
+            if row_span > 1:
+                for index in range(start, column):
+                    active[index] = row_span
+            width = max(width, column)
+        for index in [index for index, remaining in active.items()]:
+            active[index] -= 1
+            if active[index] <= 0:
+                del active[index]
+    return width
+
+
 class Document(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -179,8 +204,9 @@ class Inventory:
                     if any(not value or not re.fullmatch(r"[1-9][0-9]{0,2}", value) for value in spans):
                         return self.deferred(node)
                     cells.append([ATTR, ast("AlignDefault"), *map(int, spans), self.blocks(cell.children)])
-                width = max(width, sum(cell[3] for cell in cells))
                 rows[group].append([ATTR, cells])
+        for group in rows:
+            width = max(width, logical_width([[cell[2], cell[3]] for cell in row[1]] for row in rows[group]))
         specs = [[ast("AlignDefault"), ast("ColWidthDefault")] for _ in range(width)]
         return ast("Table", [ATTR, [None, caption], specs, [ATTR, rows["thead"]],
                              [[ATTR, 0, [], rows["tbody"]]], [ATTR, rows["tfoot"]]])

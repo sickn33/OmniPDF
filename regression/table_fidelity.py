@@ -274,6 +274,84 @@ def csv_native_typst(folder, csv_path):
     return "Native Typst without Markdown verifies CSV-backed table and flags non-table content"
 
 
+LEDGER_PROSE = ("The ledger below records the two approved amounts for the current quarter "
+                "and repeats the closing note at the end of the page.")
+
+def small_table(rows):
+    return "| ID | Amount |\n|---|---:|\n" + "".join(f"| {key} | {value} |\n" for key, value in rows)
+
+SINGLE = small_table([("A", "100"), ("B", "200")])
+SECOND = small_table([("C", "900"), ("D", "950")])
+
+
+def inventory_markdown(*tables):
+    return (f"---\ntitle: Ledger\n---\n\n# Ledger\n\n{LEDGER_PROSE}\n\n"
+            + "\n".join(tables) + "\n# Closing note\n\nThe closing note confirms the reconciliation.\n")
+
+
+def table_inventory_cases(folder):
+    """A whole table added or duplicated must not disappear from the verdict."""
+    manifest = folder / "inventory-source.md"
+    manifest.write_text(inventory_markdown(SINGLE), encoding="utf-8")
+    source_ast = manuscript_ast(manifest)
+    cases = {
+        "inventory-identical": (SINGLE, [], "matched"),
+        "inventory-duplicated": (SINGLE + "\n" + SINGLE, ["table-duplicated"], "unmatched-observed"),
+        "inventory-second-table": (SINGLE + "\n" + SECOND, ["table-extra"], "unmatched-observed"),
+    }
+    for name, (body, codes, pairing) in cases.items():
+        manuscript = folder / f"{name}.md"
+        manuscript.write_text(inventory_markdown(body), encoding="utf-8")
+        pdf = manuscript.with_suffix(".pdf")
+        render(manuscript, pdf)
+        report = compare(pdf, source_ast)
+        findings = report["findings"]
+        inventory = report.get("table_inventory")
+        if [item["code"] for item in findings] != codes:
+            raise ValueError(f"{name}: expected {codes}, found {findings}")
+        if report["status"] != ("fail" if codes else "partial"):
+            raise ValueError(f"{name}: unexpected status {report['status']}")
+        if inventory != {"expected": 1, "observed": 2 if codes else 1, "compared": 1,
+                         "missing": 0, "unmatched": 1 if codes else 0, "unverified": 0}:
+            raise ValueError(f"{name}: unexpected inventory {inventory}")
+        if report["tables"][0]["pairing"] != "matched":
+            raise ValueError(f"{name}: the source table should stay matched: {report['tables']}")
+        if codes and report["tables"][1]["pairing"] != pairing:
+            raise ValueError(f"{name}: the extra table should stay reported: {report['tables']}")
+        if codes:
+            extra = findings[0]
+            if extra.get("columns_observed") != 2 or extra.get("rows_observed") != 3:
+                raise ValueError(f"{name}: the extra table needs its shape: {extra}")
+    return "Added and duplicated tables are reported with their shape and inventory counts"
+
+
+def csv_outside_inventory(folder, csv_path):
+    """A partial CSV inventory reports untouched tables without failing the build."""
+    src = folder / "csv-partial.typ"
+    rows = ", ".join(f"[{value}]" for row in base for value in row)
+    header = ", ".join(f"[{col}]" for col in COLS)
+    src.write_text(
+        f'#set page(paper: "a4", flipped: true, margin: 25mm)\n'
+        f'#set text(font: "Source Serif 4", size: 8pt)\n'
+        f'= Regional ledger\n\n'
+        f'#table(columns: {len(COLS)}, table.header({header}), {rows})\n\n'
+        f'#table(columns: 2, [Extra], [Value], [Note], [1])\n',
+        encoding="utf-8",
+    )
+    pdf = src.with_suffix(".pdf")
+    code, qa = render_publication(src, pdf, [csv_path], key_column=2)
+    anchors = qa["checks"]["source_anchors"]
+    if (code != 0 or qa["status"] != "ready-for-visual-review" or anchors["status"] != "partial"
+            or anchors["findings"] or anchors["tables"][0]["rows_verified"] != 31):
+        raise ValueError(f"Partial CSV inventory should still verify the covered table: {anchors}")
+    if [item["code"] for item in anchors["advisories"]] != ["table-outside-source-inventory"]:
+        raise ValueError(f"Expected one advisory for the uncovered table: {anchors['advisories']}")
+    if anchors["table_inventory"] != {"expected": 1, "observed": 2, "compared": 1,
+                                      "missing": 0, "unmatched": 1, "unverified": 1}:
+        raise ValueError(f"Unexpected partial inventory counts: {anchors['table_inventory']}")
+    return "A table outside a partial CSV inventory is advisory, not a silent pass"
+
+
 def csv_mismatch_case(folder, name, markdown, csv_path, expected_code, expected_counts):
     src = folder / f"{name}.md"
     src.write_text(markdown, encoding="utf-8")
@@ -320,12 +398,14 @@ def main():
         for name, run in (
             ("V9-masked-last-column", lambda: rendered_visibility(folder, crop=False)),
             ("V10-cropped-last-column", lambda: rendered_visibility(folder, crop=True)),
+            ("table inventory of added tables", lambda: table_inventory_cases(folder)),
             ("table structural proof", lambda: structural_proof(folder)),
             ("partially verified table", lambda: complex_cell(folder)),
             ("distinct link annotations", lambda: link_occurrences(folder)),
             ("unmarked wrap within a word", lambda: midword_advisory(folder)),
             ("CSV0-identical", lambda: csv_identical(folder, full_csv)),
             ("CSV-native-typst", lambda: csv_native_typst(folder, full_csv)),
+            ("CSV-partial-inventory", lambda: csv_outside_inventory(folder, full_csv)),
             ("CSV1-row17-deleted", lambda: csv_mismatch_case(
                 folder, "CSV1-row17-deleted", variants["V1-row17-deleted"], full_csv,
                 "table-row-missing", {"rows_expected": 31, "rows_observed": 30, "rows_verified": 30})),

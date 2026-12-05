@@ -11,7 +11,7 @@ import sys
 from native_html import read_html
 from publish_pdf import publish_new
 from source_fidelity import inventory, normalized, source_checks
-from table_fidelity import assess_tables, csv_table, pandoc_table
+from table_fidelity import assess_tables, csv_table, pandoc_table, table_inventory
 from authoring_brief import CHECKLISTS, assess_brief
 from authoring_config import digest
 from tool_runtime import probe_version, weasy_environment
@@ -75,7 +75,7 @@ def apply_csv_tables(manuscript, csv_tables):
         manuscript["blocks"].append(pandoc_table(extra))
 
 
-def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text):
+def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text, validation=None):
     try:
         import pymupdf as pdf
     except ImportError as error:
@@ -113,7 +113,12 @@ def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text)
     run([tool("qpdf"), "--check", candidate], capture_output=True)
     checks["pdf_structure"] = {"status": "pass"}
     checks["page_count"] = {"status": "pass", "expected": args.expect_pages} if args.expect_pages else {"status": "not-requested"}
-    checks["pdf_ua_1"] = {"status": "pass"} if args.pdf_ua else {"status": "not-requested"}
+    checks["pdf_ua_1"] = {"status": "not-requested"}
+    if validation:
+        checks["pdf_ua_1"] = {key: validation[key] for key in ("status", "flavour", "profile", "compliant", "validator")}
+        # The validator's own report is published beside the QA record, so a
+        # reviewer can re-read the clause results behind this verdict.
+        checks["pdf_ua_1"]["report"] = {"file": args.validator_report.name, "sha256": validation["report_sha256"]}
 
     command = [sys.executable, skill / "scripts" / "check_layout.py", candidate, "--strict", "--json",
                "--profile", "latex-preprint" if engine == "tectonic" else args.profile]
@@ -208,7 +213,8 @@ def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text)
             problems = []
             summaries = []
             advisories = []
-            for summary, findings, warnings in assess_tables(document, csv_tables, structure, args.key_column, text):
+            for summary, findings, warnings in assess_tables(document, csv_tables, structure, args.key_column, text,
+                                                              inventory="partial"):
                 summaries.append(summary)
                 checked["simple table rows"] += summary["rows_verified"]
                 checked["partially verified table rows"] += summary["rows_partially_verified"]
@@ -221,7 +227,8 @@ def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text)
                       else "pass" if checked else "manual-review")
             checks["source_anchors"] = {
                 "status": status, "checked": dict(checked), "manual_review": manual,
-                "findings": problems, "tables": summaries, "advisories": advisories,
+                "findings": problems, "tables": summaries, "table_inventory": table_inventory(summaries),
+                "advisories": advisories,
             }
         elif not native_html:
             checks["source_anchors"] = {"status": "manual-review", "reason": "No automatic source inventory for this native format."}

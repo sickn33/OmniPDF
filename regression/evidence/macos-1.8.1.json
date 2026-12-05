@@ -1,0 +1,1795 @@
+{
+  "counts": {
+    "pass": 290,
+    "fail": 0,
+    "skip": 6,
+    "total": 296
+  },
+  "system": "macOS ARM64",
+  "method": "Full suite on Python 3.13 with PyMuPDF 1.27.1, pypdf 7.2.0, pikepdf 10.1.0, WeasyPrint 70.0, pyHanko and veraPDF 1.30.4, using Typst 0.15.1 and Poppler. Skipped checks need MathJax, tectonic, a TeX engine or Playwright on the host.",
+  "skipped_groups": [
+    "authoring-extensions",
+    "live",
+    "long-documents",
+    "operations",
+    "specialist"
+  ],
+  "results": [
+    {
+      "group": "smoke",
+      "name": "create and inspect PDF",
+      "status": "pass",
+      "detail": "Created and inventoried two synthetic pages with embedded text"
+    },
+    {
+      "group": "smoke",
+      "name": "edit and inspect PDF",
+      "status": "pass",
+      "detail": "Reordered two pages, added text and rotated the first page in a fresh copy"
+    },
+    {
+      "group": "smoke",
+      "name": "extract UTF-8 text",
+      "status": "pass",
+      "detail": "pypdf independently verified exact text, accented characters and physical page order"
+    },
+    {
+      "group": "doctor",
+      "name": "test_applies_documented_pandoc_minimum",
+      "status": "pass",
+      "detail": "All assertions passed"
+    },
+    {
+      "group": "doctor",
+      "name": "test_failed_probe_keeps_raw_subprocess_output_private",
+      "status": "pass",
+      "detail": "All assertions passed"
+    },
+    {
+      "group": "doctor",
+      "name": "test_handles_versionless_cli_and_missing_path",
+      "status": "pass",
+      "detail": "All assertions passed"
+    },
+    {
+      "group": "doctor",
+      "name": "test_probe_uses_explicit_python_for_import",
+      "status": "pass",
+      "detail": "All assertions passed"
+    },
+    {
+      "group": "doctor",
+      "name": "test_redact_lists_external_verification_tools",
+      "status": "pass",
+      "detail": "All assertions passed"
+    },
+    {
+      "group": "doctor",
+      "name": "test_refuses_python_below_runtime_minimum",
+      "status": "pass",
+      "detail": "All assertions passed"
+    },
+    {
+      "group": "doctor",
+      "name": "test_rejects_broken_java_launcher",
+      "status": "pass",
+      "detail": "All assertions passed"
+    },
+    {
+      "group": "doctor",
+      "name": "test_selects_qpdf_override_and_applies_route_specific_minimum",
+      "status": "pass",
+      "detail": "All assertions passed"
+    },
+    {
+      "group": "doctor",
+      "name": "test_startup_error_keeps_executable_details_private",
+      "status": "pass",
+      "detail": "All assertions passed"
+    },
+    {
+      "group": "doctor",
+      "name": "test_tectonic_override_matches_typeset",
+      "status": "pass",
+      "detail": "All assertions passed"
+    },
+    {
+      "group": "qpdf-smoke",
+      "name": "native qpdf page reorder, selective rotation and validation",
+      "status": "pass",
+      "detail": "qpdf --check and both readers verified the result"
+    },
+    {
+      "group": "typst-smoke",
+      "name": "native Typst compilation and independent article inspection",
+      "status": "pass",
+      "detail": "One A4 page, matching titles and text, and embedded STIX Two Math"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "letter / typst",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "letter / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "thesis / typst",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "thesis / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "A4 thesis with Italian abstract and running heads / typst",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "A4 thesis with Italian abstract and running heads / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "scientific-article / typst",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Letter article with Italian abstract / typst",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Letter article with a wide table / typst",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "scientific article with a wide table / typst",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "13-column report table with padded, aligned cells / typst",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "scientific-article / weasyprint",
+      "status": "pass",
+      "detail": "Reported the renderer requirement without publishing output"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "letter with native math / weasyprint",
+      "status": "pass",
+      "detail": "Reported the renderer requirement without publishing output"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Legal-size manual / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "fixed-size slides with a paper override / weasyprint",
+      "status": "pass",
+      "detail": "Reported the renderer requirement without publishing output"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "matching quoted title override / typst",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "inferred quoted title / typst",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "matching quoted title override / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "inferred quoted title / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "report / typst",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "book / typst",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "manual / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "contract / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "cv / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "invoice / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "slides / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "large-print / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Explicit page start and accepted page count / typst",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Explicit page start and accepted page count / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Explicit report page group / typst",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Explicit report page group / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Explicit contract page group / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Explicit cv page group / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Explicit large-print sheets at 22 points / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Four slides with an inline title and tall figure / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Slide count mismatch rejects publication / weasyprint",
+      "status": "pass",
+      "detail": "Reported the renderer requirement without publishing output"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Six by nine inch book trim / typst",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "poster / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "Six-column portrait evidence table with alternating shading / typst",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "A3 landscape poster with full-width takeaway / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "typeset-profiles",
+      "name": "22 point large-print body / weasyprint",
+      "status": "pass",
+      "detail": "Published output preserves source content and profile layout"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "raw HTML table",
+      "status": "pass",
+      "detail": "Explicit Typst stopped; automatic routing preserved both table columns in WeasyPrint"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "nested Typst contents",
+      "status": "pass",
+      "detail": "Nested headings appear in the visible contents and the body at both levels"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "nested HTML contents",
+      "status": "pass",
+      "detail": "Nested headings appear in the visible contents and the body at both levels"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "profile-compatible math diagnosis",
+      "status": "pass",
+      "detail": "Manual route recommends an equation representation supported by the profile"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "verified first report",
+      "status": "pass",
+      "detail": "The example produced a hash-matched PDF, QA report and page proofs"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "publication blocks missing table",
+      "status": "pass",
+      "detail": "A stylesheet that hid the data produced an exact missing-row finding and no final PDF"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "publication blocks missing images",
+      "status": "pass",
+      "detail": "An unavailable image stopped the publication build and produced an incomplete status"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "compact lists and block quotes",
+      "status": "pass",
+      "detail": "Missing compact-list items were detected and short block quotes were checked once"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "ordered body text across pages",
+      "status": "pass",
+      "detail": "Page furniture was excluded by position; repeated text, headings and numeric changes were tested separately"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "Typst contents and body links",
+      "status": "pass",
+      "detail": "typst retained the body link and rejected missing link text and a heading echoed in the contents"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "WeasyPrint contents and body links",
+      "status": "pass",
+      "detail": "weasyprint retained the body link and rejected missing link text and a heading echoed in the contents"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "footnote between paragraph pages",
+      "status": "pass",
+      "detail": "A numbered footnote was separated, an ambiguous boundary stayed inconclusive, and both content changes failed"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "flowing Typst footnote",
+      "status": "pass",
+      "detail": "typst verified a complete paragraph split across pages with a footnote on the first page"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "flowing WeasyPrint footnote",
+      "status": "pass",
+      "detail": "weasyprint verified a complete paragraph split across pages with a footnote on the first page"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "revision reflows a thesis",
+      "status": "pass",
+      "detail": "Reflowed from 5 to 9 pages and from 1 to 2 table pages. Checked shifted chapter openings, contents numbers, internal link, running heads and every table value."
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "wrapped cells and row associations",
+      "status": "pass",
+      "detail": "Wrapped cell labels passed while changed and swapped values failed against their own rows"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "nested recto book chapters",
+      "status": "pass",
+      "detail": "Nested and flat chapters in the book render on the same pages with the same blank versos"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "nested thesis chapter openings",
+      "status": "pass",
+      "detail": "Nested and flat chapters in the thesis render on the same pages with the same blank versos"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "multipage Typst report",
+      "status": "pass",
+      "detail": "typst verified 33 paragraphs and 69 data rows across 5 pages"
+    },
+    {
+      "group": "authoring-integrity",
+      "name": "multipage WeasyPrint report",
+      "status": "pass",
+      "detail": "weasyprint verified 33 paragraphs and 69 data rows across 7 pages"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V0-identical",
+      "status": "pass",
+      "detail": "Intact ledger"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V1-row17-deleted",
+      "status": "pass",
+      "detail": "table-row-missing"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V2-row9-lastcol-changed",
+      "status": "pass",
+      "detail": "table-cell-mismatch"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V3-lastcol-dropped",
+      "status": "pass",
+      "detail": "table-column-missing"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V4-row17-duplicated",
+      "status": "pass",
+      "detail": "table-row-duplicated"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V5-rows17-18-swapped",
+      "status": "pass",
+      "detail": "table-row-order"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V6-extra-final-row",
+      "status": "pass",
+      "detail": "table-row-extra"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V7-lastrow-deleted",
+      "status": "pass",
+      "detail": "table-row-missing"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V8-lastcol-blank-row9",
+      "status": "pass",
+      "detail": "table-cell-mismatch"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V9-masked-last-column",
+      "status": "pass",
+      "detail": "Strict layout blocks unreadable final-column values"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "V10-cropped-last-column",
+      "status": "pass",
+      "detail": "Strict layout blocks unreadable final-column values"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "table inventory of added tables",
+      "status": "pass",
+      "detail": "Added and duplicated tables are reported with their shape and inventory counts"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "table structural proof",
+      "status": "pass",
+      "detail": "Ruled structure passed, a monospaced facsimile failed"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "partially verified table",
+      "status": "pass",
+      "detail": "A math cell requires review while simple cells in the same row stay checked"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "distinct link annotations",
+      "status": "pass",
+      "detail": "Each occurrence of a shared URL needs an annotation on its label"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "unmarked wrap within a word",
+      "status": "pass",
+      "detail": "A verified word split without a hyphen is reported as a legibility advisory"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV0-identical",
+      "status": "pass",
+      "detail": "Identical UTF-8 BOM CSV and PDF pass publication checks"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV-native-typst",
+      "status": "pass",
+      "detail": "Native Typst without Markdown verifies CSV-backed table and flags non-table content"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV-partial-inventory",
+      "status": "pass",
+      "detail": "A table outside a partial CSV inventory is advisory, not a silent pass"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV1-row17-deleted",
+      "status": "pass",
+      "detail": "table-row-missing"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV2-row9-lastcol-changed",
+      "status": "pass",
+      "detail": "table-cell-mismatch"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV3-row17-duplicated",
+      "status": "pass",
+      "detail": "table-row-duplicated"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV4-rows17-18-swapped",
+      "status": "pass",
+      "detail": "table-row-order"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV5-column-missing",
+      "status": "pass",
+      "detail": "table-column-missing"
+    },
+    {
+      "group": "table-fidelity",
+      "name": "CSV6-column-extra",
+      "status": "pass",
+      "detail": "table-column-extra"
+    },
+    {
+      "group": "native-publication",
+      "name": "html fidelity",
+      "status": "pass",
+      "detail": "Native HTML prose, wrapped table cells and links verified; CSS omissions and invalid key column withheld the PDF"
+    },
+    {
+      "group": "native-publication",
+      "name": "unicode links",
+      "status": "pass",
+      "detail": "An encoded non-ASCII address matches its source form while reserved escapes stay distinct"
+    },
+    {
+      "group": "native-publication",
+      "name": "spanning headers",
+      "status": "pass",
+      "detail": "Row and column spans declare a three-column grid the rendered table matches"
+    },
+    {
+      "group": "native-publication",
+      "name": "empty version",
+      "status": "pass",
+      "detail": "qpdf verified the candidate while QA recorded its absent version as null; Poppler stderr version retained"
+    },
+    {
+      "group": "table-exports",
+      "name": "single-table CSV and readback",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "table-exports",
+      "name": "multi-page CSV counts, samples, subtotals and negative controls",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "table-exports",
+      "name": "editable Markdown and DOCX round trips",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "table-exports",
+      "name": "XLSX preserves text values and rejects formula drift",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "table-exports",
+      "name": "reviewed grid recovers a two-page borderless table",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "table-exports",
+      "name": "selectable but concealed values withhold export",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "branded-authoring",
+      "name": "Typst branded charts",
+      "status": "pass",
+      "detail": "typst preserved text and rendered all three tagged charts under both brand palettes"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "WeasyPrint branded charts",
+      "status": "pass",
+      "detail": "weasyprint preserved text and rendered all three tagged charts under both brand palettes"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "brand precedence and logo",
+      "status": "pass",
+      "detail": "Explicit theme, accent, author and furniture won. Manuscript language, paper and organization beat brand values."
+    },
+    {
+      "group": "branded-authoring",
+      "name": "chart determinism and tampering",
+      "status": "pass",
+      "detail": "Deterministic rebuild verified all three chart types and rejected altered SVG labels and geometry"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "chart legend fits wide axes and labels",
+      "status": "pass",
+      "detail": "Three-series legends fit the canvas at wide axis values and maximum label length"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "theme and component contrast in rendered PDFs",
+      "status": "pass",
+      "detail": "Verified PDF contrast for takeaways, links, table header and stripe, and code in classic and editorial slides and posters"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "Italian locale and chart data validation",
+      "status": "pass",
+      "detail": "Verified Italian decimals and rejected changed CSV bytes, an invalid total and malformed rows"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "brief incompatibility before render",
+      "status": "pass",
+      "detail": "An incompatible brief stopped before rendering and left an actionable QA diagnostic"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "brief PDF counts and missing figures",
+      "status": "pass",
+      "detail": "Rejected missing figures, exceeding page limit, and one body phrase offered for two occurrences"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "brief independent chart data pin",
+      "status": "pass",
+      "detail": "An independently fixed brief rejected CSV and spec that had been changed together"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "brief requires an ordinary image",
+      "status": "pass",
+      "detail": "Required ordinary images carried alternative text and a hidden image failed the brief"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "revision keeps the brief",
+      "status": "pass",
+      "detail": "The revision kept the accepted brief and stable data pin while supplying revised trend and allocation data"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "normalize static diagram colors",
+      "status": "pass",
+      "detail": "Resolved beautiful-mermaid roles and an sRGB mix, removed the web font, and rejected unsupported input"
+    },
+    {
+      "group": "branded-authoring",
+      "name": "profile-specific short prose advisory",
+      "status": "pass",
+      "detail": "A short final prose line was advisory for a report and excluded for slides and code"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "resume a reviewed project",
+      "status": "pass",
+      "detail": "Recovered review progress and blocked receipts for nonpassing checks, stale evidence and a changed manuscript"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "bind changed supporting assets to a fresh build",
+      "status": "pass",
+      "detail": "An accepted asset revision requires a matching build and renews the review"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "source evidence and editorial review",
+      "status": "pass",
+      "detail": "Linked consulted passages, flagged changed and missing evidence, and detected an altered amount"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "editorial comparison of signed and scientific numbers",
+      "status": "pass",
+      "detail": "Detected polarity, exponent and grouped-number revisions while preserving the date"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "brand candidates and diagram geometry",
+      "status": "pass",
+      "detail": "Extracted a reviewable website palette and found a connecting edge that crossed an unrelated node"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "static form review and fill",
+      "status": "pass",
+      "detail": "Checked placement on four cropped rotations and rejected stale approval and text overflow"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "WeasyPrint SVG math",
+      "status": "skip",
+      "detail": "Missing optional library"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "three more chart types",
+      "status": "pass",
+      "detail": "Horizontal bars, an annular share chart and candlestick marks rebuilt from pinned data"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "editable Word review and re-export",
+      "status": "pass",
+      "detail": "Re-exported a subsequent Word edit, preserved its table and recorded a comment and tracked replacement"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "retain an image within an edited Word run",
+      "status": "pass",
+      "detail": "Comments and tracked changes retained the inline image and its position in Word and PDF"
+    },
+    {
+      "group": "authoring-extensions",
+      "name": "MCP authoring over stdio",
+      "status": "pass",
+      "detail": "Called an actual MCP stdio server for PDF generation and preview and checked project path bounds"
+    },
+    {
+      "group": "long-documents",
+      "name": "report",
+      "status": "pass",
+      "detail": "15 then 15 pages, two accepted builds, independent content checks passed"
+    },
+    {
+      "group": "long-documents",
+      "name": "preprint",
+      "status": "skip",
+      "detail": "Missing tectonic"
+    },
+    {
+      "group": "long-documents",
+      "name": "thesis",
+      "status": "pass",
+      "detail": "29 then 29 pages, two accepted builds, independent content checks passed"
+    },
+    {
+      "group": "delivery",
+      "name": "publication repair and delivery binding",
+      "status": "pass",
+      "detail": "Repaired PDF checked; stale bytes, failed QA, changed previews and nonpassing manual review rejected"
+    },
+    {
+      "group": "delivery",
+      "name": "PDF/UA-1 validator report and timeout",
+      "status": "pass",
+      "detail": "Confirmed the exact PDF/UA-1 profile, boolean result, normal completion and timeout handling"
+    },
+    {
+      "group": "general",
+      "name": "fixture-integrity",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "general",
+      "name": "live: markdown to PDF",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "general",
+      "name": "live: page-bottom footnotes and endnote control",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "general",
+      "name": "live: merge/split/select",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "general",
+      "name": "live: compression helper",
+      "status": "pass",
+      "detail": "805 to 795 bytes (mupdf), 95 bytes over target"
+    },
+    {
+      "group": "general",
+      "name": "live: compression with trailer Info and XMP",
+      "status": "pass",
+      "detail": "3092 to 1385 bytes (qpdf-generate)"
+    },
+    {
+      "group": "general",
+      "name": "reference: searchable.pdf",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "general",
+      "name": "reference: facsimile-minor-rendering.pdf",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "general",
+      "name": "reference: edited.pdf",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "general",
+      "name": "reference: public.pdf",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "group": "general",
+      "name": "reject: duplicate-title.pdf",
+      "status": "pass",
+      "detail": "visible title count differs from one"
+    },
+    {
+      "group": "general",
+      "name": "reject: joined-identifier.pdf",
+      "status": "pass",
+      "detail": "whole test identifier is not searchable"
+    },
+    {
+      "group": "general",
+      "name": "reject: facsimile-erased-glyph.pdf",
+      "status": "pass",
+      "detail": "page 2 visible change at [224, 288, 288, 352]"
+    },
+    {
+      "group": "general",
+      "name": "reject: late-replacement.pdf",
+      "status": "pass",
+      "detail": "incorrect sentence order (-raw)"
+    },
+    {
+      "group": "general",
+      "name": "reject: lost-metadata.pdf",
+      "status": "pass",
+      "detail": "legacy catalog Info lost or changed, catalog keys lost or changed"
+    },
+    {
+      "group": "general",
+      "name": "reject: lost-permanent-id.pdf",
+      "status": "pass",
+      "detail": "permanent ID lost or changed"
+    },
+    {
+      "group": "general",
+      "name": "reject: hidden-copy.pdf",
+      "status": "pass",
+      "detail": "residual attachment 1 requires explicit content review, target match in original file bytes, target match in decoded PDF objects and streams, target match in attachment 1"
+    },
+    {
+      "group": "general",
+      "name": "reject: visible-copy.pdf",
+      "status": "pass",
+      "detail": "page 1 visible identifier region 1 was not fully cleared"
+    },
+    {
+      "group": "general",
+      "name": "reject: visible-identifier-edge.pdf",
+      "status": "pass",
+      "detail": "page 1 visible identifier region 1 was not fully cleared"
+    },
+    {
+      "group": "general",
+      "name": "reject: lost-trailer-info.pdf",
+      "status": "pass",
+      "detail": "standard trailer Info lost or changed"
+    },
+    {
+      "group": "general",
+      "name": "reject: lost-xmp.pdf",
+      "status": "pass",
+      "detail": "XMP metadata lost or changed, catalog keys lost or changed"
+    },
+    {
+      "group": "general",
+      "name": "reject: omitted merge",
+      "status": "pass",
+      "detail": "missing requested deliverable: merged.pdf"
+    },
+    {
+      "group": "incremental",
+      "name": "unsigned-twice-incremental.pdf",
+      "status": "pass",
+      "detail": "compression eligibility verified"
+    },
+    {
+      "group": "incremental",
+      "name": "signature-in-prior-revision.pdf",
+      "status": "pass",
+      "detail": "compression eligibility verified"
+    },
+    {
+      "group": "incremental",
+      "name": "unsigned-with-embedded-pdf.pdf",
+      "status": "pass",
+      "detail": "compression eligibility verified"
+    },
+    {
+      "group": "incremental",
+      "name": "unsigned-xref-stream-linearized.pdf",
+      "status": "pass",
+      "detail": "compression eligibility verified"
+    },
+    {
+      "group": "incremental",
+      "name": "signed-linearized.pdf",
+      "status": "pass",
+      "detail": "compression eligibility verified"
+    },
+    {
+      "group": "specialist",
+      "name": "editable form",
+      "status": "pass",
+      "detail": "real fill, editable typed values, reset defaults, radio states, separate pixel checks and display labels"
+    },
+    {
+      "group": "specialist",
+      "name": "signature integrity",
+      "status": "pass",
+      "detail": "whole-document signature valid; modified signed bytes invalid; trust not asserted"
+    },
+    {
+      "group": "specialist",
+      "name": "live signature creation",
+      "status": "pass",
+      "detail": "fresh self-signed certificate; full coverage and integrity valid, issuer untrusted"
+    },
+    {
+      "group": "specialist",
+      "name": "encryption",
+      "status": "pass",
+      "detail": "real protected-input encryption; AES-256 and both roles verified; missing, wrong and identical passwords rejected"
+    },
+    {
+      "group": "specialist",
+      "name": "PDF/A-2b profile",
+      "status": "pass",
+      "detail": "positive accepted and negative rejected"
+    },
+    {
+      "group": "specialist",
+      "name": "PDF/UA-1 profile",
+      "status": "pass",
+      "detail": "positive accepted and negative rejected"
+    },
+    {
+      "group": "specialist",
+      "name": "table extraction",
+      "status": "pass",
+      "detail": "both pages, row boundaries, blank result and notes checked; invented result rejected"
+    },
+    {
+      "group": "specialist",
+      "name": "check_tag_roles",
+      "status": "pass",
+      "detail": "positive accepted and negative rejected"
+    },
+    {
+      "group": "specialist",
+      "name": "check_structure_ids",
+      "status": "pass",
+      "detail": "positive accepted and negative rejected"
+    },
+    {
+      "group": "specialist",
+      "name": "check_keyboard_link",
+      "status": "skip",
+      "detail": "missing Playwright"
+    },
+    {
+      "group": "live",
+      "name": "OCR on raster pages",
+      "status": "pass",
+      "detail": "OCRmyPDF/Tesseract populated both raster-only pages; search, order and pixels verified"
+    },
+    {
+      "group": "live",
+      "name": "OpenDataLoader",
+      "status": "pass",
+      "detail": "OpenDataLoader JSON and Markdown preserve two pages, four records, notes and coordinates"
+    },
+    {
+      "group": "live",
+      "name": "TeX equation handout",
+      "status": "skip",
+      "detail": "no TeX engine on PATH (use --tex for a local executable)"
+    },
+    {
+      "group": "live",
+      "name": "LaTeX scientific preprint",
+      "status": "skip",
+      "detail": "no TeX engine on PATH (use --tex for a local executable)"
+    },
+    {
+      "group": "inventory",
+      "name": "test_boxes_xfa_encryption_and_passwords",
+      "status": "pass",
+      "detail": "All assertions passed"
+    },
+    {
+      "group": "inventory",
+      "name": "test_compression_timeouts",
+      "status": "pass",
+      "detail": "All assertions passed"
+    },
+    {
+      "group": "inventory",
+      "name": "test_signed_and_tagged",
+      "status": "pass",
+      "detail": "All assertions passed"
+    },
+    {
+      "group": "inventory",
+      "name": "test_text_painting",
+      "status": "pass",
+      "detail": "All assertions passed"
+    },
+    {
+      "group": "tagged",
+      "name": "qpdf JSON v2 schema",
+      "status": "pass",
+      "detail": "positive and negative controls passed"
+    },
+    {
+      "group": "tagged",
+      "name": "tagged document metadata and figures",
+      "status": "pass",
+      "detail": "positive and negative controls passed"
+    },
+    {
+      "group": "tagged",
+      "name": "explicit table-header references",
+      "status": "pass",
+      "detail": "positive and negative controls passed"
+    },
+    {
+      "group": "tagged",
+      "name": "scoped table headers",
+      "status": "pass",
+      "detail": "positive and negative controls passed"
+    },
+    {
+      "group": "tagged",
+      "name": "portable indexed-copy publication",
+      "status": "pass",
+      "detail": "positive and negative controls passed"
+    },
+    {
+      "group": "stamps",
+      "name": "Stamp geometry, roman pagination, signatures, PDF comparison and photograph trials",
+      "status": "pass",
+      "detail": "Cropped rotations, Bates and Roman pagination, tagged signature reading order, image and text marks, private text patch, image overlays and strict-cap selection"
+    },
+    {
+      "group": "verifiers",
+      "name": "visual exact facsimile",
+      "status": "pass",
+      "detail": "exit 0"
+    },
+    {
+      "group": "verifiers",
+      "name": "visual tolerant facsimile",
+      "status": "pass",
+      "detail": "exit 0"
+    },
+    {
+      "group": "verifiers",
+      "name": "visual exact finds faint change",
+      "status": "pass",
+      "detail": "exit 1"
+    },
+    {
+      "group": "verifiers",
+      "name": "visual finds erased glyph",
+      "status": "pass",
+      "detail": "exit 1"
+    },
+    {
+      "group": "verifiers",
+      "name": "compression preserves metadata",
+      "status": "pass",
+      "detail": "exit 0"
+    },
+    {
+      "group": "verifiers",
+      "name": "compression detects removed XMP",
+      "status": "pass",
+      "detail": "exit 1"
+    },
+    {
+      "group": "verifiers",
+      "name": "compression detects removed Info",
+      "status": "pass",
+      "detail": "exit 1"
+    },
+    {
+      "group": "verifiers",
+      "name": "compression enforces byte cap",
+      "status": "pass",
+      "detail": "exit 1"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction clean region",
+      "status": "pass",
+      "detail": "exit 0"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction attachment payload",
+      "status": "pass",
+      "detail": "exit 1"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction visible raster residue",
+      "status": "pass",
+      "detail": "exit 1"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction missing region refuses pass",
+      "status": "pass",
+      "detail": "exit 2"
+    },
+    {
+      "group": "verifiers",
+      "name": "visual reports removed pages without PNG export",
+      "status": "pass",
+      "detail": "[{'page': 2, 'source_page': 2, 'candidate_page': None, 'removed': True}]"
+    },
+    {
+      "group": "verifiers",
+      "name": "visual aligns middle page insertions and deletions",
+      "status": "pass",
+      "detail": "Insertion and deletion each localize to page 2 and preserve the matching suffix."
+    },
+    {
+      "group": "verifiers",
+      "name": "text aligns middle page insertions and deletions",
+      "status": "pass",
+      "detail": "Insertion and deletion each localize to page 2 and preserve the matching suffix."
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction reads utf-8 attachment without echoing target",
+      "status": "pass",
+      "detail": "build 0, check 1"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction reads utf-16-le attachment without echoing target",
+      "status": "pass",
+      "detail": "build 0, check 1"
+    },
+    {
+      "group": "verifiers",
+      "name": "redaction reads utf-16-be attachment without echoing target",
+      "status": "pass",
+      "detail": "build 0, check 1"
+    },
+    {
+      "group": "publication",
+      "name": "Selective photograph compression",
+      "status": "pass",
+      "detail": "768026 to 39647 bytes; unselected artwork preserved"
+    },
+    {
+      "group": "publication",
+      "name": "PDF/A-2b from HTML",
+      "status": "pass",
+      "detail": "fresh export; PDF/A-2b validated and text checked (Archive example)"
+    },
+    {
+      "group": "publication",
+      "name": "PDF/A-2b from Office",
+      "status": "pass",
+      "detail": "fresh export; PDF/A-2b validated and text checked (Archive example)"
+    },
+    {
+      "group": "publication",
+      "name": "PDF/A-2b from scan",
+      "status": "pass",
+      "detail": "fresh export; PDF/A-2b validated and text checked (ALPHA)"
+    },
+    {
+      "group": "publication",
+      "name": "PDF/A-2b from existing PDF",
+      "status": "pass",
+      "detail": "fresh export; PDF/A-2b validated and text checked (GAMMA)"
+    },
+    {
+      "group": "operations",
+      "name": "insertion and deletion",
+      "status": "pass",
+      "detail": "Inserted a source page at the specified join and removed the selected original page"
+    },
+    {
+      "group": "operations",
+      "name": "outline merge",
+      "status": "pass",
+      "detail": "All six entries, nested structure, collapse state, colliding names, fit mode and external URIs survived"
+    },
+    {
+      "group": "operations",
+      "name": "blank, crop and imposition",
+      "status": "pass",
+      "detail": "Blank position, visible crop and A4 dimensions on normal and rotated pages, 2-up/4-up cell positions and booklet pagination checked"
+    },
+    {
+      "group": "operations",
+      "name": "flatten and grayscale",
+      "status": "pass",
+      "detail": "Flattened appearances match Poppler render; grayscale rendered patch is neutral and text survives"
+    },
+    {
+      "group": "operations",
+      "name": "permanent redaction",
+      "status": "pass",
+      "detail": "Removal and wrong-region rejection verified; rotated CropBox passed pixel check and image review stayed pending"
+    },
+    {
+      "group": "operations",
+      "name": "private redaction diagnostics",
+      "status": "pass",
+      "detail": "Invalid maps, files, missing qpdf and existing destinations produced actionable private diagnostics"
+    },
+    {
+      "group": "operations",
+      "name": "authorized password removal",
+      "status": "pass",
+      "detail": "Supplied opening password via stdin, encryption removed and extracted text matched source"
+    },
+    {
+      "group": "operations",
+      "name": "text, image and document objects",
+      "status": "pass",
+      "detail": "Localized replacement visible, image pixels changed, title round-tripped in Info/XMP and attachment bytes preserved"
+    },
+    {
+      "group": "operations",
+      "name": "preflight for signed rewrites",
+      "status": "pass",
+      "detail": "Signed inputs were rejected before page insertion, flattening, outline merge and span editing"
+    },
+    {
+      "group": "operations",
+      "name": "unsigned redaction derivative from a signed source",
+      "status": "pass",
+      "detail": "Verified an explicitly unsigned redaction derivative while preserving the original signed bytes"
+    },
+    {
+      "group": "operations",
+      "name": "native, OCR and linked text",
+      "status": "pass",
+      "detail": "Preserved URI, opacity and paragraph markup. Refused invisible OCR, overpaint and unsupported tagged semantics."
+    },
+    {
+      "group": "operations",
+      "name": "tagged embedded font edit",
+      "status": "pass",
+      "detail": "Reopened the modified heading with its original embedded font and tag tree."
+    },
+    {
+      "group": "operations",
+      "name": "displayed coordinate grid",
+      "status": "pass",
+      "detail": "Rotated, cropped UserUnit page aligned to a 72-point pixel grid at 72 DPI."
+    },
+    {
+      "group": "operations",
+      "name": "web capture",
+      "status": "skip",
+      "detail": "Missing Node or Playwright"
+    },
+    {
+      "group": "layout",
+      "name": "report with embedded fonts and known heads",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "book with mirrored margins and paragraph indents",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "book using paragraph spacing",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "book with visually undifferentiated paragraphs",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "book heading set like prose",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "book heading crowded against prose",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "unembedded font",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "missing expected font",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "embedded foreign font under the default policy",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "explicit font policy allowing documented non-stock type",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "text crossing the body margin",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "text extending beyond the physical page",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "illegibly close prose baselines",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "white text on white paper",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "short black label on black",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "short white label on black",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "masked prose behind a dark rule",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "selectable prose using invisible render mode",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "selectable prose with zero opacity",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "low contrast prose",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "printable annotation covering prose",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "screen-only annotation over prose",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "wide table with contrast and column clearance",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "masked last table cell with a contrasting stroke",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "undersized last table cell",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "adjacent table columns colliding",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "custom minimum table type",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "body content in the running-head zone",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "literal TeX in extracted text",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "bookmark heading stranded at the page end",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "missing running head on a chapter opener",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "report with a missing first-page running head",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "thesis with a headless frontispiece",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "thesis with a missing running head after the frontispiece",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "thesis with an explicitly required frontispiece head",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "top folio without a running head",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "explicitly allowed omitted head",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "unexpected running head",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "extra text alongside the expected running head",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "almost empty body with a head and folio",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "explicitly allowed blank body",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "material vector artwork in the absence of body text",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "horizontal table rules crossing visible text",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "horizontal table rules with clear row padding",
+      "status": "pass",
+      "detail": "expected layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "poster body inside the 22 mm margin",
+      "status": "pass",
+      "detail": "expected profile layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "poster content crossing the body margin",
+      "status": "pass",
+      "detail": "expected profile layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "slide text outside its inset",
+      "status": "pass",
+      "detail": "expected profile layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "slide with background only",
+      "status": "pass",
+      "detail": "expected profile layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "slide text enters its top margin",
+      "status": "pass",
+      "detail": "expected profile layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "slide with an explicitly expected running head",
+      "status": "pass",
+      "detail": "expected profile layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "letter uses its deeper margin",
+      "status": "pass",
+      "detail": "expected profile layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "letter text crossing the physical page",
+      "status": "pass",
+      "detail": "expected profile layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "incorrect trim for a stock letter",
+      "status": "pass",
+      "detail": "expected profile layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "explicit paper for a customized letter",
+      "status": "pass",
+      "detail": "expected profile layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "custom margins and trim",
+      "status": "pass",
+      "detail": "expected profile layout findings and exit status"
+    },
+    {
+      "group": "layout",
+      "name": "native report example",
+      "status": "pass",
+      "detail": "no layout findings in strict mode"
+    },
+    {
+      "group": "layout",
+      "name": "native book example",
+      "status": "pass",
+      "detail": "no layout findings in strict mode"
+    },
+    {
+      "group": "layout",
+      "name": "native letter example",
+      "status": "pass",
+      "detail": "no layout findings in strict mode"
+    },
+    {
+      "group": "layout",
+      "name": "native thesis example",
+      "status": "pass",
+      "detail": "no layout findings in strict mode"
+    },
+    {
+      "group": "layout",
+      "name": "native scientific-article example",
+      "status": "pass",
+      "detail": "no layout findings in strict mode"
+    },
+    {
+      "group": "layout",
+      "name": "native manual example",
+      "status": "pass",
+      "detail": "no layout findings in strict mode"
+    },
+    {
+      "group": "layout",
+      "name": "native contract example",
+      "status": "pass",
+      "detail": "no layout findings in strict mode"
+    },
+    {
+      "group": "layout",
+      "name": "native cv example",
+      "status": "pass",
+      "detail": "no layout findings in strict mode"
+    },
+    {
+      "group": "layout",
+      "name": "native invoice example",
+      "status": "pass",
+      "detail": "no layout findings in strict mode"
+    },
+    {
+      "group": "layout",
+      "name": "native slides example",
+      "status": "pass",
+      "detail": "no layout findings in strict mode"
+    },
+    {
+      "group": "layout",
+      "name": "native poster example",
+      "status": "pass",
+      "detail": "no layout findings in strict mode"
+    },
+    {
+      "group": "layout",
+      "name": "native large-print example",
+      "status": "pass",
+      "detail": "no layout findings in strict mode"
+    }
+  ]
+}

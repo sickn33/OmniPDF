@@ -150,6 +150,7 @@ Run `"$OMNIPDF_PYTHON" regression/suite.py --json` from the full package to veri
 
 | Environment | Recorded evidence |
 |---|---|
+| v1.8.1 | 290 macOS checks with 6 skipped for absent optional tools, and 37 selected checks in an isolated runtime and regression kit. The `verification.zip` includes both records and eight worked examples. [Release v1.8.1](https://github.com/sickn33/OmniPDF/releases/tag/v1.8.1) |
 | v1.8.0 | 290 macOS checks and 33 selected checks in an isolated runtime and regression kit. The kit includes `regression/evidence/macos-1.8.0.json` and `regression/evidence/isolated-1.8.0.json`. [Release v1.8.0](https://github.com/sickn33/OmniPDF/releases/tag/v1.8.0) |
 | v1.7.1 (`216652f`) | 245 macOS checks and 25 selected checks in an isolated runtime and regression kit. The full kit includes the result records at `regression/evidence/macos-1.7.1.json` and `regression/evidence/isolated-1.7.1.json`. In one matched two-session campaign workflow per version, v1.7.0 and v1.7.1 each passed all 11 criteria. [Release v1.7.1](https://github.com/sickn33/OmniPDF/releases/tag/v1.7.1) · [Release CI](https://github.com/sickn33/OmniPDF/actions/runs/47311089836) |
 | v1.7.0 (`fd15661`) | 240 macOS checks and 20 checks from an isolated runtime and regression kit. All seven CI jobs passed. The verification ZIP includes six reviewed PDFs with PDF/UA-1 validation. [Release v1.7.0](https://github.com/sickn33/OmniPDF/releases/tag/v1.7.0) · [Release CI](https://github.com/sickn33/OmniPDF/actions/runs/47305490016) |

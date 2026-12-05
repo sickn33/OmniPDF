@@ -15,6 +15,7 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 MANUSCRIPT = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Audit control</title>
 <body><main>
@@ -30,9 +31,31 @@ MANUSCRIPT = """<!doctype html>
 """
 
 
-def typeset(work, title, *, env=None, extra=()):
+UNICODE_LINK = """<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><title>Addresses</title>
+<body><main>
+<h1>Addresses</h1>
+<p>This paragraph explains how to reach the record office for a certified copy of the signed register.</p>
+<p>Read the <a href="https://example.com/caffè">caffè page</a> before requesting the certificate.</p>
+</main></body></html>
+"""
+
+SPANNING_TABLE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Allocations</title>
+<body><main>
+<h1>Allocations</h1>
+<p>This paragraph introduces the approved allocations for the two quarters covered by the review.</p>
+<table><thead><tr><th rowspan="2">Activity</th><th colspan="2">Approved amount</th></tr>
+<tr><th>Q1</th><th>Q2</th></tr></thead>
+<tbody><tr><td>Records conversion</td><td>77,001</td><td>46,591</td></tr>
+<tr><td>Help desk</td><td>12,300</td><td>14,050</td></tr></tbody></table>
+</main></body></html>
+"""
+
+
+def typeset(work, title, *, env=None, extra=(), markup=MANUSCRIPT):
     source = work / "control.html"
-    source.write_text(MANUSCRIPT, encoding="utf-8")
+    source.write_text(markup, encoding="utf-8")
     destination = work / f"{title}.pdf"
     result = subprocess.run([sys.executable, ROOT / "scripts" / "typeset.py", source, destination,
                              "--quality", "publication", *extra], capture_output=True,
@@ -71,6 +94,46 @@ def html_fidelity(work):
     return "Native HTML prose, wrapped table cells and links verified; CSS omissions and invalid key column withheld the PDF"
 
 
+def unicode_links(work):
+    """A printable annotation is not the only encoded target: engines rename addresses."""
+    import pymupdf
+
+    result, report, destination = typeset(work, "unicode-link", markup=UNICODE_LINK)
+    assert result.returncode == 0 and destination.exists(), (result.stderr, report.get("checks"))
+    anchors = report["checks"]["source_anchors"]
+    assert anchors["checked"]["external link destinations"] == 1, anchors
+    assert not anchors["findings"], anchors
+    with pymupdf.open(destination) as document:
+        uris = [link["uri"] for page in document for link in page.get_links() if link.get("uri")]
+    assert uris == ["https://example.com/caff%C3%A8"], uris
+    from source_fidelity import inventory, link_identity
+    assert link_identity("https://example.com/caffè") == link_identity("https://example.com/caff%C3%A8")
+    assert link_identity("https://example.com/a%2Fb") != link_identity("https://example.com/a/b")
+    assert link_identity("https://example.com/50%25") != link_identity("https://example.com/50")
+    assert link_identity("https://example.com/50%25") == link_identity("https://example.com/50%25")
+    return "An encoded non-ASCII address matches its source form while reserved escapes stay distinct"
+
+
+def spanning_headers(work):
+    """A header row using row and column spans declares its true logical width."""
+    from native_html import read_html
+
+    source = work / "spanning.html"
+    source.write_text(SPANNING_TABLE, encoding="utf-8")
+    manuscript, _ = read_html(source)
+    tables = [block for block in manuscript["blocks"] if block["t"] == "Table"]
+    assert len(tables) == 1 and len(tables[0]["c"][2]) == 3, manuscript["blocks"]
+    result, report, destination = typeset(work, "spanning", markup=SPANNING_TABLE, extra=("--key-column", "1"))
+    assert result.returncode == 0 and destination.exists(), (result.stderr, report.get("checks"), report.get("error"))
+    anchors = report["checks"]["source_anchors"]
+    table = anchors["tables"][0]
+    assert not anchors["findings"], anchors
+    assert table["columns_expected"] == 3 and table["columns_observed"] == 3, table
+    assert table["rows_verified"] == 2 and table["rows_expected"] == 4, table
+    assert [item["code"] for item in anchors["advisories"]] == ["table-header-span-not-declared"], anchors["advisories"]
+    return "Row and column spans declare a three-column grid the rendered table matches"
+
+
 def empty_version(work):
     real_qpdf = os.environ.get("OMNIPDF_QPDF") or shutil.which("qpdf")
     if os.name == "nt":
@@ -97,7 +160,7 @@ def main():
     if find_spec("pymupdf") is None:
         missing.append("PyMuPDF")
     with tempfile.TemporaryDirectory(prefix="omnipdf-native-publication-") as temporary:
-        for test in (html_fidelity, empty_version):
+        for test in (html_fidelity, unicode_links, spanning_headers, empty_version):
             folder = Path(temporary) / test.__name__
             folder.mkdir()
             if missing:

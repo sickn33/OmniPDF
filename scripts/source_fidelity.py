@@ -3,9 +3,10 @@ from collections import Counter
 import re
 from statistics import median
 from types import SimpleNamespace
+import unicodedata
 
 from check_layout import page_frame
-from table_fidelity import INLINE_REVIEW, assess_tables, normalized, source_table
+from table_fidelity import INLINE_REVIEW, assess_tables, normalized, source_table, table_inventory
 
 
 LIST_PREFIX = r"(?:[•◦▪–—*+-]|\(?\d+(?:\.\d+)*[.)]|[A-Za-z][.)])\s+"
@@ -276,6 +277,21 @@ def annotated_links(document):
     return annotations
 
 
+NON_ASCII_ESCAPE = re.compile(r"(?:%[89A-Fa-f][0-9A-Fa-f])+")
+
+
+def link_identity(target):
+    """Compare a source address with the engine's encoded form of the same address."""
+    def restore(match):
+        try:
+            return bytes(int(value, 16) for value in re.findall(r"[0-9A-Fa-f]{2}", match.group(0))).decode("utf-8")
+        except UnicodeDecodeError:
+            return match.group(0)
+    # Decode only escapes of non-ASCII bytes, so reserved characters keep the
+    # meaning the source gave them, and compare precomposed accents as one form.
+    return unicodedata.normalize("NFC", NON_ASCII_ESCAPE.sub(restore, target))
+
+
 def assess_links(document, ast, nodes, inline_text, manual):
     links = []
     for node in nodes(ast["blocks"]):
@@ -292,8 +308,11 @@ def assess_links(document, ast, nodes, inline_text, manual):
         return 0, []
     annotations = annotated_links(document)
     annotation_indices = {}
+    identity_of = []
     for index, (target, _, _, _) in enumerate(annotations):
-        annotation_indices.setdefault(target, []).append(index)
+        identity = link_identity(target)
+        identity_of.append(identity)
+        annotation_indices.setdefault(identity, []).append(index)
     claimed = set()
     problems = []
     # Match the complete labels first. Engines can emit a separate annotation
@@ -302,11 +321,12 @@ def assess_links(document, ast, nodes, inline_text, manual):
         expression = r"\s+".join(map(word_pattern, label.split()))
         pattern = re.compile(expression)
         match = None
-        for index in annotation_indices.get(target, ()):
+        identity = link_identity(target)
+        for index in annotation_indices.get(identity, ()):
             combined = []
             for offset in range(index, len(annotations)):
                 uri, text, page, box = annotations[offset]
-                if offset in claimed or uri != target or not text:
+                if offset in claimed or identity_of[offset] != identity or not text:
                     break
                 if offset > index:
                     _, _, prior_page, prior_box = annotations[offset - 1]
@@ -323,7 +343,7 @@ def assess_links(document, ast, nodes, inline_text, manual):
                 claimed.update(match)
                 break
         if match is None:
-            problems.append({"code": "external-link-missing" if target not in annotation_indices else "external-link-label-unverified",
+            problems.append({"code": "external-link-missing" if identity not in annotation_indices else "external-link-label-unverified",
                              "assessment": "difference", "source_occurrence": occurrence,
                              "expected": target, "label": label})
     return len(links) - len(problems), sorted(problems, key=lambda item: item["source_occurrence"])
@@ -357,5 +377,8 @@ def source_checks(document, ast, nodes, inline_text, layout_text, *, profile="re
     status = ("fail" if any(item["assessment"] != "inconclusive" for item in problems)
               else "inconclusive" if problems else "partial" if checked and manual
               else "pass" if checked else "manual-review" if manual else "not-applicable")
-    return {"status": status, "checked": dict(checked), "manual_review": dict(manual), "findings": problems,
-            "tables": summaries, "advisories": advisories}
+    report = {"status": status, "checked": dict(checked), "manual_review": dict(manual), "findings": problems,
+              "tables": summaries, "advisories": advisories}
+    if summaries:
+        report["table_inventory"] = table_inventory(summaries)
+    return report

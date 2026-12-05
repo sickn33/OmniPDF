@@ -69,14 +69,39 @@ def tool(name):
     return executable
 
 
+def validator_build(report):
+    """Name the validator build that produced a verdict, without a second process."""
+    candidates = [report.get("buildInformation")]
+    candidates += [job.get("buildInformation") for job in report.get("jobs") or [] if isinstance(job, dict)]
+    for item in candidates:
+        if not isinstance(item, dict):
+            continue
+        # Current releases list one entry per component; the CLI reports as "apps".
+        releases = item.get("releaseDetails")
+        versions = {entry.get("id"): entry.get("version") for entry in releases
+                    if isinstance(entry, dict)} if isinstance(releases, list) else {}
+        for component in ("apps", "validation-model", "core"):
+            version = versions.get(component)
+            if isinstance(version, str) and version.strip():
+                return {"name": "veraPDF", "version": version.strip()}
+        version = item.get("version")
+        if isinstance(version, str) and version.strip():
+            company = item.get("companyName")
+            return {"name": company.strip() if isinstance(company, str) and company.strip() else "veraPDF",
+                    "version": version.strip()}
+    return None
+
+
 def verify_ua(pdf, validator):
+    """Return the PDF/UA-1 verdict with the validator build and the retained report."""
     try:
         result = run([validator, "--format", "json", "--flavour", "ua1", pdf],
                      capture_output=True, check=False)
     except subprocess.TimeoutExpired as error:
         raise ValueError(f"veraPDF timed out after {error.timeout} seconds.") from error
     try:
-        jobs = json.loads(result.stdout)["report"]["jobs"]
+        document = json.loads(result.stdout)["report"]
+        jobs = document["jobs"]
         [job] = jobs if isinstance(jobs, list) else []
         results = job["validationResult"]
         [report] = results if isinstance(results, list) else []
@@ -101,6 +126,9 @@ def verify_ua(pdf, validator):
         raise ValueError("\n".join(["veraPDF rejected the PDF/UA-1 candidate.", *failures]))
     if result.returncode != 0:
         raise ValueError(f"veraPDF exited with status {result.returncode}. {result.stderr.strip()}")
+    return {"status": "pass", "flavour": "ua1", "profile": profile, "compliant": True,
+            "validator": validator_build(document),
+            "report_sha256": hashlib.sha256(result.stdout.encode("utf-8")).hexdigest()}, result.stdout
 
 
 def meta_text(node):
@@ -493,6 +521,8 @@ def main():
     parser.add_argument("--pdf-ua", action="store_true",
                         help="Request PDF/UA-1 and fail unless veraPDF passes the final bytes")
     parser.add_argument("--validator", help="Path to veraPDF (defaults to OMNIPDF_VERAPDF or PATH)")
+    parser.add_argument("--validator-report", type=Path,
+                        help="Retained veraPDF report path, defaults to PDF stem with .verapdf.json")
     parser.add_argument("--css", type=Path, help="Layer an additional CSS stylesheet with WeasyPrint")
     parser.add_argument("--citeproc", action="store_true", help="Use citeproc for inline references")
     parser.add_argument("--bibliography", type=Path, action="append")
@@ -525,6 +555,8 @@ def main():
             raise ValueError(f"Output already exists: {output}")
         if args.validator and not args.pdf_ua:
             raise ValueError("--validator is used with --pdf-ua.")
+        if args.validator_report and (not args.pdf_ua or not args.quality):
+            raise ValueError("--validator-report requires --pdf-ua and --quality publication.")
         if args.expect_pages is not None and args.expect_pages < 1:
             raise ValueError("--expect-pages must be a positive integer.")
         if args.table_csv and not args.quality:
@@ -546,12 +578,16 @@ def main():
             args.report = report_path.parent.resolve() / report_path.name
             args.preview_dir = preview_path.parent.resolve() / preview_path.name
             paths.extend((args.report, args.preview_dir))
+            if args.pdf_ua:
+                validator_path = args.validator_report or output.with_suffix(".verapdf.json")
+                args.validator_report = validator_path.parent.resolve() / validator_path.name
+                paths.append(args.validator_report)
         if args.keep_work:
             args.keep_work = args.keep_work.parent.resolve() / args.keep_work.name
             paths.append(args.keep_work)
         if (len(set(paths)) != len(paths) or
                 any(path in other.parents for path in paths for other in paths if path != other)):
-            raise ValueError("Choose distinct output, report, preview and work paths.")
+            raise ValueError("Choose distinct output, report, validator, preview and work paths.")
         for path in paths[1:]:
             if path.exists() or path.is_symlink() or not path.parent.is_dir():
                 raise ValueError(f"Choose a fresh artifact path in an existing directory: {path}")
@@ -583,6 +619,7 @@ def complete_build(args, source, work, output, qpdf, validator):
         source_hash = digest(source)
     phase = "render"
     keep_attempted = False
+    validation = None
     try:
         candidate, engine = render(args, source, work)
         args.design.verify_inputs()
@@ -593,9 +630,12 @@ def complete_build(args, source, work, output, qpdf, validator):
                 raise ValueError(f"Expected {args.expect_pages} page(s), rendered {page_count}. "
                                  "Adjust the source grouping, images or page geometry.")
         if validator:
-            verify_ua(candidate, validator)
+            validation, raw = verify_ua(candidate, validator)
+            (work / "verapdf-ua1.json").write_text(raw, encoding="utf-8")
+            if args.quality:
+                publish_new(work / "verapdf-ua1.json", args.validator_report)
         if args.quality:
-            report = verify(args, source, work, candidate, engine, run, tool, ast_nodes, meta_text)
+            report = verify(args, source, work, candidate, engine, run, tool, ast_nodes, meta_text, validation)
             if source_hash != report["source_sha256"] or source_hash != digest(source):
                 raise ValueError("The manuscript changed during the build. Repeat the checks with a stable source.")
             args.design.verify_inputs()

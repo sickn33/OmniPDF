@@ -331,16 +331,46 @@ def join_continuations(tables, evidence, layout):
 
 
 def evidence_by_source(source, observed):
+    """Pair observed tables with the source inventory and keep the tables left over."""
     if len(source) == len(observed):
-        return observed
+        return list(observed), []
     # Realign later tables when an earlier table disappears. Headerless tables
     # use their first row and fall back to position if no key survives.
     expected = [header_key(value or "" for value in item.rows[0]) for item in source]
     actual = [header_key(cell_text(parts) for parts in item.rows[0]) for item in observed]
-    output = [None] * len(source)
+    pairs = [None] * len(source)
+    claimed = set()
     for _, start, stop, observed_start, observed_stop in SequenceMatcher(None, expected, actual, autojunk=False).get_opcodes():
-        output[start:start + min(stop - start, observed_stop - observed_start)] = observed[observed_start:observed_stop][:stop - start]
-    return output
+        for offset in range(min(stop - start, observed_stop - observed_start)):
+            pairs[start + offset] = observed[observed_start + offset]
+            claimed.add(observed_start + offset)
+    return pairs, [(index, item) for index, item in enumerate(observed) if index not in claimed]
+
+
+def table_signature(rows):
+    """Compare table content whether cells hold source text or extracted parts."""
+    return tuple(tuple(cell_text(value) if isinstance(value, (list, tuple)) else normalized(value or "")
+                       for value in row) for row in rows)
+
+
+def unmatched_summary(item, index, duplicate, inventory):
+    """Describe an observed table that no source table accounts for."""
+    summary = {"table": index, "pairing": "unverified" if inventory != "complete" else "unmatched-observed",
+               "columns_expected": 0, "columns_observed": item.columns,
+               "rows_expected": 0, "rows_observed": len(item.rows), "rows_verified": 0,
+               "rows_partially_verified": 0, "extractor": item.extractor, "duplicate": duplicate}
+    if item.page is not None:
+        summary["page"] = item.page
+    first = [cell_text(parts) for parts in item.rows[0]] if item.rows else []
+    event = {"table": index, "columns_observed": item.columns, "rows_observed": len(item.rows),
+             "first_row": first, "expected_tables": inventory == "complete"}
+    if inventory != "complete":
+        # A partial inventory such as a few CSV files may legitimately cover
+        # only part of the document, so these tables stay outside the verdict.
+        advisory = {"code": "table-outside-source-inventory", **event}
+        return summary, [], [advisory]
+    code = "table-duplicated" if duplicate else "table-extra"
+    return summary, [{"code": code, "assessment": "difference", **event}], []
 
 
 def corresponding_columns(source, actual):
@@ -457,6 +487,31 @@ def columns_report(expected, observed, width):
     return columns
 
 
+def restore_spans(source, cells, header_count):
+    """Realign header cells when the extracted structure omits span coverage.
+
+    A structure tree that declares no row or column spans reports only the
+    physical header cells, while the source row leaves the covered positions
+    empty. Place the reported cells on the source columns they occupy, and only
+    when the two sets have exactly the same size.
+    """
+    restored = 0
+    for index in range(min(header_count, len(cells), len(source.rows))):
+        wanted = [position for position, value in enumerate(source.rows[index]) if value is not None]
+        if len(wanted) == len(source.rows[index]):
+            continue
+        present = [value for value in cells[index] if value]
+        if len(present) != len(wanted) or len(present) == len(cells[index]) and all(cells[index]):
+            continue
+        row = [""] * len(cells[index])
+        for position, value in zip(wanted, present):
+            row[position] = value
+        if row != list(cells[index]):
+            cells[index] = tuple(row)
+            restored += 1
+    return cells, restored
+
+
 def table_comparison(source, actual, index, key_column, get_wrap_pairs, layout):
     observed = actual or TableEvidence([], "none")
     mapping = corresponding_columns(source, observed)
@@ -471,11 +526,16 @@ def table_comparison(source, actual, index, key_column, get_wrap_pairs, layout):
             extractor = "tagged+poppler-layout"
             cells = supplemented
     header_count = observed.header_count if observed.header_count is not None else min(source.header_count, len(cells))
+    cells, restored = restore_spans(source, cells, header_count)
     problems = defaultdict(list)
     advisories = []
     if actual is None:
         problems["table-structure-missing"].append({"reason": "No enclosing tagged or geometrically detected table was found."})
-    if len(mapping) < source.columns or any(len(row) < observed.columns for row in observed.rows):
+    if restored:
+        advisories.append({"code": "table-header-span-not-declared", "table": index, "rows": restored,
+                           "review": "The structure tree declared no row or column spans; header cells were placed "
+                                     "on the source grid. Inspect the header in the rendered page."})
+    if len(mapping) < source.columns or (not restored and any(len(row) < observed.columns for row in observed.rows)):
         missing = [i + 1 for i in range(source.columns) if i not in mapping or any(mapping[i] >= len(row) for row in observed.rows)]
         problems["table-column-missing"].append({"columns": missing, "expected": source.columns, "observed": observed.columns})
     if observed.columns > len(mapping):
@@ -552,13 +612,14 @@ def table_comparison(source, actual, index, key_column, get_wrap_pairs, layout):
     return summary, findings, advisories
 
 
-def assess_tables(document, tables, structure_text, key_column, layout_text):
+def assess_tables(document, tables, structure_text, key_column, layout_text, *, inventory="complete"):
     tagged = tagged_tables(structure_text)
     candidates = tagged
     if not candidates:
         candidates = geometric_tables(document, "lines_strict") or geometric_tables(document, "lines")
     layout = LayoutRows(layout_text)
-    observed = evidence_by_source(tables, join_continuations(tables, candidates, layout))
+    observed, extras = evidence_by_source(tables, join_continuations(tables, candidates, layout))
+    signatures = {table_signature(table.rows) for table in tables}
     breaks = None
 
     def get_wrap_pairs():
@@ -567,5 +628,22 @@ def assess_tables(document, tables, structure_text, key_column, layout_text):
             breaks = wrap_pairs(document)
         return breaks
 
-    return [table_comparison(source, actual, index, key_column, get_wrap_pairs, layout)
-            for index, (source, actual) in enumerate(zip(tables, observed), 1)]
+    results = []
+    for index, (source, actual) in enumerate(zip(tables, observed), 1):
+        summary, findings, advisories = table_comparison(source, actual, index, key_column, get_wrap_pairs, layout)
+        summary["pairing"] = "matched" if actual is not None else "missing-in-document"
+        results.append((summary, findings, advisories))
+    for offset, (_, item) in enumerate(extras):
+        results.append(unmatched_summary(item, len(tables) + offset + 1,
+                                        table_signature(item.rows) in signatures, inventory))
+    return results
+
+
+def table_inventory(summaries):
+    """Count source tables against the tables found in the document."""
+    pairing = Counter(item.get("pairing") for item in summaries)
+    return {"expected": len(summaries) - pairing["unmatched-observed"] - pairing["unverified"],
+            "observed": len(summaries) - pairing["missing-in-document"],
+            "compared": pairing["matched"], "missing": pairing["missing-in-document"],
+            "unmatched": pairing["unmatched-observed"] + pairing["unverified"],
+            "unverified": pairing["unverified"]}

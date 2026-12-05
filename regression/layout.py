@@ -108,6 +108,15 @@ def add_defect(pdf, page, left, defect):
             # The unrelated rule passes through the word boxes. Its contrast
             # cannot establish that the obscured glyphs still have ink.
             page.draw_line((left, 246), (left + 250, 246), width=1)
+    elif defect in {"printed-annotation-masked", "screen-only-annotation"}:
+        page.insert_text((left, 250), "This line should remain readable in the final PDF.", fontname="body")
+        mark = page.add_rect_annot(pdf.Rect(left - 2, 236, left + 255, 254))
+        mark.set_colors(fill=(1, 1, 1), stroke=None)
+        # Screen-only marks never reach the printed page, so only a printable
+        # square can hide glyphs whose text operations are intact.
+        mark.set_flags((mark.flags | pdf.PDF_ANNOT_IS_PRINT) if defect == "printed-annotation-masked"
+                       else (mark.flags & ~pdf.PDF_ANNOT_IS_PRINT))
+        mark.update()
     elif defect in {"wide-clear", "wide-cell-hidden", "wide-cell-small", "wide-columns-collide"}:
         columns = [left + 72 * column for column in range(6)]
         for row in range(5):
@@ -211,6 +220,8 @@ def main():
         ("selectable prose using invisible render mode", "ghost-prose", {("text-invisible", 2)}, ()),
         ("selectable prose with zero opacity", "transparent-prose", {("text-invisible", 2)}, ()),
         ("low contrast prose", "washed-out-prose", {("text-low-contrast", 2)}, ()),
+        ("printable annotation covering prose", "printed-annotation-masked", {("text-obscured", 2)}, ()),
+        ("screen-only annotation over prose", "screen-only-annotation", set(), ()),
         ("wide table with contrast and column clearance", "wide-clear", set(), ()),
         ("masked last table cell with a contrasting stroke", "wide-cell-hidden", {("text-obscured", 2)}, ()),
         ("undersized last table cell", "wide-cell-small", {("table-text-too-small", 2)}, ()),

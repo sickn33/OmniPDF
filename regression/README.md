@@ -112,6 +112,17 @@ python3 regression/build_release.py --version "$version" --output-dir ./dist
 
 The runtime ZIP installs the skill and examples. The full ZIP includes the runtime and this regression kit. The kit ZIP adds the fixtures, checks and CI workflow when extracted into the same parent directory as the runtime ZIP. Every archive uses `omnipdf/` as its top-level directory.
 
+Build the verification bundle from the same source directory, after the suite has recorded at least one full run. Pass every evidence record you want to publish and, when veraPDF is available, its executable so the PDF/UA-1 example is included.
+
+```sh
+python3 regression/build_verification.py --version "$version" --output-dir ./dist \
+  --evidence macos=regression/evidence/macos-1.8.1.json \
+  --evidence isolated=regression/evidence/isolated-1.8.1.json \
+  --validator /path/to/verapdf --sums ./dist/SHA256SUMS
+```
+
+The bundle holds the evidence records, a `README.md` index and one folder per example under `examples/`: a verified CSV-backed table, a changed cell that stops publication, a whole table added to the PDF, a non-ASCII link, a spanning header, a printable annotation over prose, an XLSX export with its readback, and a retained PDF/UA-1 verdict. The builder runs the shipped scripts for every example and reads the result back, so an example that stops demonstrating its claim aborts the build instead of shipping. `MANIFEST.sha256` lists every member.
+
 The build checks relative Markdown file links, rejects symlinks and obvious local-machine paths, and checks published binary assets against recorded digests. Review new public files before adding them to `release-files.json` or `fixtures-v2.json`. The ZIP writer fixes the member order, metadata and storage method so the same source bytes produce the same checksums.
 
 Use a fresh release version for changed archive bytes. Keep each published archive and checksum paired with its release commit.
