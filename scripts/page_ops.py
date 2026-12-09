@@ -72,15 +72,28 @@ def perform(args):
                 if (not all(math.isfinite(coord) for coord in requested) or requested.is_empty
                         or requested not in page.rect):
                     raise ValueError('Crop must be inside the rotated visible page')
-                relative = requested * page.derotation_matrix
+                kind, value = source.xref_get_key(page.xref, 'UserUnit')
+                unit = 1.0 if kind == 'null' else float(value)
+                if not math.isfinite(unit) or unit <= 0:
+                    raise ValueError('Invalid page UserUnit')
+                # The derotation matrix and cropbox offset use default PDF units.
+                relative = (requested / unit) * page.derotation_matrix
                 offset = page.cropbox_position
-                page.set_cropbox(relative + (offset.x, offset.y, offset.x, offset.y))
+                expected_crop = relative + (offset.x, offset.y, offset.x, offset.y)
+                page.set_cropbox(expected_crop)
             else:
                 source.bake(annots=True, widgets=True)
             data = source.tobytes(garbage=4, deflate=True)
         with tempfile.TemporaryDirectory(prefix='omnipdf-edit-') as scratch:
             candidate = Path(scratch) / 'candidate.pdf'
             candidate.write_bytes(data)
+            if args.operation == 'crop':
+                with pdf.open(candidate) as verified:
+                    cropped = verified[args.page - 1]
+                    if (max(abs(a - b) for a, b in zip(cropped.cropbox, expected_crop)) * unit > .02
+                            or abs(cropped.rect.width - requested.width) > .02
+                            or abs(cropped.rect.height - requested.height) > .02):
+                        raise ValueError('Reopened crop differs from the requested position or size')
             publish_new(candidate, args.output)
 
 

@@ -82,6 +82,24 @@ def csv_rows(path):
         return list(csv.reader(stream, strict=True))
 
 
+def cell_selection(work):
+    import pymupdf
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from verify_export import normalized, page_cell_reader
+
+    with pymupdf.open() as pdf:
+        page = pdf.new_page()
+        page.insert_text((20, 35), "First line")
+        page.insert_text((20, 55), "Next line")
+        page.insert_text((110, 35), "Adjacent")
+        char = page.get_text("rawdict")["blocks"][0]["lines"][0]["spans"][0]["chars"][0]
+        left, top, right, bottom = char["bbox"]
+        read = page_cell_reader(page)
+        for cell in ((0, 0, 100, 70), (0, 0, left, 70), (right, top, 100, bottom),
+                     (left + 1, top, right - 1, bottom), (100, 0, 200, 70)):
+            assert read(cell) == normalized(page.get_textbox(cell)), cell
+
+
 def simple_export(work):
     pdf, output = work / "one.pdf", work / "data.csv"
     ruled_pdf(pdf, multipage=False)
@@ -152,6 +170,19 @@ def spreadsheet(work):
     sheet = book.active
     assert sheet["A2"].value == "001" and sheet["C3"].value == "-200,25"
     assert sheet["D5"].value == "=4+2" and sheet["D5"].data_type == "s"
+    changed = work / "visibility.xlsx"
+    sheet.row_dimensions[6].hidden = True
+    sheet.column_dimensions.group("E", "G", hidden=True)
+    book.save(changed)
+    verify(pdf, changed, spec)
+    sheet.row_dimensions[2].hidden = True
+    book.save(changed)
+    assert "hidden rows" in verify(pdf, changed, spec, status="fail")["reason"]
+    sheet.row_dimensions[2].hidden = False
+    sheet.column_dimensions.group("C", "F", hidden=True)
+    book.save(changed)
+    assert "hidden columns" in verify(pdf, changed, spec, status="fail")["reason"]
+    sheet.column_dimensions["C"].hidden = False
     sheet["D5"] = "=4+2"
     changed = work / "formula.xlsx"
     book.save(changed)
@@ -188,7 +219,8 @@ def main():
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     base_tools = ("pymupdf", "pdftotext")
-    checks = [("single-table CSV and readback", simple_export, base_tools),
+    checks = [("cached multiline and boundary cell selection", cell_selection, ("pymupdf",)),
+              ("single-table CSV and readback", simple_export, base_tools),
               ("multi-page CSV counts, samples, subtotals and negative controls", multiple_pages, base_tools),
               ("editable Markdown and DOCX round trips", editable_exports, (*base_tools, "pandoc")),
               ("XLSX preserves text values and rejects formula drift", spreadsheet, (*base_tools, "openpyxl")),

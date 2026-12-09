@@ -398,6 +398,12 @@ def photo_trials(work):
     if (passthrough['selected'] != 'source' or passthrough['trials']
             or (work/'already-fits.pdf').read_bytes() != source.read_bytes()):
         raise ValueError('Photo selection changed a source that already fits the cap')
+    before = output.read_bytes()
+    run(sys.executable, PHOTOS, source, output, '--image', photo,
+        '--auto', '--max-bytes', str(source.stat().st_size), expected=1)
+    if output.read_bytes() != before or list(work.glob('.omnipdf-photo-*')):
+        raise ValueError('Photo publication overwrote the destination or left staging files')
+
 
 
 def main():

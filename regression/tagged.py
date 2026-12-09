@@ -124,6 +124,26 @@ def main():
 
             headers(altered("cross-table.pdf", cross_table), reject="does not identify a TH in the same table")
 
+        def cyclic_arrays():
+            from table_headers import collect_tables
+
+            def cycle(doc):
+                first = doc.make_indirect(pdf.Array())
+                second = doc.make_indirect(pdf.Array([first]))
+                first.append(second)
+                doc.Root.StructTreeRoot.K = first
+
+            path = altered("cyclic-arrays.pdf", cycle)
+            headers(path, reject="Repeated indirect array")
+            with pdf.open(path) as doc:
+                try:
+                    collect_tables(doc.Root.StructTreeRoot)
+                except ValueError as error:
+                    if "Repeated indirect array" not in str(error):
+                        raise
+                else:
+                    raise AssertionError("Cyclic table structure accepted")
+
         def scopes():
             def use_scope(doc, scope):
                 for cell in elements(doc, "/TD"):
@@ -194,6 +214,7 @@ def main():
 
         for name, test in (("qpdf JSON v2 schema", schema), ("tagged document metadata and figures", metadata),
                            ("explicit table-header references", references), ("scoped table headers", scopes),
+                           ("cyclic indirect structure arrays", cyclic_arrays),
                            ("portable indexed-copy publication", publication)):
             if test != schema and (not pdf or not shutil.which("qpdf")):
                 record(name, "skip", "pikepdf and qpdf are required")

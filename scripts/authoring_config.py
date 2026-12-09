@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from urllib.parse import unquote
 
 
 
@@ -135,8 +136,16 @@ class AuthoringInputs:
     math: list = field(default_factory=list)
     lang: str = "en"
 
+    workspace_root: Path | None = None
+
+    def resolve(self, path):
+        path = path.resolve()
+        if self.workspace_root and not (path.is_relative_to(self.workspace_root) or path.is_relative_to(THEMES.parent)):
+            raise ValueError(f"Dependency is outside the workspace: {path.name}")
+        return path
+
     def read(self, path, limit=8_000_000):
-        path = path.resolve(strict=True)
+        path = self.resolve(path)
         with path.open("rb") as stream:
             data = stream.read(limit + 1)
         if len(data) > limit:
@@ -163,7 +172,7 @@ class AuthoringInputs:
                 raise ValueError(f"{path.name} changed during the build. Repeat with stable inputs.")
 
     def track(self, path):
-        path = path.resolve(strict=True)
+        path = self.resolve(path)
         fingerprint = digest(path)
         if self.files.setdefault(path, fingerprint) != fingerprint:
             raise ValueError(f"{path.name} changed during the build.")
@@ -261,9 +270,11 @@ class AuthoringInputs:
                     if image["t"] == "Image":
                         figures[id(image)] = caption
         for node in nodes(ast["blocks"]):
-            if node["t"] != "Image" or not node["c"][2][0].endswith(".chart.json"):
+            if node["t"] != "Image":
                 continue
-            reference = node["c"][2][0]
+            reference = unquote(node["c"][2][0])
+            if not reference.endswith(".chart.json"):
+                continue
             relative = Path(reference)
             if (relative.is_absolute() or ".." in relative.parts or ":" in reference or "\\" in reference
                     or not (source.parent / relative).resolve().is_relative_to(source.parent)):

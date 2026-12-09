@@ -43,6 +43,7 @@ class TableEvidence:
     extractor: str
     header_count: int | None = None
     page: int | None = None
+    bbox: tuple | None = None
 
     @property
     def columns(self):
@@ -161,16 +162,104 @@ def tagged_tables(structure_text):
             for head, body in tables if any(head + body)]
 
 
-def geometric_tables(document, strategy):
-    tables = []
+def table_regions(page):
+    """Locate tagged table content using MuPDF's page-local structure blocks."""
+    import pymupdf
+
+    regions = {}
+    blocks = page.get_text("dict", flags=pymupdf.TEXT_COLLECT_STRUCTURE)["blocks"]
+    pending = [(block, (), None, None) for block in blocks]
+    while pending:
+        block, path, table, cell = pending.pop()
+        if "blocks" in block:
+            path = (*path, block["index"])
+            if block["std"] == "Table":
+                table, cell = path, None
+            elif block["std"] in {"TD", "TH"}:
+                cell = path
+            pending.extend((child, path, table, cell) for child in block["blocks"])
+        elif table is not None and cell is not None and block["type"] == 0:
+            box = pymupdf.Rect(block["bbox"])
+            if not box.is_empty:
+                regions.setdefault(table, defaultdict(list))[cell].append(box)
+    return regions
+
+
+def overlaps_tagged_cells(box, cells):
+    # MuPDF can attach subsequent untagged text to the last tagged cell.
+    # Require overlap with independent cells when available.
+    needed = min(2, len(cells))
+    for parts in cells.values():
+        if any((box & part).get_area() > 0.5 * part.get_area() for part in parts):
+            needed -= 1
+            if needed == 0:
+                return True
+    return False
+
+
+def discover_tables(document, tagged):
+    import pymupdf
+
+    visible = []
+    locations = {}
+    possible_headers = {}
     for page in document:
+        number = page.number + 1
+        regions = table_regions(page) if tagged else {}
+        for path, cells in regions.items():
+            first = min((box for boxes in cells.values() for box in boxes), key=lambda box: (box.y0, box.x0))
+            locations.setdefault(path, (number, tuple(first)))
         # Some PyMuPDF releases print a layout recommendation on stdout.
         with redirect_stdout(sys.stderr):
-            finder = page.find_tables(strategy=strategy)
-        for table in sorted(finder.tables, key=lambda item: (item.bbox[1], item.bbox[0])):
-            rows = [tuple(tuple(value.splitlines()) if value else () for value in row) for row in table.extract()]
-            tables.append(TableEvidence(rows, f"find_tables:{strategy}", page=page.number + 1))
-    return tables
+            grids = page.find_tables(strategy="lines_strict").tables
+            strategy = "lines_strict"
+            if not grids:
+                strategy = "lines"
+                grids = page.find_tables(strategy=strategy).tables
+        for grid in sorted(grids, key=lambda item: (item.bbox[1], item.bbox[0])):
+            box = pymupdf.Rect(grid.bbox)
+            if any(overlaps_tagged_cells(box, cells) for cells in regions.values()):
+                continue
+            rows = [tuple(tuple(value.splitlines()) if value else () for value in row) for row in grid.extract()]
+            # Typst draws repeated headers as artifacts outside the structure
+            # tree. Look for a grid immediately above this table's first
+            # tagged cells on a later page, within the same column bounds.
+            for path, cells in regions.items():
+                if locations[path][0] >= number:
+                    continue
+                parts = [part for boxes in cells.values() for part in boxes]
+                top = min(part.y0 for part in parts)
+                if (box.y0 < top and abs(box.y1 - top) <= box.height / max(1, len(rows))
+                        and all(box.x0 <= part.x0 and part.x1 <= box.x1
+                                for part in parts if part.y0 == top)):
+                    possible_headers.setdefault(len(visible), []).append(path)
+            visible.append(TableEvidence(rows, f"find_tables:{strategy}", page=number, bbox=tuple(box)))
+    if not visible:
+        return tagged
+    if len(locations) == len(tagged):
+        by_path = dict(zip(sorted(locations), tagged))
+        headers = {path: table_signature(table.rows[:table.header_count])
+                   for path, table in by_path.items() if table.header_count}
+        repeated = {index for index, paths in possible_headers.items()
+                    if table_signature(visible[index].rows) in (headers.get(path) for path in paths)}
+        visible = [grid for index, grid in enumerate(visible) if index not in repeated]
+        if not visible:
+            return tagged
+        for path, table in by_path.items():
+            table.page, table.bbox = locations[path]
+    # Insert geometric discoveries in reading order, retaining the tag tree's
+    # relative order even when its logical order differs from page layout.
+    def position(table):
+        return table.page, table.bbox[1], table.bbox[0]
+
+    merged = []
+    cursor = 0
+    for table in tagged:
+        while table.bbox and cursor < len(visible) and position(visible[cursor]) < position(table):
+            merged.append(visible[cursor])
+            cursor += 1
+        merged.append(table)
+    return merged + visible[cursor:]
 
 
 def cell_text(parts):
@@ -310,7 +399,7 @@ def join_continuations(tables, evidence, layout):
     joined = []
     previous_page = None
     for current in evidence:
-        first_body = current.header_count or 0
+        first_body = 1 if current.header_count is None else current.header_count
         header = tuple(cell_text(cell) for cell in current.rows[0])
         body_key = header_key(cell_text(cell) for cell in current.rows[first_body]) if first_body < len(current.rows) else ()
         page = current.page or layout.identify_page(current)
@@ -400,6 +489,8 @@ def align_rows(expected, observed):
     """Pair intact rows first; identify moved, edited and unmatched rows once."""
     if not expected or not observed:
         return {}, set(), []
+    if expected == observed:
+        return {i: i for i in range(len(expected))}, set(), []
     signatures = {}
     expected_keys = []
     for row in expected:
@@ -514,13 +605,14 @@ def restore_spans(source, cells, header_count):
 
 def table_comparison(source, actual, index, key_column, get_wrap_pairs, layout):
     observed = actual or TableEvidence([], "none")
+    observed_width = observed.columns
     mapping = corresponding_columns(source, observed)
     expected = source.rows
     vocabularies = [{row[i] for row in expected if row[i] is not None} for i in range(source.columns)]
     cells = [tuple(match_cell(row[j], voc) if (j := mapping.get(i)) is not None and j < len(row) else ""
                    for i, voc in enumerate(vocabularies)) for row in observed.rows]
     extractor = observed.extractor
-    if extractor == "tagged" and observed.columns == source.columns == len(mapping):
+    if extractor == "tagged" and observed_width == source.columns == len(mapping):
         supplemented = layout.supplements(observed.rows, cells, vocabularies)
         if supplemented != cells:
             extractor = "tagged+poppler-layout"
@@ -535,12 +627,12 @@ def table_comparison(source, actual, index, key_column, get_wrap_pairs, layout):
         advisories.append({"code": "table-header-span-not-declared", "table": index, "rows": restored,
                            "review": "The structure tree declared no row or column spans; header cells were placed "
                                      "on the source grid. Inspect the header in the rendered page."})
-    if len(mapping) < source.columns or (not restored and any(len(row) < observed.columns for row in observed.rows)):
+    if len(mapping) < source.columns or (not restored and any(len(row) < observed_width for row in observed.rows)):
         missing = [i + 1 for i in range(source.columns) if i not in mapping or any(mapping[i] >= len(row) for row in observed.rows)]
-        problems["table-column-missing"].append({"columns": missing, "expected": source.columns, "observed": observed.columns})
-    if observed.columns > len(mapping):
-        extra = sorted(set(range(1, observed.columns + 1)) - {column + 1 for column in mapping.values()})
-        problems["table-column-extra"].append({"columns": extra, "expected": source.columns, "observed": observed.columns})
+        problems["table-column-missing"].append({"columns": missing, "expected": source.columns, "observed": observed_width})
+    if observed_width > len(mapping):
+        extra = sorted(set(range(1, observed_width + 1)) - {column + 1 for column in mapping.values()})
+        problems["table-column-extra"].append({"columns": extra, "expected": source.columns, "observed": observed_width})
     verified = partial = 0
     reviewed = defaultdict(set)
     for expected_start, expected_end, observed_start, observed_end, is_body in (
@@ -601,7 +693,7 @@ def table_comparison(source, actual, index, key_column, get_wrap_pairs, layout):
     body = [tuple(None if col in reviewed[row] else value for col, value in enumerate(cells[row]))
             for row in range(header_count, len(cells))]
     columns = columns_report(source.body_rows, body, source.columns)
-    summary = {"table": index, "columns_expected": source.columns, "columns_observed": observed.columns,
+    summary = {"table": index, "columns_expected": source.columns, "columns_observed": observed_width,
                "rows_expected": len(expected), "rows_observed": len(cells), "rows_verified": verified,
                "rows_partially_verified": partial, "extractor": extractor, "columns": columns,
                "last_column": columns[-1]}
@@ -614,9 +706,7 @@ def table_comparison(source, actual, index, key_column, get_wrap_pairs, layout):
 
 def assess_tables(document, tables, structure_text, key_column, layout_text, *, inventory="complete"):
     tagged = tagged_tables(structure_text)
-    candidates = tagged
-    if not candidates:
-        candidates = geometric_tables(document, "lines_strict") or geometric_tables(document, "lines")
+    candidates = discover_tables(document, tagged)
     layout = LayoutRows(layout_text)
     observed, extras = evidence_by_source(tables, join_continuations(tables, candidates, layout))
     signatures = {table_signature(table.rows) for table in tables}

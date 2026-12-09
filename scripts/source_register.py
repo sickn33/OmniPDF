@@ -21,6 +21,10 @@ def project_file(root, name):
 def check_register(path, root=None):
     root = root or path.parent.resolve()
     register = read_object(path)
+    for key in ("sources", "claims"):
+        entries = register.get(key)
+        if not isinstance(entries, list) or not all(isinstance(item, dict) for item in entries):
+            raise ValueError(f"{key} must be a list of objects.")
     sources, problems, claims, seen = {}, [], [], set()
     for entry in register["sources"]:
         name = string(entry["id"], "Source ID", 80)
@@ -51,8 +55,8 @@ def check_register(path, root=None):
         statement = string(claim["text"], "Claim wording", 1000)
         evidence = claim.get("evidence", [])
         issues = []
-        if not isinstance(evidence, list):
-            raise ValueError(f"Evidence for {name} must be a list.")
+        if not isinstance(evidence, list) or not all(isinstance(item, dict) for item in evidence):
+            raise ValueError(f"Evidence for {name} must be a list of objects.")
         if not evidence:
             issues.append("source-unresolved")
         for item in evidence:

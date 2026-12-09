@@ -1,5 +1,6 @@
 """Re-encode approved photographic image objects and compare trials against a byte cap."""
 import argparse
+from contextlib import ExitStack, contextmanager
 import io
 import json
 import math
@@ -9,6 +10,7 @@ import shutil
 import subprocess
 import tempfile
 
+from publish_pdf import publish_new
 from rewrite_pdf import check_rewrite_eligibility
 
 DEFAULT_TRIALS = ((240, 88), (200, 85), (180, 82), (150, 78), (120, 74))
@@ -61,7 +63,33 @@ def placements(source, selected):
     return uses
 
 
-def replace_photo(doc, obj, resolutions, target, quality):
+class PhotoCache:
+    def __init__(self, resources, budget):
+        self.resources = resources
+        self.remaining = budget
+        self.images = {}
+
+    @contextmanager
+    def pixels(self, obj, image):
+        import pikepdf
+
+        if obj in self.images:
+            yield self.images[obj]
+            return
+        with pikepdf.PdfImage(image).as_pil_image() as decoded:
+            # Pillow stores RGB pixels in four-byte slots. Detach from the trial PDF.
+            size = decoded.width * decoded.height * (1 if decoded.mode == "L" else 4)
+            if size <= self.remaining:
+                pixels = decoded.copy()
+                self.resources.callback(pixels.close)
+                self.remaining -= size
+                self.images[obj] = pixels
+                yield pixels
+            else:
+                yield decoded
+
+
+def replace_photo(doc, obj, resolutions, target, quality, cache):
     import pikepdf
     from PIL import Image
 
@@ -78,7 +106,7 @@ def replace_photo(doc, obj, resolutions, target, quality):
         channels = {"/DeviceGray": 1, "/DeviceRGB": 3}.get(str(colors), 0)
     if not channels:
         raise ValueError(f"{obj}: expected grayscale or RGB source colors")
-    with pikepdf.PdfImage(image).as_pil_image() as pixels:
+    with cache.pixels(obj, image) as pixels:
         if pixels.mode != {1: "L", 3: "RGB"}[channels]:
             raise ValueError(f"{obj}: decoder returned unexpected color mode {pixels.mode}")
         old_size = pixels.size
@@ -104,46 +132,36 @@ def replace_photo(doc, obj, resolutions, target, quality):
             "after_px": new_size if changed else old_size, "reencoded": changed}
 
 
-def candidate(source, stage, uses, ppi, quality):
+def candidate(source, stage, uses, ppi, quality, cache):
     import pikepdf
 
     with pikepdf.open(source) as doc:
-        changed = [replace_photo(doc, obj, ppis, ppi, quality) for obj, ppis in uses.items()]
+        changed = [replace_photo(doc, obj, ppis, ppi, quality, cache) for obj, ppis in uses.items()]
         doc.save(stage)
     return {"candidate_bytes": stage.stat().st_size, "target_ppi": ppi,
             "jpeg_quality": quality, "images": changed}
 
 
-def publish(stage, destination):
-    with stage.open("rb") as ready:
-        output = destination.open("xb")
-        try:
-            with output:
-                shutil.copyfileobj(ready, output)
-        except BaseException:
-            destination.unlink(missing_ok=True)
-            raise
-
-
 def compress(source, uses, args):
     report = {"input_bytes": source.stat().st_size, "max_bytes": args.max_bytes}
-    if args.auto and report["input_bytes"] <= args.max_bytes:
-        publish(source, args.output)
-        return {**report, "candidate_bytes": report["input_bytes"], "cap_met": True,
-                "selected": "source", "trials": [], "images": []}
-
-    trials = (args.trial or DEFAULT_TRIALS) if args.auto else [(args.ppi, args.quality)]
     measurements = []
-    with tempfile.TemporaryDirectory(prefix="omnipdf-photo-") as directory:
+    with tempfile.TemporaryDirectory(prefix=".omnipdf-photo-", dir=args.output.parent) as directory, ExitStack() as resources:
         stage = Path(directory) / "trial.pdf"
+        if args.auto and report["input_bytes"] <= args.max_bytes:
+            shutil.copyfile(source, stage)
+            publish_new(stage, args.output)
+            return {**report, "candidate_bytes": report["input_bytes"], "cap_met": True,
+                    "selected": "source", "trials": [], "images": []}
+        trials = (args.trial or DEFAULT_TRIALS) if args.auto else [(args.ppi, args.quality)]
+        cache = PhotoCache(resources, 128 * 1024**2 if len(trials) > 1 else 0)
         for ppi, quality in trials:
-            result = candidate(source, stage, uses, ppi, quality)
+            result = candidate(source, stage, uses, ppi, quality, cache)
             size = result["candidate_bytes"]
             achieved = None if args.max_bytes is None else size <= args.max_bytes
             measurements.append({"target_ppi": ppi, "jpeg_quality": quality,
                                  "candidate_bytes": size, "cap_met": achieved})
             if not args.auto or achieved:
-                publish(stage, args.output)
+                publish_new(stage, args.output)
                 report.update(result, cap_met=achieved)
                 if args.auto:
                     report.update(selected="trial", trials=measurements)

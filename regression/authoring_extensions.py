@@ -49,6 +49,11 @@ def resume(work):
     register = data(work / "sources.json", {"schema": 1, "sources": [
         {"id": "budget", "location": "evidence.txt", "version": "1", "consultation": "full-text",
          "sha256": hashlib.sha256(evidence.read_bytes()).hexdigest()}], "claims": []})
+    approved_register = register.read_bytes()
+    register.write_text("{}", encoding="utf-8")
+    init = cli("project_state.py", state, "init", "--manuscript", "report.md", "--sources", "sources.json")
+    assert init.returncode == 1 and not state.exists()
+    register.write_bytes(approved_register)
     ready(cli("project_state.py", state, "init", "--manuscript", "report.md", "--sources", "sources.json"))
     ready(cli("project_state.py", state, "note", "decision", "Approve the pilot budget layout."))
     attach = (state, "attach", "candidate.pdf", "candidate.qa.json", "--previews", "candidate.qa-pages")
@@ -71,6 +76,10 @@ def resume(work):
     result = ready(cli("project_state.py", *attach))
     assert result["status"] == "review-complete" and not result["remaining_pages"]
     approved_register = register.read_bytes()
+    previous = state.read_bytes()
+    register.write_text("{}", encoding="utf-8")
+    rejected = cli("project_state.py", state, "reopen", "Accept revision")
+    assert rejected.returncode == 1 and state.read_bytes() == previous
     register.write_bytes(approved_register + b"\n")
     result = ready(cli("project_state.py", state, "status"))
     assert result["status"] == "stale" and result["changed_files"] == ["sources.json"]
@@ -154,6 +163,10 @@ def sources(work):
         "claims": [{"id": "readings", "section": "Results", "text": "41 readings",
                     "evidence": [{"source": "log", "locator": "Paragraph 1"}]},
                    {"id": "missing", "section": "Results", "text": "62% attributed to the second channel"}]})
+    for invalid in ({"schema": True}, {"sources": {}}, {"claims": ""}, {"claims": [1]}, {"sources": [[]]}):
+        malformed = data(work / "malformed.json", {"schema": 1, "sources": [], "claims": [], **invalid})
+        rejected = cli("source_register.py", malformed)
+        assert rejected.returncode == 1 and not rejected.stdout, invalid
     initial = cli("source_register.py", register)
     assert initial.returncode == 2 and json.loads(initial.stdout)["claims"][0]["status"] == "linked"
     ledger.write_text("Complete log, 42 readings.", encoding="utf-8")
@@ -177,6 +190,64 @@ def signed_numbers(work):
     assert set(difference["removed"]) == {"-5.2%", "−41", "1e3", "$−25", "−.4E−2", "1 500‰"}, difference
     assert set(difference["added"]) == {"+5.2%", "41", "1e6", "$+25", "+.4E−2", "1 600‰"}, difference
     return "Detected polarity, exponent and grouped-number revisions while preserving the date"
+
+
+def brand_network(_work):
+    import io
+    import socket
+    from unittest.mock import patch
+
+    sys.path.insert(0, str(SKILL))
+    from brand_extract import open_website
+
+    def addresses(host, port, **kwargs):
+        ip = "8.8.8.8" if host == "public.test" else "127.0.0.1"
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, port))]
+
+    with patch("socket.getaddrinfo", side_effect=addresses), patch("socket.socket") as socket_factory:
+        connection = socket_factory.return_value
+        class RedirectStream(io.BytesIO):
+            def read(self, *args):
+                raise AssertionError("Redirect response body was read")
+
+        connection.makefile.return_value = RedirectStream(
+            b"HTTP/1.1 302 Found\r\nLocation: http://private.test/\r\nContent-Length: 3000000\r\n\r\n")
+        for host in ("private.test", "public.test"):
+            try:
+                open_website("http://" + host)
+            except ValueError as error:
+                assert "public IP" in str(error), error
+            else:
+                raise AssertionError("Private destination accepted")
+        assert connection.makefile.return_value.closed
+        connection.connect.assert_called_once_with(("8.8.8.8", 80))
+    return "Direct and redirected private destinations were rejected before connection"
+
+
+def workspace_packages(work):
+    source, output = work / "packages.md", work / "packages.pdf"
+    source.write_text('```{=typst}\n#import "@preview/example:0.1.0"\n```\n', encoding="utf-8")
+    result = cli("typeset.py", source, output, "--workspace-root", work, "--engine", "typst")
+    assert result.returncode and not output.exists(), result
+    # The downloader must fail while reading the CA directory, before connecting.
+    directory_error = "os error 5" if os.name == "nt" else "os error 21"
+    assert directory_error in result.stderr and "example:0.1.0" in result.stderr, result.stderr
+    return "Typst registry lookup failed locally before connecting"
+
+
+def workspace_weasy_environment(work):
+    source, output = work / "source.html", work / "result.pdf"
+    source.write_text('<html lang="en"><title>Standalone</title><p>Selected renderer</p></html>',
+                      encoding="utf-8")
+    # The calling Python has no site-packages. Only the selected CLI's own
+    # interpreter can import WeasyPrint and install the workspace fetcher.
+    result = subprocess.run([sys.executable, "-S", SKILL / "typeset.py", source, output,
+                             "--workspace-root", work, "--engine", "weasyprint"],
+                            capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stderr
+    with pdf.open(output) as document:
+        assert "Selected renderer" in document[0].get_text()
+    return "Rendered with the selected WeasyPrint installation from a Python without site-packages"
 
 
 def brand_graph(work):
@@ -347,6 +418,19 @@ def mcp_check(work):
                 assert not result.isError and result.content[0].type == "image"
                 rejected = await session.call_tool("render", {"source": "../outside.md", "output": "wrong.pdf"})
                 assert rejected.isError and not (work/"wrong.pdf").exists()
+                with tempfile.TemporaryDirectory(dir=work.parent) as sibling:
+                    outside = Path(sibling) / "figure.png"
+                    shutil.copyfile(work / "result.qa-pages/page-0001.png", outside)
+                    reference = "../" + outside.parent.name + "/figure.png"
+                    if os.name != "nt":
+                        (work / "figure.png").symlink_to(outside)
+                        reference = "figure.png"
+                    (work / "image.md").write_text(f"![Cover]({reference})", encoding="utf-8")
+                    for publication in (True, False):
+                        rejected = await session.call_tool("render", {"source": "image.md",
+                            "output": f"image-{publication}.pdf", "publication": publication})
+                        assert rejected.isError and "outside the workspace" in str(rejected.content)
+                        assert not (work / f"image-{publication}.pdf").exists()
 
     asyncio.run(probe())
     return "Called an actual MCP stdio server for PDF generation and preview and checked project path bounds"
@@ -362,6 +446,9 @@ def main():
         ("bind changed supporting assets to a fresh build", supporting_revision, base, None),
         ("source evidence and editorial review", sources, (), None),
         ("editorial comparison of signed and scientific numbers", signed_numbers, (), None),
+        ("brand website destination policy", brand_network, (), None),
+        ("offline workspace Typst compilation", workspace_packages, ("pandoc", "typst"), None),
+        ("standalone workspace WeasyPrint environment", workspace_weasy_environment, ("weasyprint",), None),
         ("brand candidates and diagram geometry", brand_graph, (), None),
         ("static form review and fill", static_form, ("qpdf",), None),
         ("WeasyPrint SVG math", svg_math, ("pandoc","weasyprint","node","qpdf","pdffonts","pdftotext","pdfinfo"),

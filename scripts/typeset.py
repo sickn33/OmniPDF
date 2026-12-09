@@ -6,11 +6,14 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
+from urllib.request import url2pathname
 
 from publish_pdf import publish_new
 from authoring_config import AuthoringInputs, asset_target
@@ -150,8 +153,10 @@ def meta_text(node):
 
 
 def markdown_metadata(args, source, pandoc):
-    doc = json.loads(run([pandoc, "--from", "markdown+smart", "--to", "json", source],
-                         capture_output=True).stdout)
+    command = [pandoc, "--from", "markdown+smart", "--to", "json"]
+    if args.workspace_root:
+        command.append("--sandbox")
+    doc = json.loads(run([*command, source], capture_output=True).stdout)
     meta = doc["meta"]
     args.design.apply_markdown(args, source, meta, meta_text, PAPER_SIZES)
     heading_blocks = ast_nodes(doc["blocks"]) if args.profile in {"book", "thesis"} else iter(doc["blocks"])
@@ -168,7 +173,7 @@ def markdown_metadata(args, source, pandoc):
     region = suffix or (part if part and (len(part) == 2 or part.isdigit()) else None)
     if args.title:
         meta["title"] = {"t": "MetaInlines", "c": [{"t": "Str", "c": title}]}
-    for key in ("bibliography", "csl"):
+    for key in ("bibliography", "csl", "citation-abbreviations"):
         field = meta.get(key)
         if not field:
             continue
@@ -176,6 +181,10 @@ def markdown_metadata(args, source, pandoc):
         for value in values:
             reference = meta_text(value).strip()
             local = source.parent / reference
+            if args.workspace_root:
+                local = args.design.resolve(local)
+                if not local.is_file():
+                    raise ValueError(f"Missing workspace {key} file.")
             if reference and local.is_file():
                 if args.quality:
                     args.design.track(local)
@@ -283,6 +292,8 @@ def render_markdown(args, source, intermediate, engine, doc, pandoc):
     command = [pandoc, "--from", "json", "--standalone", "--output", intermediate,
                "--resource-path", os.pathsep.join(map(str, (work, source.parent))),
                "--lua-filter", ASSETS / "authoring.lua"]
+    if args.workspace_root:
+        command.append("--sandbox")
     if args.quality:
         command.append("--fail-if-warnings")
     if engine == "typst":
@@ -360,6 +371,8 @@ def render(args, source, work):
     markdown = source.suffix.lower() in MARKDOWN
     if not markdown and any((args.theme, args.brand, args.brief, args.accent, args.author, args.organization, args.logo, args.math_svg)):
         raise ValueError("Theme, brand and brief options require the Markdown authoring route.")
+    if args.workspace_root and not markdown and source.suffix.lower() not in HTML:
+        raise ValueError("Workspace rendering supports Markdown and HTML sources.")
     if source.suffix.lower() == ".tex":
         return render_latex(args, source, work)
     if args.engine == "tectonic":
@@ -377,15 +390,23 @@ def render(args, source, work):
         pandoc = tool("pandoc")
         doc = markdown_metadata(args, source, pandoc)
         local_images = []
-        if args.quality:
+        if args.quality or args.workspace_root:
             for node in ast_nodes(doc):
-                if node["t"] == "Image":
-                    reference = unquote(node["c"][2][0])
+                if node["t"] != "Image":
+                    continue
+                reference = unquote(node["c"][2][0])
+                if args.workspace_root:
+                    if urlsplit(reference).scheme or reference.startswith(("//", "\\")):
+                        raise ValueError("Workspace images must be local file paths.")
+                    local = args.design.resolve(source.parent / reference)
+                    if not local.is_file():
+                        raise ValueError(f"Missing workspace image: {reference}")
+                else:
                     if not reference or "://" in reference or reference.startswith(("data:", "file:")):
                         continue
                     local = source.parent / reference
-                    if local.is_file() and not reference.endswith(".chart.json"):
-                        local_images.append((node["c"][2], local.resolve()))
+                if local.is_file() and not reference.endswith(".chart.json"):
+                    local_images.append((node["c"][2], local.resolve()))
     if args.one_column and (not markdown or args.profile != "scientific-article"):
         raise ValueError("--one-column requires a Markdown scientific-article.")
     if args.paper and not markdown:
@@ -452,11 +473,30 @@ def render(args, source, work):
         intermediate = source
     if engine == "typst":
         command = [typst, "compile", "--font-path", ASSETS / "fonts"]
+        if args.workspace_root:
+            packages = work / "packages"
+            packages.mkdir()
+            # The 0.15 downloader loads its CA file before opening a connection.
+            # A directory can never supply that file, even for computed imports.
+            command[1:1] = ["--cert", packages]
+            command += ["--package-path", packages, "--package-cache-path", packages]
         if markdown:
             command.append("--ignore-system-fonts")
         if args.pdf_ua:
             command += ["--pdf-standard", "ua-1"]
-        run([*command, intermediate, candidate])
+        command += [intermediate, candidate]
+        if args.workspace_root:
+            # Typst 0.15 downloads cache misses through its environment proxy.
+            # Reserve the proxy port without listening so no request can leave.
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as blocker:
+                blocker.bind(("127.0.0.1", 0))
+                proxy = f"http://127.0.0.1:{blocker.getsockname()[1]}"
+                env = os.environ.copy()
+                for key in ("http_proxy", "https_proxy", "all_proxy", "no_proxy"):
+                    env[key] = env[key.upper()] = "" if key == "no_proxy" else proxy
+                run(command, env=env)
+        else:
+            run(command)
     else:
         HtmlMath().feed(intermediate.read_text(encoding="utf-8"))
         command = [tool("weasyprint"), "--base-url", source.parent.as_uri() + "/",
@@ -479,16 +519,83 @@ def render(args, source, work):
                 args.design.track(local)
             command += ["--stylesheet", local]
         command += ["--pdf-variant", "pdf/ua-1"] if args.pdf_ua else ["--pdf-tags"]
-        result = run([*command, intermediate, candidate], env=weasy_environment())
+        if args.workspace_root:
+            command[:1] = [workspace_weasy_python(command[0]), Path(__file__).resolve(),
+                           "--workspace-weasy", args.workspace_root]
+        result = run([*command, intermediate, candidate], env=weasy_environment(),
+                     stdout=subprocess.PIPE if args.workspace_root else None)
+        if args.workspace_root:
+            args.weasy_version = result.stdout.strip()
         if args.quality and re.search(r"^ERROR:", result.stderr, re.MULTILINE):
             raise ValueError("WeasyPrint reported an asset or rendering error. Review the renderer diagnostics.")
     return candidate, engine
+
+
+def workspace_weasy_python(executable):
+    launcher = Path(executable).resolve()
+    with launcher.open("rb") as stream:
+        first_line = stream.readline(4096)
+    if first_line.startswith(b"#!"):
+        words = shlex.split(os.fsdecode(first_line[2:].strip()))
+        if words and Path(words[0]).name == "env":
+            words = [word for word in words[1:] if word != "-S"]
+        if words and re.fullmatch(r"python(?:[0-9.]+)?", Path(words[0]).name):
+            interpreter = shutil.which(words[0])
+            if interpreter:
+                return interpreter
+    for name in ("python.exe", "python3", "python"):
+        sibling = launcher.with_name(name)
+        if sibling.is_file() and os.access(sibling, os.X_OK):
+            return str(sibling)
+    return sys.executable
+
+
+def workspace_weasy(root, argv):
+    from weasyprint import HTML, __version__
+    from weasyprint.__main__ import main as render_html
+    from weasyprint import urls
+
+    bounds = AuthoringInputs(root, workspace_root=root)
+    rejected = []
+
+    def local_url(url):
+        try:
+            parts = urlsplit(url)
+            if parts.scheme == "file" and not parts.netloc:
+                return bounds.resolve(Path(url2pathname(parts.path))).as_uri()
+            if parts.scheme == "data":
+                return url
+            raise ValueError("Workspace resources must be local.")
+        except ValueError as error:
+            rejected.append(error)
+            raise
+
+    if hasattr(urls, "URLFetcher"):
+        class WorkspaceFetcher(urls.URLFetcher):
+            def fetch(self, url, headers=None):
+                return super().fetch(local_url(url), headers)
+
+        fetcher = WorkspaceFetcher(fail_on_errors=True)
+    else:
+        # WeasyPrint 67 and earlier use a callable instead of URLFetcher.
+        def fetcher(url):
+            return urls.default_url_fetcher(local_url(url))
+
+    def workspace_html(*args, **kwargs):
+        kwargs["url_fetcher"] = fetcher
+        return HTML(*args, **kwargs)
+
+    render_html(argv, HTML=workspace_html)
+    if rejected:
+        raise rejected[0]
+    print(f"WeasyPrint version {__version__}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--workspace-root", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--engine", choices=("auto", "typst", "weasyprint", "tectonic"), default="auto")
     parser.add_argument("--profile", choices=PROFILES, default="report",
                         help="Set the layout for a Markdown manuscript")
@@ -517,7 +624,7 @@ def main():
     parser.add_argument("--inline-slide-title", action="store_true",
                         help="Put the title on the first Markdown slide with its content")
     parser.add_argument("--expect-pages", type=int, metavar="N",
-                        help="Use qpdf to verify the final page count before publishing")
+                        help="Verify the final page count before publishing")
     parser.add_argument("--pdf-ua", action="store_true",
                         help="Request PDF/UA-1 and fail unless veraPDF passes the final bytes")
     parser.add_argument("--validator", help="Path to veraPDF (defaults to OMNIPDF_VERAPDF or PATH)")
@@ -547,6 +654,8 @@ def main():
     if args.brief:
         args.quality = "publication"
     try:
+        if args.workspace_root:
+            args.workspace_root = args.workspace_root.resolve(strict=True)
         source = args.source.resolve(strict=True)
         output = args.output.parent.resolve() / args.output.name
         if output.suffix.lower() != ".pdf":
@@ -591,7 +700,7 @@ def main():
         for path in paths[1:]:
             if path.exists() or path.is_symlink() or not path.parent.is_dir():
                 raise ValueError(f"Choose a fresh artifact path in an existing directory: {path}")
-        qpdf = tool("qpdf") if args.expect_pages is not None else None
+        qpdf = tool("qpdf") if args.expect_pages is not None and not args.quality else None
         validator = (args.validator or tool("verapdf")) if args.pdf_ua else None
         with tempfile.TemporaryDirectory(prefix=".omnipdf-", dir=output.parent) as directory:
             complete_build(args, source, Path(directory), output, qpdf, validator)
@@ -610,8 +719,15 @@ def main():
         parser.exit(1, f"Typesetting failed: {error}\n")
 
 
+def check_pages(expected, actual):
+    if actual != expected:
+        raise ValueError(f"Expected {expected} page(s), rendered {actual}. "
+                         "Adjust the source grouping, images or page geometry.")
+
+
 def complete_build(args, source, work, output, qpdf, validator):
-    args.design = AuthoringInputs(work)
+    args.design = AuthoringInputs(work, workspace_root=args.workspace_root)
+    args.design.resolve(source)
     for path in args.table_csv:
         args.design.track(path)
     if args.quality:
@@ -626,9 +742,7 @@ def complete_build(args, source, work, output, qpdf, validator):
         phase = "verification"
         if qpdf:
             page_count = int(run([qpdf, "--show-npages", candidate], capture_output=True).stdout)
-            if page_count != args.expect_pages:
-                raise ValueError(f"Expected {args.expect_pages} page(s), rendered {page_count}. "
-                                 "Adjust the source grouping, images or page geometry.")
+            check_pages(args.expect_pages, page_count)
         if validator:
             validation, raw = verify_ua(candidate, validator)
             (work / "verapdf-ua1.json").write_text(raw, encoding="utf-8")
@@ -636,6 +750,10 @@ def complete_build(args, source, work, output, qpdf, validator):
                 publish_new(work / "verapdf-ua1.json", args.validator_report)
         if args.quality:
             report = verify(args, source, work, candidate, engine, run, tool, ast_nodes, meta_text, validation)
+            if engine == "weasyprint" and args.workspace_root:
+                report["tools"][engine] = args.weasy_version
+            if args.expect_pages:
+                check_pages(args.expect_pages, report["pages"])
             if source_hash != report["source_sha256"] or source_hash != digest(source):
                 raise ValueError("The manuscript changed during the build. Repeat the checks with a stable source.")
             args.design.verify_inputs()
@@ -672,4 +790,7 @@ def complete_build(args, source, work, output, qpdf, validator):
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["--workspace-weasy"]:
+        workspace_weasy(Path(sys.argv[2]), sys.argv[3:])
+    else:
+        main()

@@ -49,49 +49,35 @@ def transparent_glyphs(pdf, traces, regions):
     return transparent
 
 
-PRINTED = (("PDF_ANNOT_IS_PRINT",), ("PDF_ANNOT_IS_HIDDEN", "PDF_ANNOT_IS_INVISIBLE", "PDF_ANNOT_IS_NO_VIEW"))
-
-
-def printed_flags(pdf, page):
-    """Mark the annotations that the page prints, ignoring screen-only marks."""
-    printed, hidden = (sum(getattr(pdf, name, 0) for name in group) for group in PRINTED)
-    return [bool(item.flags & printed) and not item.flags & hidden for item in page.annots()]
-
-
-def drop_screen_only(painted, flags):
-    # The clone keeps the annotation order of the source page.
-    for index, item in sorted(enumerate(painted.annots()), key=lambda pair: -pair[0]):
-        if index >= len(flags) or not flags[index]:
-            painted.delete_annot(item)
-
-
-def printed_pixmap(pdf, page, matrix):
-    """Raster of the page as it prints, with screen-only annotations excluded."""
+def comparison_renders(pdf, page, matrix):
+    render = dict(matrix=matrix, colorspace=pdf.csGRAY, annots=False)
+    raster = page.get_pixmap(**render)
     with pdf.open() as clone:
         clone.insert_pdf(page.parent, from_page=page.number, to_page=page.number,
-                         links=False, widgets=False, annots=True)
-        painted = clone[0]
-        drop_screen_only(painted, printed_flags(pdf, page))
-        return painted.get_pixmap(matrix=matrix, colorspace=pdf.csGRAY, annots=True)
-
-
-def background_render(pdf, page, matrix, *, annots=False):
-    # The clone keeps later paint operations (masks, rules, images and fills) in
-    # their original order. Compare final pixels with and without text; marks in
-    # the same rectangle are therefore insufficient unless the text caused them.
-    source = page.parent
-    with pdf.open() as stripped:
-        stripped.insert_pdf(source, from_page=page.number, to_page=page.number,
-                            links=False, widgets=False, annots=annots)
-        backdrop = stripped[0]
-        if annots:
-            drop_screen_only(backdrop, printed_flags(pdf, page))
-        clip = backdrop.rect * backdrop.derotation_matrix
-        backdrop.add_redact_annot(clip, fill=False, cross_out=False)
-        backdrop.apply_redactions(images=pdf.PDF_REDACT_IMAGE_NONE,
+                         links=False, widgets=False, annots=False)
+        stripped = clone[0]
+        clip = stripped.rect * stripped.derotation_matrix
+        stripped.add_redact_annot(clip, fill=False, cross_out=False)
+        stripped.apply_redactions(images=pdf.PDF_REDACT_IMAGE_NONE,
                                   graphics=pdf.PDF_REDACT_LINE_ART_NONE,
                                   text=pdf.PDF_REDACT_TEXT_REMOVE)
-        return backdrop.get_pixmap(matrix=matrix, colorspace=pdf.csGRAY, annots=annots)
+        backdrop = stripped.get_pixmap(**render)
+
+    if next(page.annots(), None) is not None or next(page.widgets(), None) is not None:
+        # Paint the same original appearances over both rasters. MuPDF's Print
+        # usage evaluates /Print independently of /NoView, including for fields.
+        mupdf = pdf.mupdf
+        source = mupdf.pdf_page_from_fz_page(page.this)
+        transform = mupdf.FzMatrix(*matrix)
+        for pixmap in (raster, backdrop):
+            device = mupdf.fz_new_draw_device(mupdf.FzMatrix(), pixmap.this)
+            try:
+                cookie = mupdf.FzCookie()
+                mupdf.pdf_run_page_annots_with_usage(source, device, transform, "Print", cookie)
+                mupdf.pdf_run_page_widgets_with_usage(source, device, transform, "Print", cookie)
+            finally:
+                mupdf.fz_close_device(device)
+    return raster, backdrop
 
 
 # Compare linear luminance as well as 8-bit tone distance, since equal 8-bit
@@ -126,17 +112,21 @@ def ink_in_glyph(box, raster, final, backdrop, *, narrow_mark):
     for y in range(top, bottom):
         start = (y - raster.y) * stride + left - raster.x
         end = start + right - left
-        has_ink = False
         for pixel, paper in zip(final[start:end], backdrop[start:end]):
             if pixel <= LOW_INK_LIMIT[paper] or pixel >= HIGH_INK_LIMIT[paper]:
-                has_ink = True
+                contrast_rows += 1
+                if contrast_rows >= required_rows:
+                    return None
+                break
+
+    for y in range(top, bottom):
+        start = (y - raster.y) * stride + left - raster.x
+        end = start + right - left
+        for pixel, paper in zip(final[start:end], backdrop[start:end]):
+            if pixel <= LOW_INK_LIMIT[paper] or pixel >= HIGH_INK_LIMIT[paper]:
                 break
             difference = max(difference, abs(pixel - paper))
             low, high = min(low, paper), max(high, paper)
-        if has_ink:
-            contrast_rows += 1
-            if contrast_rows >= required_rows:
-                return None
     return low, high, difference, contrast_rows
 
 
@@ -154,25 +144,20 @@ def rendered_text_findings(pdf, page, traces=None, *, regions=None):
     if not items:
         return findings
 
-    scale = min(2, 3000 / max(page.rect.width, page.rect.height))
+    rotation = page.rotation_matrix
+    rect = page.rect
+    scale = min(2, 3000 / max(rect.width, rect.height))
     matrix = pdf.Matrix(scale, scale)
-    flags = printed_flags(pdf, page)
-    annotated = any(flags)
-    # Marks that print sit above the text, so a printable annotation can hide a
-    # glyph whose text operation is intact. Include it in both renders and let
-    # the comparison judge only the text ink.
-    raster = (printed_pixmap(pdf, page, matrix) if annotated
-              else page.get_pixmap(matrix=matrix, colorspace=pdf.csGRAY, annots=False))
-    backdrop = background_render(pdf, page, matrix, annots=annotated)
+    raster, backdrop = comparison_renders(pdf, page, matrix)
     if backdrop.irect != raster.irect:
         findings["text-visibility-unavailable"] = "The background render differs from the original page bounds."
         return findings
     final, papers = raster.samples, backdrop.samples
-    transform = page.rotation_matrix * matrix
+    transform = rotation * matrix
     missing = defaultdict(list)
     for char, span in items:
         box = pdf.Rect(char["bbox"])
-        if box.is_empty or box * page.rotation_matrix not in page.rect:
+        if box.is_empty or box * rotation not in rect:
             continue
         label = char["c"]
         if unpainted and glyph_key(char["origin"], label) in unpainted:
@@ -189,7 +174,7 @@ def rendered_text_findings(pdf, page, traces=None, *, regions=None):
             label = char["c"]
             if box.height < 1 and (len(span["chars"]) > 1 and len(failed) == 1):
                 continue
-            displayed = box * page.rotation_matrix
+            displayed = box * rotation
             place = f"{label!r} near x={displayed.x0:.1f}, y={displayed.y0:.1f} pt."
             if not span.get("alpha", 255):
                 # Identified directly from PDF text operations above.

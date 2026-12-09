@@ -129,6 +129,21 @@ The publication must render author and organization credits, along with a small 
     return "Explicit theme, accent, author and furniture won. Manuscript language, paper and organization beat brand values."
 
 
+def chart_spaces(work):
+    shutil.copytree(EXAMPLE / "base", work / "base")
+    base = work / "base"
+    (base / "charts/channels.chart.json").rename(base / "charts/channel mix.chart.json")
+    source = base / "report.md"
+    source.write_text(source.read_text().replace("channels.chart.json", "channel%20mix.chart.json"))
+    target = work / "spaces.pdf"
+    run = cli("typeset.py", source, target, "--engine", "typst", "--quality", "publication",
+              "--workspace-root", work)
+    assert run.returncode == 0, run.stderr
+    charts = evidence(target)["checks"]["charts"]["assets"]
+    assert charts[0]["reference"] == "charts/channel mix.chart.json"
+    return "Rendered a chart whose encoded Markdown reference contains a space"
+
+
 def chart_tampering(work):
     source = EXAMPLE / "base/charts"
     for name in ("channels", "trend", "bridge"):
@@ -364,6 +379,7 @@ def main():
         ("Typst branded charts", lambda work: charts_and_theme(work, "typst"), (*base, "typst")),
         ("WeasyPrint branded charts", lambda work: charts_and_theme(work, "weasyprint"), (*base, "weasyprint")),
         ("brand precedence and logo", precedence, (*base, "typst")),
+        ("chart filename with spaces", chart_spaces, (*base, "typst")),
         ("chart determinism and tampering", chart_tampering, ()),
         ("chart legend fits wide axes and labels", chart_legend_bounds, ()),
         ("theme and component contrast in rendered PDFs", component_contrast, ("pandoc", "weasyprint")),

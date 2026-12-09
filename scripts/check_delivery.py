@@ -30,7 +30,7 @@ def manual_categories(anchors):
     categories = anchors.get("manual_review", {})
     if not isinstance(categories, dict):
         raise ValueError("The publication report must identify manual review categories in an object.")
-    if anchors["status"] == "manual-review" and not categories:
+    if anchors["status"] in ("partial", "manual-review") and not categories:
         return ["native source fidelity"]
     return sorted(categories)
 
@@ -48,10 +48,18 @@ def verify_delivery(pdf, qa_path, review_path, preview_dir=None):
     qa = read_object(qa_path)
     review = read_object(review_path)
     checks = qa["checks"]
-    if (qa["status"] != "ready-for-visual-review"
-            or checks["pdf_structure"]["status"] != "pass" or checks["layout"]["status"] != "pass"
-            or any(check["status"] in {"fail", "inconclusive"} for check in checks.values())):
+    allowed = {
+        "pdf_structure": ("pass",),
+        "layout": ("pass",),
+        "page_count": ("pass", "not-requested"),
+        "pdf_ua_1": ("pass", "not-requested"),
+        "source_anchors": ("pass", "partial", "manual-review", "not-applicable"),
+    }
+    if qa["status"] != "ready-for-visual-review" or not allowed.keys() <= checks.keys():
         raise ValueError("The PDF requires a successful publication build before delivery.")
+    for name, check in checks.items():
+        if check.get("status") not in allowed.get(name, ("pass",)):
+            raise ValueError(f"The PDF requires a successful publication build. Check {name} has an invalid status.")
     sha = digest(pdf)
     if sha != qa["candidate_sha256"] or sha != review["candidate_sha256"]:
         raise ValueError("The PDF hash differs from the publication report or review. Review the current PDF.")

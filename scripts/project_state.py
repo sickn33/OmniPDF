@@ -29,15 +29,19 @@ def changed_inputs(root, records):
 
 @contextmanager
 def lock(path):
-    directory = path.with_name(path.name + ".lock")
-    try:
-        directory.mkdir()
-    except FileExistsError as error:
-        raise ValueError("The project state is locked by another writer.") from error
-    try:
-        yield
-    finally:
-        directory.rmdir()
+    # Keep the inode in place so competing writers always lock the same file.
+    with path.with_name(path.name + ".lock").open("a+b") as handle:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except (BlockingIOError, PermissionError) as error:
+            raise ValueError("The project state is locked by another writer.") from error
+        yield  # Closing the descriptor releases the lock, including on process exit.
 
 
 def save(path, value, *, fresh=False):
@@ -218,8 +222,11 @@ def main():
                         publish_new(staged, review_path)
                     print(json.dumps(result, indent=2, ensure_ascii=False))
                     return
+            result = inspect(root, state)
+            if action in {"init", "reopen"} and result["status"] == "stale":
+                raise ValueError("Resolve changed project inputs or source register evidence before accepting the revision.")
             save(path, state, fresh=action == "init")
-        print(json.dumps(inspect(root, state), indent=2, ensure_ascii=False))
+        print(json.dumps(result, indent=2, ensure_ascii=False))
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"Project state: {error}\n")
 

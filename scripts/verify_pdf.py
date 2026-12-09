@@ -77,6 +77,15 @@ def raster_diff(original, candidate, tolerant=False):
     if (width, height) != (new_width, new_height):
         return {'source_pixels': [width, height], 'candidate_pixels': [new_width, new_height],
                 'different_dimensions': True}
+    try:
+        from PIL import Image, ImageChops
+    except ImportError:
+        magnitude = None
+    else:
+        size = (width, height)
+        delta = ImageChops.difference(Image.frombytes('RGB', size, before), Image.frombytes('RGB', size, after))
+        red, green, blue = delta.split()
+        magnitude = ImageChops.lighter(ImageChops.lighter(red, green), blue)
     tile = 32
     changed = failed = 0
     bounds = None
@@ -85,19 +94,25 @@ def raster_diff(original, candidate, tolerant=False):
         for left in range(0, width, tile):
             right = min(left + tile, width)
             area = (right - left) * (bottom - top)
-            total = noticeable = 0
-            for y in range(top, bottom):
-                start, end = (y * width + left) * 3, (y * width + right) * 3
-                a, b = before[start:end], after[start:end]
-                if a == b:
-                    continue
-                for i in range(0, len(a), 3):
-                    delta = max(abs(a[i] - b[i]), abs(a[i + 1] - b[i + 1]), abs(a[i + 2] - b[i + 2]))
-                    changed += delta > 0
-                    total += delta
-                    noticeable += delta > 12
-            significant = total > 2 * area or noticeable > max(1, area // 100)
-            if significant or (total and not tolerant):
+            if magnitude is None:
+                histogram = [0] * 256
+                for y in range(top, bottom):
+                    start, end = (y * width + left) * 3, (y * width + right) * 3
+                    a, b = before[start:end], after[start:end]
+                    if a == b:
+                        histogram[0] += right - left
+                        continue
+                    for i in range(0, len(a), 3):
+                        level = max(abs(a[i] - b[i]), abs(a[i + 1] - b[i + 1]), abs(a[i + 2] - b[i + 2]))
+                        histogram[level] += 1
+            else:
+                histogram = magnitude.crop((left, top, right, bottom)).histogram()
+            unequal = area - histogram[0]
+            if not unequal:
+                continue
+            changed += unequal
+            if (not tolerant or sum(histogram[13:]) > max(1, area // 100)
+                    or sum(level * count for level, count in enumerate(histogram)) > 2 * area):
                 failed += 1
                 if bounds is None:
                     bounds = [left, top, right, bottom]
@@ -154,18 +169,36 @@ def page_numbers(left, right):
     return {'page': right if right is not None else left, 'source_page': left, 'candidate_page': right}
 
 
+def page_fingerprints(path, count, dpi, cropbox):
+    box = ['-cropbox'] if cropbox else []
+    hashes = []
+    batch_size = 32
+    for first in range(1, count + 1, batch_size):
+        last = min(first + batch_size - 1, count)
+        with tempfile.TemporaryDirectory(prefix='omnipdf-rasters-') as tmp:
+            prefix = Path(tmp) / 'page'
+            command('pdftoppm', *box, '-r', str(dpi), '-f', str(first), '-l', str(last), path, prefix)
+            rasters = {int(p.stem.split('-')[-1]): p for p in prefix.parent.glob('page-*.ppm')}
+            if rasters.keys() != set(range(first, last + 1)):
+                raise VerificationToolError('pdftoppm returned an incomplete page sequence.')
+            for number in range(first, last + 1):
+                with rasters[number].open('rb') as stream:
+                    hashes.append(hashlib.file_digest(stream, 'sha256').digest())
+    return hashes
+
+
 def visual(source, candidate, dpi, tolerant=False, cropbox=True, diff_dir=None, align=True):
     before, after = pages(source), pages(candidate)
     issues = [] if before == after else ['page count changed']
     changes = []
     shifts = []
+    originals = page_fingerprints(source, before, dpi, cropbox)
+    candidates = page_fingerprints(candidate, after, dpi, cropbox)
     if align:
-        def fingerprints(path, count):
-            return [hashlib.sha256(render(path, number, dpi, cropbox)).digest()
-                    for number in range(1, count + 1)]
-        alignment = aligned_pages(fingerprints(source, before), fingerprints(candidate, after))
+        alignment = aligned_pages(originals, candidates)
     else:
-        alignment = ((n if n <= before else None, n if n <= after else None, False)
+        alignment = ((n if n <= before else None, n if n <= after else None,
+                      n <= min(before, after) and originals[n - 1] == candidates[n - 1])
                      for n in range(1, max(before, after) + 1))
     for left, right, equal in alignment:
         if equal:
@@ -353,9 +386,9 @@ def search_stream(stream, targets):
         tail = data[-overlap:]
 
 
-def region_check(pdf, page, region, dpi):
+def region_check(raster, page, region, dpi):
     """Region uses points measured on the rotated, visible CropBox from top-left."""
-    width, height, pixels = parse_ppm(render(pdf, page, dpi))
+    width, height, pixels = raster
     x0, y0, x1, y1 = region['rect']
     scale = dpi / 72
     if x1 > width / scale or y1 > height / scale:
@@ -498,12 +531,20 @@ def redaction(pdf, spec, dpi):
         if hashlib.sha256(payload).hexdigest() not in allowed:
             differences.append(f'residual attachment {index} requires explicit content review')
     count = pages(pdf)
+    by_page = {}
     for i, region in enumerate(regions, 1):
         page = region['page']
         if page > count:
             raise RedactionInputError(f'Region {i} refers to a physical page outside the PDF.')
-        if not region_check(pdf, page, region, dpi):
-            differences.append(f'page {page} visible identifier region {i} was not fully cleared')
+        by_page.setdefault(page, []).append((i, region))
+    uncleared = {}
+    for page, entries in by_page.items():
+        raster = parse_ppm(render(pdf, page, dpi))
+        for i, region in entries:
+            if not region_check(raster, page, region, dpi):
+                uncleared[i] = f'page {page} visible identifier region {i} was not fully cleared'
+        del raster
+    differences.extend(uncleared[i] for i in sorted(uncleared))
     for channel, hits in evidence.items():
         if hits:
             differences.append(f'target match in {channel}')

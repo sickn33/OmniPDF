@@ -138,7 +138,7 @@ def main():
         if any(path.exists() or path.is_symlink() for path in (args.docx, args.pdf)):
             raise ValueError("Choose fresh PDF and Word destinations.")
         with tempfile.TemporaryDirectory(dir=args.docx.parent) as temp:
-            work = Path(temp)
+            work = Path(temp).resolve()
             source = args.source.resolve(strict=True)
             manuscript = work / "input.docx"
             if source.suffix.lower() == ".docx":

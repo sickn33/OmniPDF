@@ -42,7 +42,7 @@ def server_for(root):
                publication: bool = True) -> dict:
         """Create a fresh PDF with the same authoring and QA checks as the CLI."""
         manuscript, candidate = project_file(root, source), project_file(root, output)
-        command = [manuscript, candidate, "--profile", profile, "--engine", engine]
+        command = [manuscript, candidate, "--workspace-root", root, "--profile", profile, "--engine", engine]
         if publication:
             command.extend(("--quality", "publication"))
         if theme is not None:

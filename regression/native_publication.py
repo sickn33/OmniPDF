@@ -114,6 +114,28 @@ def unicode_links(work):
     return "An encoded non-ASCII address matches its source form while reserved escapes stay distinct"
 
 
+def rotated_links(work):
+    import pymupdf as pdf
+    from native_html import read_html
+    from source_fidelity import source_checks
+    from typeset import ast_nodes, meta_text
+
+    source = work / "link.html"
+    source.write_text('<p><a href="https://example.com/">Account</a></p>', encoding="utf-8")
+    manuscript, _ = read_html(source)
+    for angle in (90, 180, 270):
+        with pdf.open() as document:
+            page = document.new_page()
+            page.insert_text((130, 170), "Account")
+            page.insert_link({"kind": pdf.LINK_URI, "uri": "https://example.com/",
+                              "from": page.search_for("Account")[0]})
+            page.set_rotation(angle)
+            document.reload_page(page)
+            report = source_checks(document, manuscript, ast_nodes, meta_text, "")
+            assert report["checked"].get("external link destinations") == 1, (angle, report)
+    return "External link labels verified at all three nonzero page rotations"
+
+
 def spanning_headers(work):
     """A header row using row and column spans declares its true logical width."""
     from native_html import read_html
@@ -160,7 +182,7 @@ def main():
     if find_spec("pymupdf") is None:
         missing.append("PyMuPDF")
     with tempfile.TemporaryDirectory(prefix="omnipdf-native-publication-") as temporary:
-        for test in (html_fidelity, unicode_links, spanning_headers, empty_version):
+        for test in (html_fidelity, unicode_links, rotated_links, spanning_headers, empty_version):
             folder = Path(temporary) / test.__name__
             folder.mkdir()
             if missing:

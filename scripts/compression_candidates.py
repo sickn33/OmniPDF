@@ -3,6 +3,7 @@
 Candidates still require separate fidelity checks. Uses qpdf and optionally PyMuPDF.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import math
 import os
 from pathlib import Path
@@ -47,12 +48,17 @@ def main():
     directory.mkdir(exist_ok=False)
     candidates = [source]
     modes = ["preserve"] if args.keep_version else ["preserve", "generate"]
-    for mode in modes:
+    executable = qpdf_executable()
+
+    def structural_candidate(mode):
         dest = directory / f"qpdf-{mode}.pdf"
-        command = [qpdf_executable(), f"--object-streams={mode}", "--recompress-flate",
+        command = [executable, f"--object-streams={mode}", "--recompress-flate",
                    "--compression-level=9", source, dest]
         if attempt_candidate(command, dest, args.timeout_seconds):
-            candidates.append(dest)
+            return dest
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        candidates.extend(path for path in pool.map(structural_candidate, modes) if path)
     if not args.keep_version:
         dest = directory / "mupdf.pdf"
         program = ("import sys,pymupdf\nwith pymupdf.open(sys.argv[1]) as doc:\n"

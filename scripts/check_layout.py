@@ -1,5 +1,7 @@
 """Flag common layout defects in a freshly typeset PDF."""
 import argparse
+from bisect import bisect_left, bisect_right
+from itertools import accumulate
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 import json
@@ -82,6 +84,21 @@ class Line:
     left_to_right: bool
 
 
+class VerticalIntervals:
+    """Find overlapping vertical intervals and return their original indices."""
+
+    def __init__(self, intervals):
+        ordered = sorted((start, end, index) for index, (start, end) in enumerate(intervals))
+        self.starts = [start for start, _, _ in ordered]
+        self.max_ends = list(accumulate((end for _, end, _ in ordered), max))
+        self.ordered = ordered
+
+    def overlaps(self, top, bottom):
+        first = bisect_right(self.max_ends, top)
+        last = bisect_left(self.starts, bottom)
+        return sorted(index for _, end, index in self.ordered[first:last] if end > top)
+
+
 def normalize(text):
     return " ".join(unicodedata.normalize("NFKC", text).split())
 
@@ -159,10 +176,11 @@ def page_lines(pdf, page, frame):
                 if glyphs:
                     # In justified text a trailing space can extend well
                     # beyond the margin even when every visible glyph fits.
-                    span_box = pdf.Rect()
-                    for glyph in glyphs:
-                        span_box |= pdf.Rect(glyph["bbox"])
-                    bounds |= span_box * rotation
+                    boxes = [glyph["bbox"] for glyph in glyphs
+                             if glyph["bbox"][0] < glyph["bbox"][2] and glyph["bbox"][1] < glyph["bbox"][3]]
+                    if boxes:
+                        x0, y0, x1, y1 = zip(*boxes)
+                        bounds |= pdf.Rect(min(x0), min(y0), max(x1), max(y1)) * rotation
                     visible_spans.append((span, len(glyphs)))
             style = max(visible_spans, key=lambda span: span[1])[0]
             center_y = (bounds.y0 + bounds.y1) / 2
@@ -347,9 +365,20 @@ def check_preprint(pdf, document, args, add):
 
 
 def inspect(pdf, args, heads):
-    # Font ascender/descender boxes can extend past a frame even where the
-    # actual glyphs fit. Ask MuPDF for its tighter per-span geometry.
-    pdf.TOOLS.set_small_glyph_heights(True)
+    with pdf.open(args.pdf) as document:
+        return inspect_document(pdf, document, args, heads)
+
+
+def inspect_document(pdf, document, args, heads):
+    previous = pdf.TOOLS.set_small_glyph_heights()
+    try:
+        pdf.TOOLS.set_small_glyph_heights(True)
+        return _inspect_document(pdf, document, args, heads)
+    finally:
+        pdf.TOOLS.set_small_glyph_heights(previous)
+
+
+def _inspect_document(pdf, document, args, heads):
     fonts = font_inventory(args.pdf)
     findings = []
     summaries = []
@@ -373,56 +402,55 @@ def inspect(pdf, args, heads):
         if not any(name.casefold() in font["name"].casefold() for font in fonts):
             add("font-missing", name, severity="error")
 
-    with pdf.open(args.pdf) as document:
-        if not document.is_pdf or document.needs_pass or not len(document):
-            raise ValueError("An unlocked PDF with at least one page is required.")
-        if args.profile == "latex-preprint":
-            check_preprint(pdf, document, args, add)
-        specified = set(heads) | set(args.allow_blank) | set(args.allow_missing_head)
-        if specified - set(range(1, len(document) + 1)):
-            raise ValueError(f"Page numbers must be between 1 and {len(document)}.")
+    if not document.is_pdf or document.needs_pass or not len(document):
+        raise ValueError("An unlocked PDF with at least one page is required.")
+    if args.profile == "latex-preprint":
+        check_preprint(pdf, document, args, add)
+    specified = set(heads) | set(args.allow_blank) | set(args.allow_missing_head)
+    if specified - set(range(1, len(document) + 1)):
+        raise ValueError(f"Page numbers must be between 1 and {len(document)}.")
 
-        bookmarks = defaultdict(set)
-        for _, name, number in document.get_toc():
-            bookmarks[number].add(normalize(name))
+    bookmarks = defaultdict(set)
+    for _, name, number in document.get_toc():
+        bookmarks[number].add(normalize(name))
 
-        sizes = Counter()
-        prose_sizes = Counter()
-        is_weasyprint = document.metadata.get("producer", "").startswith("WeasyPrint")
-        for number, page in enumerate(document, start=1):
-            trim = page.rect
-            (width, height), margins = page_frame(args, trim, number, is_weasyprint)
-            if (not args.margins or args.paper) and (
-                abs(trim.width - width) > 1 or abs(trim.height - height) > 1
-            ):
-                add("page-size-unexpected",
-                    f"Expected {width:.1f} × {height:.1f} pt, found "
-                    f"{trim.width:.1f} × {trim.height:.1f} pt.",
-                    page=number)
-            top, right, bottom, left = margins
-            frame = pdf.Rect(left, top, trim.width - right, trim.height - bottom)
-            if frame.is_empty:
-                raise ValueError(f"Margins leave no body area on page {number}.")
+    sizes = Counter()
+    prose_sizes = Counter()
+    is_weasyprint = document.metadata.get("producer", "").startswith("WeasyPrint")
+    for number, page in enumerate(document, start=1):
+        trim = page.rect
+        (width, height), margins = page_frame(args, trim, number, is_weasyprint)
+        if (not args.margins or args.paper) and (
+            abs(trim.width - width) > 1 or abs(trim.height - height) > 1
+        ):
+            add("page-size-unexpected",
+                f"Expected {width:.1f} × {height:.1f} pt, found "
+                f"{trim.width:.1f} × {trim.height:.1f} pt.",
+                page=number)
+        top, right, bottom, left = margins
+        frame = pdf.Rect(left, top, trim.width - right, trim.height - bottom)
+        if frame.is_empty:
+            raise ValueError(f"Margins leave no body area on page {number}.")
 
-            lines = sorted(page_lines(pdf, page, frame), key=reading_order)
-            body = [line for line in lines if line.area == "body"]
-            for line in body:
-                sizes[round(line.size, 1)] += min(len(line.text), 100)
-                if len(line.text) >= 40 and not line.bold:
-                    prose_sizes[round(line.size, 1)] += len(line.text)
-            images = [pdf.Rect(image["bbox"]) * page.rotation_matrix for image in page.get_image_info()]
-            scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, add)
-            summaries.append((body, images, frame))
+        lines = sorted(page_lines(pdf, page, frame), key=reading_order)
+        body = [line for line in lines if line.area == "body"]
+        for line in body:
+            sizes[round(line.size, 1)] += min(len(line.text), 100)
+            if len(line.text) >= 40 and not line.bold:
+                prose_sizes[round(line.size, 1)] += len(line.text)
+        images = [pdf.Rect(image["bbox"]) * page.rotation_matrix for image in page.get_image_info()]
+        scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, add)
+        summaries.append((body, images, frame))
 
-        typical_size = (prose_sizes or sizes).most_common(1)[0][0] if sizes else None
-        for number, (body, images, frame) in enumerate(summaries, start=1):
-            for heading in heading_candidates(body, bookmarks[number], typical_size, args.profile):
-                followers = [line.bounds for line in body if line is not heading]
-                if not has_follower(heading, followers + images):
-                    add("heading-isolated", heading.text, page=number)
-                    break
-            if args.profile == "book":
-                book_distinction(body, bookmarks[number], typical_size, frame, number, add)
+    typical_size = (prose_sizes or sizes).most_common(1)[0][0] if sizes else None
+    for number, (body, images, frame) in enumerate(summaries, start=1):
+        for heading in heading_candidates(body, bookmarks[number], typical_size, args.profile):
+            followers = [line.bounds for line in body if line is not heading]
+            if not has_follower(heading, followers + images):
+                add("heading-isolated", heading.text, page=number)
+                break
+        if args.profile == "book":
+            book_distinction(body, bookmarks[number], typical_size, frame, number, add)
 
     return dict(pdf=str(args.pdf), pages=len(summaries), fonts=fonts, findings=findings)
 
@@ -463,9 +491,10 @@ def table_rule_collision(pdf, page, frame):
                     glyphs.extend(pdf.Rect(char["bbox"]) * rotation for char in span["chars"]
                                   if char["c"].isalnum())
 
+    intervals = VerticalIntervals((box.y0 + .5, box.y1 - .5) for box in glyphs)
     for left, right, y in candidates:
-        hits = [box.x0 for box in glyphs if left <= box.x0 and box.x1 <= right
-                and box.y0 + .5 < y < box.y1 - .5]
+        hits = [glyphs[i].x0 for i in intervals.overlaps(y, y)
+                if left <= glyphs[i].x0 and glyphs[i].x1 <= right]
         if hits and max(hits) - min(hits) >= .15 * (right - left):
             return y
     return None
@@ -544,8 +573,14 @@ def scan_page(pdf, page, number, frame, trim, lines, body, images, args, heads, 
             page=number, severity="error")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+class LayoutOptionsParser(argparse.ArgumentParser):
+    def error(self, message):
+        raise ValueError(message)
+
+
+def layout_options(argv=None):
+    parser_type = argparse.ArgumentParser if argv is None else LayoutOptionsParser
+    parser = parser_type(description=__doc__)
     parser.add_argument("pdf", type=Path)
     parser.add_argument("--profile", choices=PROFILES, default="report")
     paper = parser.add_mutually_exclusive_group()
@@ -576,7 +611,7 @@ def main():
                         help="Minimum type size in detected table cells (default: 8 pt)")
     parser.add_argument("--strict", action="store_true", help="Fail on review warnings as well as errors")
     parser.add_argument("--json", action="store_true", help="Emit a machine-readable report")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.profile != "latex-preprint" and (args.anonymous or args.abstract_label != "Abstract"):
         parser.error("--anonymous and --abstract-label apply to the LaTeX preprint.")
     if args.paper and args.profile in FIXED_PAPER:
@@ -597,6 +632,11 @@ def main():
             parser.error("Only one --expect-head is allowed per page.")
         heads[number] = normalize(text)
 
+    return parser, args, heads
+
+
+def main():
+    parser, args, heads = layout_options()
     try:
         import pymupdf
     except ImportError as error:

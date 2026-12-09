@@ -5,6 +5,8 @@ if not __debug__:
 
 import argparse
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -46,6 +48,7 @@ GROUPS = {
 def arguments():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--group', action='append', choices=GROUPS, help='select a group; repeat for several')
+    parser.add_argument('--jobs', type=int, help='maximum concurrent groups (default: up to 4)')
     parser.add_argument('--json', action='store_true', help='emit {counts, results}')
     parser.add_argument('--outputs', type=Path, help='inspect general benchmark outputs; defaults to general group')
     parser.add_argument('--python', help='Python with optional PDF libraries; default: this interpreter')
@@ -58,6 +61,8 @@ def arguments():
     for exe in ('qpdf', 'pdfsig', 'pdftoppm', 'pdftotext', 'node', 'openssl', 'opendataloader', 'tex'):
         parser.add_argument('--' + exe, help=f'{exe} executable override in supporting groups')
     args = parser.parse_args()
+    if args.jobs is not None and args.jobs < 1:
+        parser.error('--jobs must be at least 1')
     if args.outputs and args.group and 'general' not in args.group:
         parser.error('--outputs requires the general group')
     return args
@@ -106,17 +111,30 @@ def run_group(group, args):
         return [dict(group=group, name='runner', status='fail', detail=detail)]
 
 
+def git_metadata():
+    try:
+        commit = subprocess.check_output(['git', 'rev-parse', '--verify', 'HEAD'], cwd=ROOT,
+                                         stderr=subprocess.DEVNULL, text=True).strip()
+        status = subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT,
+                                         stderr=subprocess.DEVNULL, text=True)
+    except (OSError, subprocess.CalledProcessError):
+        return {}
+    return dict(git_commit=commit, git_dirty=bool(status))
+
+
 def main():
     args = arguments()
     selected = args.group or (['general'] if args.outputs else list(GROUPS))
-    rows = []
-    for group in dict.fromkeys(selected):
-        rows.extend(run_group(group, args))
+    groups = list(dict.fromkeys(selected))
+    jobs = args.jobs or (min(4, os.cpu_count() or 1) if len(groups) > 1 else 1)
+    metadata = git_metadata() if args.json else {}
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        rows = [row for batch in pool.map(partial(run_group, args=args), groups) for row in batch]
     totals = Counter(row['status'] for row in rows)
     counts = {key: totals[key] for key in ('pass', 'fail', 'skip')}
     counts['total'] = len(rows)
     if args.json:
-        print(json.dumps(dict(counts=counts, results=rows), indent=2))
+        print(json.dumps(dict(counts=counts, results=rows, **metadata), indent=2))
     else:
         for row in rows:
             print(f"{row['status'].upper():4} {row['group']}/{row['name']}  {row['detail']}")

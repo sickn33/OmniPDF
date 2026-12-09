@@ -90,7 +90,13 @@ def read_brief(inputs, args, ast, nodes, inline_text, actual_paper):
     inputs.brief = {"sha256": sha256(data), "specification": brief, "paper": actual_paper, "images": images}
 
 
-def assess_brief(inputs, args, document, ast, nodes, inline_text, text, structure, source_report, chart_report):
+def figure_tags(document):
+    return Counter(document.xref_get_key(xref, "Alt")[1] for xref in range(1, document.xref_length())
+                   if document.xref_get_key(xref, "S") == ("name", "/Figure"))
+
+
+def assess_brief(inputs, args, document, ast, nodes, inline_text, text, structure, source_report, chart_report,
+                 *, tags=None, page_text=None):
     brief = inputs.brief["specification"]
     results = []
 
@@ -141,7 +147,7 @@ def assess_brief(inputs, args, document, ast, nodes, inline_text, text, structur
     if required := brief.get("required_text"):
         has_toc = bool(ast["meta"].get("omni-toc"))
         flows = body_lines(document, text, args.profile, args.paper, has_toc,
-                           toc_annotations(structure), note_patterns(ast, nodes, inline_text))
+                           toc_annotations(structure), note_patterns(ast, nodes, inline_text), page_text=page_text)
         # Use the same reading-order candidates as the source-fidelity check.
         for anchor, count in Counter(map(normalized, required)).items():
             expression = r"(?<!\w)" + r"\s+".join(map(word_pattern, anchor.split())) + r"(?!\w)"
@@ -152,8 +158,10 @@ def assess_brief(inputs, args, document, ast, nodes, inline_text, text, structur
         result("required_charts", name, observed_charts[name] >= count, observed=observed_charts[name], minimum=count)
     for name, pin in brief.get("chart_data_sha256", {}).items():
         result("chart_data_sha256", pin, True, chart=name)
-    tags = Counter(document.xref_get_key(xref, "Alt")[1] for xref in range(1, document.xref_length())
-                   if document.xref_get_key(xref, "S") == ("name", "/Figure")) if inputs.brief["images"] else Counter()
+    if tags is None and inputs.brief["images"]:
+        tags = figure_tags(document)
+        tags.subtract(item["alt"] for item in chart_report["assets"] if item["figure_tag"] == "verified")
+        tags.subtract(item["alt"] for item in inputs.math)
     for reference, alt in inputs.brief["images"]:
         result("required_images", reference, tags[alt] > 0, alternative=alt)
         tags[alt] -= 1

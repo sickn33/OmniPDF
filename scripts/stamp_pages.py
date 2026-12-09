@@ -4,7 +4,6 @@ from io import BytesIO
 import math
 from pathlib import Path
 import re
-import shutil
 import tempfile
 
 try:
@@ -13,6 +12,7 @@ except ModuleNotFoundError as error:
     raise SystemExit("Run this helper with a Python environment containing pikepdf. "
                      "Text and Bates modes also need ReportLab.") from error
 
+from publish_pdf import publish_new
 from rewrite_pdf import check_rewrite_eligibility
 
 
@@ -380,22 +380,14 @@ def stamp(args):
             place(document.pages[number - 1], art, opacity_state, args, figure)
 
         # Finish and reopen the derivative before publishing it to a fresh destination.
-        with tempfile.TemporaryFile() as staging:
+        with tempfile.TemporaryDirectory(dir=args.output.parent, prefix='.omnipdf-stamp-') as scratch:
+            staging = Path(scratch) / 'complete.pdf'
             document.save(staging, min_version='1.4' if image or opacity_state is not None else '',
                           compress_streams=False, stream_decode_level=pdf.StreamDecodeLevel.none)
-            staging.seek(0)
             with pdf.open(staging) as reopened:
                 if len(reopened.pages) != len(document.pages):
                     raise ValueError('Unexpected output page count')
-            staging.seek(0)
-            destination = args.output.open('xb')
-            try:
-                with destination:
-                    shutil.copyfileobj(staging, destination)
-                    destination.flush()
-            except BaseException:
-                args.output.unlink(missing_ok=True)
-                raise
+            publish_new(staging, args.output)
 
 
 def main():

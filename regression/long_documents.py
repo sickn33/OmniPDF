@@ -1,5 +1,7 @@
 """Publish paired long-document trials and measure revision preservation."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 import hashlib
 import json
 import os
@@ -9,12 +11,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from threading import Lock
 from time import perf_counter
 import unicodedata
 
 from long_document_sources import preprint_source, report_source, thesis_source
 
 ROOT = Path(__file__).resolve().parents[1]
+# PyMuPDF requires serial access within this process. Renderer subprocesses run concurrently.
+PDF_LOCK = Lock()
 PROFILES = {
     "report": ("typst", ("--profile", "report", "--running-head"), (15, 20)),
     "preprint": ("tectonic", ("--anonymous",), (6, 10)),
@@ -116,7 +121,8 @@ def build_variant(profile, directory, revised):
     require(qa["status"] == "ready-for-visual-review" and qa["candidate_sha256"] == digest(output),
             "The publication report does not match the candidate.")
     require(limits[0] <= qa["pages"] <= limits[1], f"{profile} produced {qa['pages']} pages, expected {limits}.")
-    independent = independent_checks(profile, output, plan)
+    with PDF_LOCK:
+        independent = independent_checks(profile, output, plan)
     return {
         "pdf_sha256": qa["candidate_sha256"], "source_sha256": qa["source_sha256"],
         "pages": qa["pages"], "engine": engine, "tools": qa["tools"],
@@ -148,6 +154,22 @@ def run_trial(profile, output):
     return f"{base['pages']} then {revision['pages']} pages, two accepted builds, independent content checks passed"
 
 
+def check_profile(profile, output):
+    engine, _, _ = PROFILES[profile]
+    names = [engine, "qpdf", "pdftotext", "pdffonts", "pdfinfo"]
+    if profile != "preprint":
+        names.append("pandoc")
+    missing = [name for name in names if not tool(name)]
+    if missing:
+        status, detail = "skip", "Missing " + ", ".join(missing)
+    else:
+        try:
+            status, detail = "pass", run_trial(profile, output)
+        except (OSError, ValueError, ImportError, KeyError, subprocess.SubprocessError) as error:
+            status, detail = "fail", str(error)
+    return {"name": profile, "status": status, "detail": detail}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", choices=PROFILES, action="append")
@@ -158,25 +180,12 @@ def main():
     if args.tex:
         os.environ["OMNIPDF_TECTONIC"] = args.tex
     cases = args.case or tuple(PROFILES)
-    results = []
     with tempfile.TemporaryDirectory(prefix="omnipdf-long-") as ephemeral:
         output = args.output_dir.resolve() if args.output_dir else Path(ephemeral)
         if args.output_dir:
             output.mkdir()
-        for profile in dict.fromkeys(cases):
-            engine, _, _ = PROFILES[profile]
-            names = [engine, "qpdf", "pdftotext", "pdffonts", "pdfinfo"]
-            if profile != "preprint":
-                names.append("pandoc")
-            missing = [name for name in names if not tool(name)]
-            if missing:
-                status, detail = "skip", "Missing " + ", ".join(missing)
-            else:
-                try:
-                    status, detail = "pass", run_trial(profile, output)
-                except (OSError, ValueError, ImportError, KeyError, subprocess.SubprocessError) as error:
-                    status, detail = "fail", str(error)
-            results.append({"name": profile, "status": status, "detail": detail})
+        with ThreadPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool:
+            results = list(pool.map(partial(check_profile, output=output), dict.fromkeys(cases)))
     if args.json:
         print(json.dumps(results, indent=2))
     else:

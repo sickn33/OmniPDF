@@ -1,12 +1,75 @@
 """Extract reviewable brand candidates from a site's HTML."""
 import argparse
 from collections import Counter
+from functools import partial
+from http.client import HTTPConnection, HTTPSConnection
 from html.parser import HTMLParser
+import ipaddress
 import json
 from pathlib import Path
 import re
+import socket
 from urllib.parse import urljoin, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPHandler, HTTPSHandler, HTTPRedirectHandler, ProxyHandler, Request, build_opener
+
+
+def validate_url(url):
+    parts = urlsplit(url)
+    if parts.scheme not in {"https", "http"} or not parts.hostname or parts.username is not None:
+        raise ValueError("Supply an HTTP or HTTPS website URL without credentials.")
+
+
+def public_connection(address, timeout, source_address):
+    endpoints = socket.getaddrinfo(*address, type=socket.SOCK_STREAM)
+    for _, _, _, _, endpoint in endpoints:
+        ip = ipaddress.ip_address(endpoint[0])
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        if (not ip.is_global or ip.is_multicast or ip.is_reserved
+                or isinstance(ip, ipaddress.IPv6Address) and ip.is_site_local):
+            raise ValueError("Website destinations must use public IP addresses.")
+    last_error = OSError("No address found for website.")
+    for family, kind, protocol, _, endpoint in endpoints:
+        sock = socket.socket(family, kind, protocol)
+        try:
+            sock.settimeout(timeout)
+            if source_address:
+                sock.bind(source_address)
+            sock.connect(endpoint)
+            return sock
+        except OSError as error:
+            sock.close()
+            last_error = error
+    raise last_error
+
+
+class PublicConnections(HTTPHandler, HTTPSHandler):
+    @staticmethod
+    def connection(cls, *args, **kwargs):
+        connection = cls(*args, **kwargs)
+        connection._create_connection = public_connection
+        return connection
+
+    def http_open(self, request):
+        return self.do_open(partial(self.connection, HTTPConnection), request)
+
+    def https_open(self, request):
+        return self.do_open(partial(self.connection, HTTPSConnection), request)
+
+
+class PublicRedirects(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        # urllib reads the redirect body before following it. Closing the HTTP
+        # response first makes that read return EOF without consuming the body.
+        fp.close()
+        validate_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def open_website(url):
+    validate_url(url)
+    opener = build_opener(ProxyHandler({}), PublicConnections(), PublicRedirects())
+    return opener.open(Request(url, headers={"User-Agent": "OmniPDF brand draft"}), timeout=15)
 
 
 class PageSignals(HTMLParser):
@@ -65,10 +128,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.url:
-            url = urlsplit(args.url)
-            if url.scheme not in {"https", "http"} or not url.netloc or url.username:
-                raise ValueError("Supply an HTTP or HTTPS website URL without credentials.")
-            with urlopen(Request(args.url, headers={"User-Agent": "OmniPDF brand draft"}), timeout=15) as response:
+            with open_website(args.url) as response:
                 data = response.read(2_000_001)
                 location = response.geturl()
                 encoding = response.headers.get_content_charset() or "utf-8"

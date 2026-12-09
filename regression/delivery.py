@@ -57,6 +57,17 @@ def run_trial(work):
     verified = invoke(*delivery)
     assert verified.returncode == 0, verified.stderr
     assert json.loads(verified.stdout)["pdf_sha256"] == sha
+    invalid_path = work / "invalid-qa.json"
+    for name in report["checks"]:
+        checks = {**report["checks"], name: {"status": "pending"}}
+        invalid_path.write_text(json.dumps({**report, "checks": checks}), encoding="utf-8")
+        probe = invoke(delivery[0], final, invalid_path, *delivery[3:])
+        assert probe.returncode == 1 and name in probe.stderr, probe.stderr
+    checks = dict(report["checks"])
+    del checks["page_count"]
+    invalid_path.write_text(json.dumps({**report, "checks": checks}), encoding="utf-8")
+    probe = invoke(delivery[0], final, invalid_path, *delivery[3:])
+    assert probe.returncode == 1 and "successful publication build" in probe.stderr, probe.stderr
     stale = work / "stale.pdf"
     stale.write_bytes(final.read_bytes() + b"\n% stale candidate\n")
     probe = invoke(delivery[0], stale, *delivery[2:])

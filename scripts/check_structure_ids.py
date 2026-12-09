@@ -16,6 +16,10 @@ def audit(document, repair, expected, show):
     ids = {}
     while pending:
         node = pending.pop()
+        if isinstance(node, pdf.Array) and node.is_indirect:
+            if node.objgen in seen:
+                raise ValueError("Repeated indirect array in structure tree")
+            seen.add(node.objgen)
         if isinstance(node, pdf.Array):
             pending.extend(node)
         elif isinstance(node, pdf.Dictionary) and "/S" in node:

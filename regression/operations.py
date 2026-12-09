@@ -154,6 +154,15 @@ def page_test(folder):
     with fitz.open(cropped) as result:
         assert result[0].rect == fitz.Rect(0, 0, 70, 220) and result[0].rotation == 90
         assert 'ROTATED-ONE' in result[0].get_text() and 'ROTATED-TWO' not in result[0].get_text()
+    scaled, scaled_crop = folder / 'scaled.pdf', folder / 'scaled-crop.pdf'
+    with fitz.open(rotated) as document:
+        document.xref_set_key(document[0].xref, 'UserUnit', '2')
+        document.save(scaled)
+    command(sys.executable, SCRIPTS / 'page_ops.py', 'crop', scaled, scaled_crop,
+            '--page', '1', '--rect', '460', '50', '600', '490')
+    with fitz.open(scaled_crop) as result:
+        assert result[0].cropbox == fitz.Rect(45, 80, 265, 150)
+        assert result[0].rect == fitz.Rect(0, 0, 140, 440)
     return 'Blank position, visible crop and A4 dimensions on normal and rotated pages, 2-up/4-up cell positions and booklet pagination checked'
 
 
@@ -464,6 +473,28 @@ def editing_test(folder):
     command(*edit, 'text', source, rejected, '--page', '1',
             '--old', 'Neighbor stays first', '--new', 'Still first', '--font', 'helv', '--max-width', '200', expected=1)
     assert not rejected.exists()
+    crowded, collision = folder / 'crowded.pdf', folder / 'collision.pdf'
+    with fitz.open() as doc:
+        page = doc.new_page()
+        page.insert_text((60, 75), 'Adjacent line', fontsize=10)
+        page.insert_text((60, 99), 'OLD', fontname='cour', fontsize=20)
+        doc.save(crowded)
+    failure = subprocess.run([*edit, 'text', crowded, collision, '--page', '1', '--old', 'OLD',
+                              '--new', 'ÉTÉ', '--font', 'helv', '--max-width', '100'],
+                             capture_output=True, timeout=30)
+    assert failure.returncode == 1 and b'overlaps another text span' in failure.stderr, failure.stderr
+    assert not collision.exists()
+    for x, page_width in ((2, 100), (85, 100)):
+        source_edge = folder / f'edge-{x}.pdf'
+        with fitz.open() as doc:
+            page = doc.new_page(width=page_width, height=140)
+            page.insert_text((x, 75), 'I', fontsize=40)
+            doc.save(source_edge)
+        failure = subprocess.run([*edit, 'text', source_edge, collision, '--page', '1',
+                                  '--old', 'I', '--new', 'f', '--font', 'tiit', '--max-width', '100'],
+                                 capture_output=True, timeout=30)
+        assert failure.returncode == 1 and b'visible page' in failure.stderr, failure.stderr
+        assert not collision.exists()
     with fitz.open(edited) as doc:
         assert doc[0].get_pixmap().pixel(110, 170) == (0, 0, 255)
         assert 'NEW TOKEN' in doc[0].get_text() and 'OLD TOKEN' not in doc[0].get_text()

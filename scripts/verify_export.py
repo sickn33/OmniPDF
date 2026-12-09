@@ -125,7 +125,38 @@ def positions(pdf):
     return root.findall(".//{*}page")
 
 
-def source_cells(page, boxes, region, positioned, columns):
+def page_cell_reader(page):
+    """Reuse whole text lines and delegate partial-line selection to PyMuPDF."""
+    textpage = page.get_textpage()
+    lines = []
+    for block in textpage.extractRAWDICT()["blocks"]:
+        for line in block.get("lines", []):
+            chars = [char for span in line["spans"] for char in span["chars"]]
+            if not chars:
+                continue
+            bounds = [char["bbox"] for char in chars]
+            # Pad for float rounding and route edge-touching glyphs to get_textbox.
+            x0 = min(box[0] for box in bounds) - .01
+            y0 = min(box[1] for box in bounds) - .01
+            x1 = max(box[2] for box in bounds) + .01
+            y1 = max(box[3] for box in bounds) + .01
+            lines.append((x0, y0, x1, y1, "".join(char["c"] for char in chars)))
+
+    def read(cell):
+        left, top, right, bottom = cell
+        parts = []
+        for x0, y0, x1, y1, text in lines:
+            if right <= x0 or bottom <= y0 or left >= x1 or top >= y1:
+                continue
+            if left > x0 or top > y0 or right < x1 or bottom < y1:
+                return normalized(page.get_textbox(cell, textpage=textpage))
+            parts.append(text)
+        return normalized("\n".join(parts))
+
+    return read
+
+
+def source_cells(page, boxes, region, positioned, columns, read_cell):
     from pymupdf import Rect
 
     if (page.rotation or abs(float(positioned.attrib["width"]) - page.rect.width) > 1
@@ -140,7 +171,7 @@ def source_cells(page, boxes, region, positioned, columns):
         raise ExtractionError(f"Expected a complete {columns}-column grid with no merged cells.")
     x_edges = [cell[0] for cell in boxes[0]]
     y_edges = [row[0][1] for row in boxes]
-    values = [[normalized(page.get_textbox(cell)) for cell in row] for row in boxes]
+    values = [[read_cell(cell) for cell in row] for row in boxes]
     independent = [[[] for _ in row] for row in boxes]
     for word in positioned.findall(".//{*}word"):
         box = Rect(*(float(word.attrib[edge]) for edge in ("xMin", "yMin", "xMax", "yMax")))
@@ -195,12 +226,15 @@ def source_rows(pdf, spec=None):
                 raise ExtractionError("PyMuPDF and Poppler disagree on the PDF page count.")
             header, rows, locations = None, [], []
             regions = defaultdict(list)
+            page = None
             for part in spec["parts"]:
                 page_number, table_number = part["page"], part.get("table", 1)
                 location = f"PDF page {page_number}, table {table_number}"
                 if page_number > len(document):
                     raise ExtractionError(f"{location}: source page is missing.")
-                page = document[page_number - 1]
+                if page is None or page.number != page_number - 1:
+                    page = document[page_number - 1]
+                    read_cell = page_cell_reader(page)
                 if "grid" in part:
                     x, y = part["grid"]["x"], part["grid"]["y"]
                     region = (x[0], y[0], x[-1], y[-1])
@@ -213,7 +247,7 @@ def source_rows(pdf, spec=None):
                     table = tables[table_number - 1]
                     boxes, region = [row.cells for row in table.rows], table.bbox
                 try:
-                    values = source_cells(page, boxes, region, positioned[page_number - 1], spec["columns"])
+                    values = source_cells(page, boxes, region, positioned[page_number - 1], spec["columns"], read_cell)
                 except ExtractionError as error:
                     raise ExtractionError(f"{location}: {error}") from error
                 if part.get("header", True):
@@ -331,6 +365,10 @@ def read_workbook(path, height, width):
         sheet = book.active
         if sheet.sheet_state != "visible" or sheet.merged_cells.ranges:
             raise ValueError("The XLSX worksheet is hidden or contains merged cells.")
+        if any(row.hidden and 1 <= row.index <= height for row in sheet.row_dimensions.values()):
+            raise ValueError("The verified XLSX grid contains hidden rows.")
+        if any(col.hidden and col.min <= width and col.max >= 1 for col in sheet.column_dimensions.values()):
+            raise ValueError("The verified XLSX grid contains hidden columns.")
         if (sheet.max_row, sheet.max_column) != (height, width):
             raise ValueError(f"XLSX grid has {sheet.max_row} rows by {sheet.max_column} columns, expected {height} by {width}.")
         result = []

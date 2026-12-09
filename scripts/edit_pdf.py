@@ -28,7 +28,7 @@ def link_state(link):
                         for key, value in link.items() if key not in {'xref', 'id'}))
 
 
-def replacement_links(page, old_box, new_box):
+def replacement_links(page, old_box, new_box, text_end):
     document = page.parent
     expected, replacements = Counter(), []
     for link in page.get_links():
@@ -45,7 +45,7 @@ def replacement_links(page, old_box, new_box):
                     or document.xref_get_key(xref, 'A/IsMap')[0] != 'null'
                     or any(abs(a - b) > 1 for a, b in zip(area, old_box))):
                 raise ValueError('The edit intersects a link whose action, styling, or structure cannot be preserved. Edit the native source.')
-            link = {'kind': pdf.LINK_URI, 'from': pdf.Rect(area.x0, area.y0, new_box.x1, area.y1), 'uri': link['uri']}
+            link = {'kind': pdf.LINK_URI, 'from': pdf.Rect(area.x0, area.y0, text_end, area.y1), 'uri': link['uri']}
             replacements.append(link)
         elif area.intersects(new_box):
             raise ValueError('The replacement would overlap a different link.')
@@ -106,9 +106,18 @@ def replace_span(page, old, new, fontname, width):
         raise ValueError('The selected font cannot encode the replacement')
     advance = font.text_length(new, fontsize=span['size'])
     box = pdf.Rect(span['bbox'])
-    limit = pdf.Rect(box.x0, box.y0, box.x0 + advance, box.y1)
+    x, baseline = span['origin']
+    size = span['size']
+    # Measure ink with the same PDF text writer as the final edit. Glyphs such
+    # as accented capitals can extend beyond the font's nominal line metrics.
+    with pdf.open() as probe:
+        sample = probe.new_page(width=page.rect.width, height=page.rect.height)
+        sample.insert_text(span['origin'], new, fontname=fontname, fontsize=size)
+        ink = pdf.Rect(sample.get_bboxlog()[-1][1])
+    limit = pdf.Rect(min(x, ink.x0), min(ink.y0, baseline - size * font.ascender),
+                     max(x + advance, ink.x1), max(ink.y1, baseline - size * font.descender))
     check_area(page, span, trace, width, limit, other_spans)
-    expected_links, replacements = replacement_links(page, box, limit)
+    expected_links, replacements = replacement_links(page, box, limit, x + advance)
     page.add_redact_annot(box, fill=False, cross_out=False)
     page.apply_redactions(images=0, graphics=0)
     page.insert_text(span['origin'], new, fontname=fontname, fontsize=span['size'],

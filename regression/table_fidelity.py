@@ -325,6 +325,58 @@ def table_inventory_cases(folder):
     return "Added and duplicated tables are reported with their shape and inventory counts"
 
 
+def draw_grid(page, top, rows):
+    for x in (80, 160, 240):
+        page.draw_line((x, top), (x, top + 20 * len(rows)))
+    for index in range(len(rows) + 1):
+        y = top + index * 20
+        page.draw_line((80, y), (240, y))
+    for index, row in enumerate(rows):
+        for column, value in enumerate(row):
+            page.insert_text((84 + column * 80, top + 15 + index * 20), value)
+
+
+def partially_tagged_tables(folder):
+    import pymupdf
+
+    source = folder / "mixed-tables.md"
+    source.write_text(SINGLE, encoding="utf-8")
+    ast = manuscript_ast(source)
+    typst = folder / "mixed-tables.typ"
+    typst.write_text('#table(columns: 2, table.header([ID], [Amount]), [A], [100], [B], [200])')
+    original = typst.with_suffix(".pdf")
+    subprocess.run([executable_path("typst"), "compile", typst, original], check=True, timeout=30)
+    for same_page in (True, False):
+        output = folder / f"mixed-{same_page}.pdf"
+        with pymupdf.open(original) as doc:
+            page = doc[0] if same_page else doc.new_page()
+            draw_grid(page, 400, [("City", "Count"), ("Rome", "3")])
+            doc.save(output)
+        report = compare(output, ast)
+        if ([f["code"] for f in report["findings"]] != ["table-extra"]
+                or report["tables"][0]["extractor"] != "tagged"
+                or report["tables"][1]["page"] != (1 if same_page else 2)):
+            raise ValueError(report)
+    return "Extra ruled table detected beside a tagged table and on a separate page"
+
+
+def adjacent_geometric_tables(folder):
+    import pymupdf
+
+    source = folder / "adjacent.md"
+    source.write_text(SINGLE + "\nBetween tables.\n\n" + SECOND, encoding="utf-8")
+    path = source.with_suffix(".pdf")
+    with pymupdf.open() as doc:
+        for body in ([("A", "100")], [("B", "200")], [("C", "900"), ("D", "950")]):
+            draw_grid(doc.new_page(), 90, [("ID", "Amount"), *body])
+        doc.save(path)
+    report = compare(path, manuscript_ast(source))
+    if [t["rows_verified"] for t in report["tables"]] != [3, 3] or any(
+            f["code"].startswith("table-") for f in report["findings"]):
+        raise ValueError(report)
+    return "Repeated header joined across a page break and distinct second table preserved"
+
+
 def csv_outside_inventory(folder, csv_path):
     """A partial CSV inventory reports untouched tables without failing the build."""
     src = folder / "csv-partial.typ"
@@ -399,6 +451,8 @@ def main():
             ("V9-masked-last-column", lambda: rendered_visibility(folder, crop=False)),
             ("V10-cropped-last-column", lambda: rendered_visibility(folder, crop=True)),
             ("table inventory of added tables", lambda: table_inventory_cases(folder)),
+            ("partially tagged tables", lambda: partially_tagged_tables(folder)),
+            ("adjacent geometric tables", lambda: adjacent_geometric_tables(folder)),
             ("table structural proof", lambda: structural_proof(folder)),
             ("partially verified table", lambda: complex_cell(folder)),
             ("distinct link annotations", lambda: link_occurrences(folder)),

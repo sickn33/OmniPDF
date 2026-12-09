@@ -5,7 +5,7 @@ from statistics import median
 from types import SimpleNamespace
 import unicodedata
 
-from check_layout import page_frame
+from check_layout import VerticalIntervals, page_frame
 from table_fidelity import INLINE_REVIEW, assess_tables, normalized, source_table, table_inventory
 
 
@@ -151,12 +151,34 @@ def footnote_regions(lines, patterns, bottom):
     return confirmed, ambiguous
 
 
-def body_lines(document, layout_text, profile, paper, has_toc, toc_objects, notes):
-    from pymupdf import Rect, TEXTFLAGS_DICT, TEXT_PRESERVE_IMAGES
+class PageText:
+    """Share one text extraction per page across publication checks."""
 
+    def __init__(self):
+        self.blocks = {}
+        self.annotations = {}
+
+    def read(self, page, links=None):
+        from pymupdf import TEXTFLAGS_DICT, TEXT_PRESERVE_IMAGES
+
+        number = page.number
+        if number not in self.blocks:
+            textpage = page.get_textpage(flags=TEXTFLAGS_DICT & ~TEXT_PRESERVE_IMAGES)
+            self.blocks[number] = textpage.extractDICT()["blocks"]
+            if links is None:
+                links = [link for link in page.get_links() if link.get("uri")]
+            self.annotations[number] = page_annotations(page, links, textpage) if links else []
+        return self.blocks[number]
+
+
+def body_lines(document, layout_text, profile, paper, has_toc, toc_objects, notes, *, page_text=None,
+               sort_orders=(False, True)):
+    from pymupdf import Rect
+
+    page_text = page_text or PageText()
     args = SimpleNamespace(profile=profile, paper=paper, gallery=False, margins=None)
     weasy = document.metadata.get("producer", "").startswith("WeasyPrint")
-    orderings = (([], []), ([], []))
+    orderings = [([], []) for _ in sort_orders]
     layout_pages = layout_text.split("\f")
     for number, page in enumerate(document, 1):
         _, (top, right, bottom, left) = page_frame(args, page.rect, number, weasy)
@@ -166,13 +188,16 @@ def body_lines(document, layout_text, profile, paper, has_toc, toc_objects, note
         # Poppler retains the soft hyphen. Only reattach it on matching lines.
         poppler_hyphens = Counter(normalized(line) for line in layout_page.splitlines()
                                   if line.rstrip().endswith("\u00ad"))
-        for sort, (output, tentative) in zip((False, True), orderings):
+        rotation = page.rotation_matrix
+        for sort, (output, tentative) in zip(sort_orders, orderings):
             soft_breaks = poppler_hyphens.copy()
-            blocks = page.get_text("dict", sort=sort, flags=TEXTFLAGS_DICT & ~TEXT_PRESERVE_IMAGES)["blocks"]
+            blocks = page_text.read(page)
+            if sort:
+                blocks = sorted(blocks, key=lambda block: (block["bbox"][3], block["bbox"][0]))
             lines = []
             for block in blocks:
                 for line in block.get("lines", ()):
-                    box = Rect(line["bbox"]) * page.rotation_matrix
+                    box = Rect(line["bbox"]) * rotation
                     middle = (box.y0 + box.y1) / 2
                     if not top - 1 <= middle <= bottom + 1:
                         continue
@@ -194,6 +219,15 @@ def body_lines(document, layout_text, profile, paper, has_toc, toc_objects, note
     return orderings
 
 
+def cjk_break(left, right):
+    if not right or (left.isascii() and right.isascii()):
+        return False
+    wide = any(unicodedata.east_asian_width(char) in {"W", "F"} for char in (left, right))
+    return (wide and unicodedata.category(left) not in {"Ps", "Pi"}
+            and unicodedata.category(right) not in {"Pe", "Pf", "Po", "Mn", "Mc"}
+            and right not in "ー々ぁぃぅぇぉっゃゅょァィゥェォッャュョ")
+
+
 def word_pattern(word):
     parts = []
     for index, char in enumerate(word):
@@ -202,6 +236,8 @@ def word_pattern(word):
         if char in "-‐" and index and word[index - 1].isalnum() and following.isalnum():
             # Keep source hyphens, including those in hyphenated identifiers.
             literal = rf"(?:{literal}|[-‐]\n)"
+        elif cjk_break(char, following):
+            literal += r"\n?"
         elif char.isalpha() and following.isalpha():
             literal += r"(?:[-‐\u00ad]\n)?"
         parts.append(literal)
@@ -241,39 +277,49 @@ def assess_prose(anchors, lines, tentative):
     return findings
 
 
-def annotated_links(document):
+def annotated_links(document, page_text=None):
     """Recover the text covered by each URI annotation, at glyph granularity."""
-    from pymupdf import TEXTFLAGS_RAWDICT, TEXT_PRESERVE_IMAGES
+    page_text = page_text or PageText()
 
     annotations = []
-    for number, page in enumerate(document, 1):
-        links = [link for link in page.get_links() if link.get("uri")]
-        if not links:
-            continue
-        blocks = page.get_text("rawdict", flags=TEXTFLAGS_RAWDICT & ~TEXT_PRESERVE_IMAGES)["blocks"]
-        lines = [line for block in blocks for line in block.get("lines", ())]
-        seen = set()
-        for link in sorted(links, key=lambda item: (item["from"].y0, item["from"].x0)):
-            box = link["from"]
-            identity = (link["uri"], tuple(round(coord, 2) for coord in box))
-            if identity in seen:
+    for page in document:
+        if page.number not in page_text.annotations:
+            links = [link for link in page.get_links() if link.get("uri")]
+            if not links:
                 continue
-            seen.add(identity)
-            parts = []
-            for line in lines:
-                x0, y0, x1, y1 = line["bbox"]
-                if x0 >= box.x1 or x1 <= box.x0 or y0 >= box.y1 or y1 <= box.y0:
-                    continue
-                chars = []
-                for span in line["spans"]:
-                    for char in span["chars"]:
-                        left, top, right, bottom = char["bbox"]
-                        if (box.x0 - .2 <= (left + right) / 2 <= box.x1 + .2
-                                and box.y0 - 1 <= (top + bottom) / 2 <= box.y1 + 1):
-                            chars.append(char["c"])
-                if chars:
-                    parts.append("".join(chars))
-            annotations.append((link["uri"], normalized(" ".join(parts)), number, box))
+            page_text.read(page, links)
+        annotations.extend(page_text.annotations[page.number])
+    return annotations
+
+
+def page_annotations(page, links, textpage):
+    annotations = []
+    lines = [line for block in textpage.extractRAWDICT()["blocks"] for line in block.get("lines", ())]
+    intervals = VerticalIntervals((line["bbox"][1], line["bbox"][3]) for line in lines)
+    derotate = page.derotation_matrix
+    seen = set()
+    targets = [(link["from"] * derotate, link["uri"]) for link in links]
+    for box, uri in sorted(targets, key=lambda item: (item[0].y0, item[0].x0)):
+        identity = (uri, tuple(round(coord, 2) for coord in box))
+        if identity in seen:
+            continue
+        seen.add(identity)
+        parts = []
+        for index in intervals.overlaps(box.y0, box.y1):
+            line = lines[index]
+            x0, y0, x1, y1 = line["bbox"]
+            if x0 >= box.x1 or x1 <= box.x0 or y0 >= box.y1 or y1 <= box.y0:
+                continue
+            chars = []
+            for span in line["spans"]:
+                for char in span["chars"]:
+                    left, top, right, bottom = char["bbox"]
+                    if (box.x0 - .2 <= (left + right) / 2 <= box.x1 + .2
+                            and box.y0 - 1 <= (top + bottom) / 2 <= box.y1 + 1):
+                        chars.append(char["c"])
+            if chars:
+                parts.append("".join(chars))
+        annotations.append((uri, normalized(" ".join(parts)), page.number + 1, box))
     return annotations
 
 
@@ -292,7 +338,7 @@ def link_identity(target):
     return unicodedata.normalize("NFC", NON_ASCII_ESCAPE.sub(restore, target))
 
 
-def assess_links(document, ast, nodes, inline_text, manual):
+def assess_links(document, ast, nodes, inline_text, manual, page_text=None):
     links = []
     for node in nodes(ast["blocks"]):
         if node["t"] != "Link":
@@ -306,7 +352,7 @@ def assess_links(document, ast, nodes, inline_text, manual):
             links.append((target, label))
     if not links:
         return 0, []
-    annotations = annotated_links(document)
+    annotations = annotated_links(document, page_text)
     annotation_indices = {}
     identity_of = []
     for index, (target, _, _, _) in enumerate(annotations):
@@ -349,16 +395,25 @@ def assess_links(document, ast, nodes, inline_text, manual):
     return len(links) - len(problems), sorted(problems, key=lambda item: item["source_occurrence"])
 
 
-def source_checks(document, ast, nodes, inline_text, layout_text, *, profile="report", paper=None, structure_text="", key_column=None):
+def source_checks(document, ast, nodes, inline_text, layout_text, *, profile="report", paper=None,
+                  structure_text="", key_column=None, page_text=None):
+    page_text = page_text or PageText()
     anchors, tables, manual = inventory(ast, nodes, inline_text)
     checked = Counter()
     problems = []
     if anchors:
         has_toc = bool(ast.get("meta", {}).get("omni-toc"))
-        body = body_lines(document, layout_text, profile, paper, has_toc,
-                          toc_annotations(structure_text) if has_toc else (), note_patterns(ast, nodes, inline_text))
-        attempts = (assess_prose(anchors, lines, tentative) for lines, tentative in body)
-        prose = min(attempts, key=lambda items: (len(items), sum(item["assessment"] != "inconclusive" for item in items)))
+        toc = toc_annotations(structure_text) if has_toc else ()
+        notes = note_patterns(ast, nodes, inline_text)
+        def score_order(sort):
+            (body,) = body_lines(document, layout_text, profile, paper, has_toc, toc, notes,
+                                 page_text=page_text, sort_orders=(sort,))
+            return assess_prose(anchors, *body)
+
+        prose = score_order(False)
+        if prose:
+            prose = min(prose, score_order(True),
+                        key=lambda items: (len(items), sum(item["assessment"] != "inconclusive" for item in items)))
         checked.update(kind for kind, _ in anchors)
         checked.subtract(finding["kind"] for finding in prose)
         problems.extend(prose)
@@ -371,7 +426,7 @@ def source_checks(document, ast, nodes, inline_text, layout_text, *, profile="re
             checked["partially verified table rows"] += summary["rows_partially_verified"]
             problems.extend(findings)
             advisories.extend(warnings)
-    checked["external link destinations"], findings = assess_links(document, ast, nodes, inline_text, manual)
+    checked["external link destinations"], findings = assess_links(document, ast, nodes, inline_text, manual, page_text)
     problems.extend(findings)
     checked = +checked
     status = ("fail" if any(item["assessment"] != "inconclusive" for item in problems)

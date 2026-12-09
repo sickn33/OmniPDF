@@ -67,6 +67,10 @@ def collect_tables(root):
     seen = set()
     while stack:
         node, table, row = stack.pop()
+        if isinstance(node, pdf.Array) and node.is_indirect:
+            if node.objgen in seen:
+                raise ValueError("Repeated indirect array in structure tree")
+            seen.add(node.objgen)
         if isinstance(node, pdf.Array):
             stack.extend((child, table, row) for child in reversed(list(node)))
             continue

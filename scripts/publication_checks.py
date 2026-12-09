@@ -6,20 +6,20 @@ from pathlib import Path
 import re
 import shutil
 from statistics import median
-import sys
 
+from check_layout import inspect_document, layout_options
 from native_html import read_html
 from publish_pdf import publish_new
-from source_fidelity import inventory, normalized, source_checks
+from source_fidelity import PageText, inventory, normalized, source_checks
 from table_fidelity import assess_tables, csv_table, pandoc_table, table_inventory
-from authoring_brief import CHECKLISTS, assess_brief
+from authoring_brief import CHECKLISTS, assess_brief, figure_tags
 from authoring_config import digest
 from tool_runtime import probe_version, weasy_environment
 
 
-def figure_checks(document, figures):
-    tags = Counter(document.xref_get_key(xref, "Alt")[1] for xref in range(1, document.xref_length())
-                   if document.xref_get_key(xref, "S") == ("name", "/Figure"))
+def figure_checks(document, figures, *, tags=None):
+    if tags is None:
+        tags = figure_tags(document)
     assets = []
     for figure in figures:
         alt = figure["alt"]
@@ -30,8 +30,8 @@ def figure_checks(document, figures):
     return {"status": "pass" if all(item["figure_tag"] == "verified" for item in assets) else "fail", "assets": assets}
 
 
-def prose_advisories(document, manuscript, nodes, inline_text, profile):
-    from pymupdf import TEXTFLAGS_DICT, TEXT_PRESERVE_IMAGES
+def prose_advisories(document, manuscript, nodes, inline_text, profile, page_text=None):
+    page_text = page_text or PageText()
 
     if profile not in {"report", "book", "thesis", "scientific-article", "manual", "large-print"}:
         return []
@@ -39,7 +39,7 @@ def prose_advisories(document, manuscript, nodes, inline_text, profile):
     paragraphs = {text for kind, text in anchors if kind == "plain paragraphs" and len(text) > 140}
     findings = []
     for page in document:
-        for block in page.get_text("dict", flags=TEXTFLAGS_DICT & ~TEXT_PRESERVE_IMAGES)["blocks"]:
+        for block in page_text.read(page):
             lines = block.get("lines", [])
             if len(lines) < 3 or any(line["dir"] != (1.0, 0.0) for line in lines):
                 continue
@@ -120,26 +120,26 @@ def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text,
         # reviewer can re-read the clause results behind this verdict.
         checks["pdf_ua_1"]["report"] = {"file": args.validator_report.name, "sha256": validation["report_sha256"]}
 
-    command = [sys.executable, skill / "scripts" / "check_layout.py", candidate, "--strict", "--json",
-               "--profile", "latex-preprint" if engine == "tectonic" else args.profile]
+    options_argv = [str(candidate), "--profile", "latex-preprint" if engine == "tectonic" else args.profile]
     if args.paper:
-        command += ["--paper", args.paper]
+        options_argv += ["--paper", args.paper]
     if args.running_head:
-        command.append("--running-head")
+        options_argv.append("--running-head")
     if args.anonymous:
-        command.append("--anonymous")
+        options_argv.append("--anonymous")
     for option in ("allow_blank", "allow_missing_head", "expect_head"):
         for value in getattr(args, option):
-            command.extend(("--" + option.replace("_", "-"), str(value)))
-    layout_check = run(command, capture_output=True, check=False)
-    if not layout_check.stdout.strip():
-        raise ValueError(f"Unable to run the layout checks: {layout_check.stderr.strip()}")
-    report["layout"] = json.loads(layout_check.stdout)
-    report["layout"].pop("pdf", None)
-    report["layout"]["review_options"] = {name: getattr(args, name) for name in
-                                          ("allow_blank", "allow_missing_head", "expect_head", "anonymous")}
-    checks["layout"] = {"status": "fail" if layout_check.returncode else "pass"}
+            options_argv.extend(("--" + option.replace("_", "-"), str(value)))
+    _, options, heads = layout_options(options_argv)
     with pdf.open(candidate) as document:
+        try:
+            report["layout"] = inspect_document(pdf, document, options, heads)
+        except RuntimeError as error:
+            raise ValueError(f"Unable to run the layout checks: {error}") from error
+        report["layout"].pop("pdf", None)
+        report["layout"]["review_options"] = {name: getattr(args, name) for name in
+                                              ("allow_blank", "allow_missing_head", "expect_head", "anonymous")}
+        checks["layout"] = {"status": "fail" if report["layout"]["findings"] else "pass"}
         report["pages"] = len(document)
         if args.expect_pages:
             checks["page_count"]["observed"] = len(document)
@@ -151,7 +151,9 @@ def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text,
                     manual_html["HTML stylesheet effects and generated content"] += 1
             else:
                 manuscript = json.loads(ast.read_text(encoding="utf-8"))
-            report["visual_review"]["advisories"] = prose_advisories(document, manuscript, nodes, inline_text, args.profile)
+            page_text = PageText()
+            report["visual_review"]["advisories"] = prose_advisories(document, manuscript, nodes, inline_text,
+                                                                    args.profile, page_text)
             if csv_tables:
                 apply_csv_tables(manuscript, csv_tables)
             text = run([tool("pdftotext"), "-layout", candidate, "-"], capture_output=True).stdout
@@ -167,7 +169,8 @@ def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text,
                 structure = run([tool("pdfinfo"), "-enc", "UTF-8", "-struct-text", candidate],
                                 capture_output=True, check=False).stdout
             anchors = source_checks(document, manuscript, nodes, inline_text, text, profile=args.profile,
-                                    paper=args.paper, structure_text=structure, key_column=args.key_column)
+                                    paper=args.paper, structure_text=structure, key_column=args.key_column,
+                                    page_text=page_text)
             checks["source_anchors"] = anchors
             if native_html and manual_html:
                 anchors["manual_review"].update(manual_html)
@@ -185,17 +188,19 @@ def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text,
             for n, preference in enumerate(inputs.brand.get("editorial_preferences", ()), 1):
                 report["visual_review"]["checklist"].append(preference)
                 manual[f"brand: editorial preference {n}"] = 1
+            tags = figure_tags(document) if inputs.charts or inputs.math or (inputs.brief and inputs.brief["images"]) else Counter()
             if inputs.charts:
-                checks["charts"] = figure_checks(document, inputs.charts)
+                checks["charts"] = figure_checks(document, inputs.charts, tags=tags)
                 manual["chart legibility, data and captions"] = len(inputs.charts)
             if inputs.math:
-                equations = figure_checks(document, inputs.math)
+                equations = figure_checks(document, inputs.math, tags=tags)
                 checks["math_svg"] = {"status": equations["status"], "equations": equations["assets"],
                                       "visual_review": "pending"}
                 manual["SVG equations and alternatives"] = len(inputs.math)
             if inputs.brief:
                 checks["brief"] = assess_brief(inputs, args, document, manuscript, nodes, inline_text, text, structure,
-                                               checks["source_anchors"], checks.get("charts", {"assets": []}))
+                                               checks["source_anchors"], checks.get("charts", {"assets": []}),
+                                               tags=tags, page_text=page_text)
                 for requirement in checks["brief"]["requirements"]:
                     if requirement["status"] == "review":
                         manual[requirement["review_key"]] = 1

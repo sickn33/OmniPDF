@@ -164,6 +164,51 @@ def compare_source(source, candidate, *, toc=False):
         return source_checks(document, manuscript, ast_nodes, meta_text, layout, structure_text=structure)
 
 
+def wrapped_cjk(work):
+    import pymupdf as pdf
+
+    first, second = "東京の交通計画について市", "民の意見を集める。"
+    source = work / "plan.md"
+    source.write_text(first + second, encoding="utf-8")
+    for label, ending in (("complete", second), ("changed", second.replace("意見", "意図"))):
+        path = work / f"{label}.pdf"
+        with pdf.open() as document:
+            page = document.new_page()
+            page.insert_text((72, 120), first, fontname="japan")
+            page.insert_text((72, 142), ending, fontname="japan")
+            document.save(path)
+        findings = compare_source(source, path)["findings"]
+        assert bool(findings) == (label == "changed"), findings
+    return "Wrapped Japanese prose verified and a substituted character detected"
+
+
+def shared_figure_alt(work):
+    chart = ROOT / "examples/marketing/base/charts/channels.chart.json"
+    alt = json.loads(chart.read_text())["alt"]
+    for path in (chart, chart.with_name("channels.csv")):
+        shutil.copy(path, work)
+    (work / "second.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40">'
+                                     '<rect width="60" height="40"/></svg>', encoding="utf-8")
+    brief = work / "brief.json"
+    brief.write_text(json.dumps({"schema": 1, "required_images": ["second.svg"]}), encoding="utf-8")
+    css = work / "hide.css"
+    css.write_text("figure:last-of-type { display: none; }", encoding="utf-8")
+    source, output = work / "shared.md", work / "shared.pdf"
+    source.write_text(f"# Allocations\n\n![Channel totals]({chart.name})\n\n![{alt}](second.svg)\n", encoding="utf-8")
+    result = cli(source, output, "--quality", "publication", "--engine", "weasyprint",
+                 "--brief", brief, "--css", css)
+    report = json.loads(output.with_suffix(".qa.json").read_text())
+    checks = report["checks"]
+    assert checks["charts"]["status"] == "pass", report
+    assert checks["brief"]["requirements"][0]["status"] == "unsatisfied", report
+    assert result.returncode == 1 and not output.exists(), result.stderr
+    complete = work / "complete.pdf"
+    result = cli(source, complete, "--quality", "publication", "--engine", "weasyprint", "--brief", brief)
+    checks = json.loads(complete.with_suffix(".qa.json").read_text())["checks"]
+    assert checks["charts"]["status"] == checks["brief"]["status"] == "pass", checks
+    return "Two matching Figure tags verified both assets, and hiding one failed the brief"
+
+
 def contents_with_body_link(work, engine):
     import pymupdf
 
@@ -487,6 +532,8 @@ def main():
         ("verified first report", publication, ("typst", "qpdf", "pdffonts", "pdfinfo")),
         ("publication blocks missing table", publication_rejects_loss, ("weasyprint", "qpdf", "pdffonts")),
         ("publication blocks missing images", publication_rejects_missing_image, ("weasyprint",)),
+        ("chart and required image sharing alternative text", shared_figure_alt, ("weasyprint", "qpdf", "pdffonts")),
+        ("wrapped CJK prose", wrapped_cjk, ("pdfinfo",)),
         ("compact lists and block quotes", missing_list_items, ("weasyprint", "qpdf", "pdffonts")),
         ("ordered body text across pages", ordered_prose, ("pdfinfo",)),
         ("Typst contents and body links", lambda work: contents_with_body_link(work, "typst"), ("typst", "pdfinfo")),

@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parent
@@ -44,6 +45,53 @@ def check_page_alignment(operation, source, folder):
     return 'Insertion and deletion each localize to page 2 and preserve the matching suffix.'
 
 
+def raster_edges():
+    import verify_pdf
+
+    width, height = 37, 33
+    header = f'P6\n{width} {height}\n255\n'.encode()
+    original = header + bytes(3 * width * height)
+    assert verify_pdf.raster_diff(original, original) == {'changed_pixels': 0, 'failed_tiles': 0}
+
+    def check(values, tolerant, failed):
+        # The bottom-right tile is five pixels wide and one pixel high.
+        candidate = bytearray(original)
+        for i, value in enumerate(values):
+            candidate[-15 + 3 * i + i % 3] = value
+        assert verify_pdf.raster_diff(original, bytes(candidate), tolerant) == {
+            'changed_pixels': sum(value != 0 for value in values), 'failed_tiles': int(failed),
+            'failed_tile_bounds_px': [32, 32, 37, 33] if failed else None}
+
+    check([10], True, False)
+    check([11], True, True)
+    check([1], False, True)
+    # A full tile permits ten noticeable pixels. A delta of 12 is below that cutoff.
+    for values, failed in (([13] * 10 + [12], False), ([13] * 11, True)):
+        candidate = bytearray(original)
+        for i, value in enumerate(values):
+            candidate[len(header) + 3 * i] = value
+        assert verify_pdf.raster_diff(original, bytes(candidate), True) == {
+            'changed_pixels': 11, 'failed_tiles': int(failed),
+            'failed_tile_bounds_px': [0, 0, 32, 32] if failed else None}
+    assert verify_pdf.raster_diff(original, b'P6\n1 1\n255\nabc') == {
+        'different_dimensions': True, 'source_pixels': [37, 33], 'candidate_pixels': [1, 1]}
+
+
+def grouped_regions(reference, folder):
+    import verify_pdf
+
+    pdf = folder / 'two-pages.pdf'
+    subprocess.run(['qpdf', reference / 'public.pdf', '--pages', '.', '1,1', '--', pdf],
+                   capture_output=True, check=True, timeout=30)
+    regions = [{'page': page, 'rect': [137, 85, 264, 105], 'fill': fill}
+               for page, fill in ((2, '#ffffff'), (1, '#ffffff'), (2, '#000000'), (2, '#ffffff'))]
+    with patch.object(verify_pdf, 'render', wraps=verify_pdf.render) as render:
+        report = verify_pdf.redaction(pdf, {'targets': ['PRIVATE-042'], 'regions': regions}, 72)
+    assert [call.args[1] for call in render.call_args_list] == [2, 1]
+    assert report['regions_checked'] == 4 and report['differences'] == [
+        f'page {page} visible identifier region {i} was not fully cleared' for i, page in ((1, 2), (2, 1), (4, 2))]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--json', action='store_true')
@@ -75,6 +123,15 @@ def main():
         'compression': ['qpdf', 'pdftoppm', 'pdfinfo', 'pdffonts', 'pdftotext'],
         'redaction': ['qpdf', 'pdftoppm', 'pdftotext', 'pdfimages'],
     }
+    sys.path.insert(0, str(SCRIPT.parent))
+    raster_edges()
+    with patch.dict(sys.modules, {'PIL': None}):
+        raster_edges()
+    results.append({'name': 'raster diff threshold and edge tiles', 'status': 'pass', 'detail': ''})
+    if all(shutil.which(exe) for exe in requirements['redaction']):
+        with tempfile.TemporaryDirectory() as work:
+            grouped_regions(reference, Path(work))
+        results.append({'name': 'interleaved redaction regions reuse page renders', 'status': 'pass', 'detail': ''})
     for name, params, expected, message in checks:
         missing = [exe for exe in requirements[params[0]] if shutil.which(exe) is None]
         if missing:

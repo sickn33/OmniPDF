@@ -11,17 +11,18 @@ if not __debug__:
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
-from zipfile import ZIP_STORED, ZipFile, ZipInfo
+from zipfile import BadZipFile, ZIP_STORED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from tool_runtime import executable_path
+from tool_runtime import executable_path, probe_version
 
 COLUMNS = ["Activity", "Approved", "Quarter"]
 ROWS = [["Records conversion", "77,001", "Q1"],
@@ -49,11 +50,9 @@ def ledger_csv(change=None):
     return "\n".join(lines) + "\n"
 
 
-def run(command, *, python=True, status=0, cwd=None):
-    line = [sys.executable if python else command[0], *command[1:]] if python else list(command)
-    result = subprocess.run([str(part) for part in line], capture_output=True, encoding="utf-8",
-                            errors="replace", timeout=300, cwd=cwd,
-                            env=None if python is False else None)
+def run(command, *, status=0, cwd=None):
+    line = [str(part) for part in command]
+    result = subprocess.run(line, capture_output=True, encoding="utf-8", errors="replace", timeout=300, cwd=cwd)
     if status is not None and result.returncode != status:
         detail = (result.stderr or result.stdout or "").strip()[-800:]
         raise ValueError(f"{Path(str(line[0])).name} exited with {result.returncode}, expected {status}. {detail}")
@@ -61,7 +60,7 @@ def run(command, *, python=True, status=0, cwd=None):
 
 
 def typeset(python, source, pdf, *options, status=0):
-    result = run([python, ROOT / "scripts" / "typeset.py", source, pdf, *options], python=False, status=status)
+    result = run([python, ROOT / "scripts" / "typeset.py", source, pdf, *options], status=status)
     return result
 
 
@@ -395,14 +394,34 @@ def compare(pdf, inventory_path):
                              structure_text=structure, key_column=1)
 
 
-def evidence_records(pairs, version):
+def release_head():
+    try:
+        inside = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=ROOT, capture_output=True)
+    except FileNotFoundError:
+        return None
+    if inside.returncode:
+        return None
+    return subprocess.check_output(["git", "rev-parse", "--verify", "HEAD"], cwd=ROOT, text=True).strip()
+
+
+def evidence_records(pairs, version, head):
     records = {}
     for name, path in pairs:
-        data = read_json(path)
+        raw = path.read_bytes()
+        data = json.loads(raw)
+        commit = data.get("git_commit")
+        if head or commit:
+            if not head:
+                raise ValueError(f"{path}: cannot verify git_commit {commit} without a release checkout")
+            if commit != head:
+                raise ValueError(f"{path}: evidence git_commit {commit!r} does not match HEAD {head}. "
+                                 "Run regression/suite.py --json at the release commit.")
+        if data.get("git_dirty"):
+            print(f"Warning: {path} was tested with uncommitted changes.", file=sys.stderr)
         counts = data.get("counts")
         if not isinstance(counts, dict) or counts.get("fail"):
             raise ValueError(f"{path}: the evidence record reports failures: {counts}")
-        records[f"{name}-{version}.json"] = Path(path).read_bytes()
+        records[f"{name}-{version}.json"] = raw
     return records
 
 
@@ -460,26 +479,81 @@ def tool_banner(name):
     executable = executable_path(name)
     if not executable:
         return None
-    result = subprocess.run([executable, "--version"], capture_output=True, encoding="utf-8",
-                            errors="replace", timeout=60)
-    text = (result.stdout or result.stderr or "").strip().splitlines()
-    return text[0].strip() if text else None
+    status, banner = probe_version(name, executable)
+    return banner if status == 0 else None
+
+
+def publish_archive(staging, archive, files, sums, head):
+    staged = staging / archive.name
+    write_zip(staged, files)
+    with ZipFile(staged) as bundle:
+        if sorted(bundle.namelist()) != sorted(files) or any(bundle.read(k) != v for k, v in files.items()):
+            raise ValueError("Staged verification archive differs from the verified files")
+    digest = hashlib.sha256(staged.read_bytes()).hexdigest()
+    if release_head() != head:
+        raise ValueError("Release HEAD changed while building the verification archive")
+    if sums is None:
+        staged.replace(archive)
+        return digest
+    if sums.resolve() == archive.resolve():
+        raise ValueError("--sums must be a separate file from the verification archive")
+    entries = {}
+    if sums.exists():
+        for line in sums.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                checksum, name = line.split(maxsplit=1)
+                if not re.fullmatch(r"[a-fA-F0-9]{64}", checksum):
+                    raise ValueError(f"Invalid digest in {sums}: {checksum}")
+                entries[name] = checksum
+    entries[archive.name] = digest
+    content = "".join(f"{checksum}  {name}\n" for name, checksum in sorted(entries.items())).encode("utf-8")
+    with tempfile.TemporaryDirectory(prefix=".omnipdf-sums-", dir=sums.parent) as work:
+        staged_sums = Path(work) / sums.name
+        staged_sums.write_bytes(content)
+        if staged_sums.read_bytes() != content:
+            raise ValueError("Staged checksum file differs from the verified digests")
+        previous = staging / "previous-archive"
+        had_archive = archive.exists()
+        if had_archive:
+            shutil.copy2(archive, previous)
+        staged.replace(archive)
+        try:
+            staged_sums.replace(sums)
+        except BaseException:
+            if had_archive:
+                previous.replace(archive)
+            else:
+                archive.unlink()
+            raise
+    return digest
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    runtime = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    runtime.add_argument("--python", help="Python with PyMuPDF and the optional PDF libraries")
+    parser = argparse.ArgumentParser(description=__doc__, parents=[runtime], allow_abbrev=False)
     parser.add_argument("--version", required=True, help="version declared in SKILL.md")
     parser.add_argument("--output-dir", required=True, type=Path, help="directory for the archive")
     parser.add_argument("--evidence", action="append", default=[], metavar="NAME=PATH",
                         help="suite result to include, such as macos=regression/evidence/macos-1.8.1.json")
     parser.add_argument("--date", help="generation date recorded in README.md, default today (ISO 8601)")
-    parser.add_argument("--python", help="Python with PyMuPDF and the optional PDF libraries")
     parser.add_argument("--validator", help="veraPDF executable; without it the PDF/UA-1 example is omitted")
     parser.add_argument("--sums", type=Path, help="append this archive to an existing SHA256SUMS file")
     args = parser.parse_args()
     if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?", args.version):
         parser.error("--version must be a semantic version such as 1.8.1")
-    python = args.python or sys.executable
+    if args.python:
+        executable = shutil.which(args.python)
+        if not executable:
+            parser.error(f"--python executable not found: {args.python}")
+        # Keep the virtualenv path, even when it symlinks to the base interpreter.
+        if os.path.abspath(executable) != sys.executable:
+            _, remaining = runtime.parse_known_args()
+            os.execv(executable, [executable, __file__, *remaining])
+    python = sys.executable
+    metadata = (ROOT / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[1]
+    if not re.search(rf'^ +version: ["\']?{re.escape(args.version)}["\']?\s*$', metadata, re.MULTILINE):
+        parser.error("--version does not match SKILL.md")
     pairs = []
     for item in args.evidence:
         name, _, path = item.partition("=")
@@ -501,7 +575,8 @@ def main():
     if args.validator:
         cases["pdf-ua"] = lambda folder: pdf_ua(python, folder, args.validator)
     try:
-        records = evidence_records(pairs, args.version)
+        head = release_head()
+        records = evidence_records(pairs, args.version, head)
         args.output_dir.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix=".omnipdf-verification-", dir=args.output_dir) as work:
             staging = Path(work)
@@ -515,27 +590,17 @@ def main():
             banners = {name: tool_banner(name) for name in ("typst", "weasyprint", "pandoc", "qpdf", "pdftotext")}
             if args.validator:
                 banners["veraPDF"] = tool_banner(args.validator)
-            counts = {name.removesuffix(f"-{args.version}.json"): read_json(path)["counts"] for name, path in pairs}
+            counts = {name.removesuffix(f"-{args.version}.json"): json.loads(raw)["counts"] for name, raw in records.items()}
             files = dict(records)
             for name in cases:
                 files.update(collect(staging / "examples" / name, f"examples/{name}"))
             files["README.md"] = readme(args.version, date, sorted(counts.items()), examples, banners).encode("utf-8")
             files["MANIFEST.sha256"] = manifest({key: value for key, value in files.items()}).encode("utf-8")
             archive = args.output_dir / f"omnipdf-{args.version}-verification.zip"
-            write_zip(archive, files)
-            if args.sums:
-                entries = {}
-                if args.sums.exists():
-                    for line in args.sums.read_text(encoding="utf-8").splitlines():
-                        if line.strip():
-                            digest, name = line.split(maxsplit=1)
-                            entries[name.strip()] = digest
-                entries[archive.name] = hashlib.sha256(archive.read_bytes()).hexdigest()
-                args.sums.write_text("".join(f"{digest}  {name}\n" for name, digest in sorted(entries.items())),
-                                     encoding="utf-8", newline="\n")
-            print(f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}")
+            digest = publish_archive(staging, archive, files, args.sums, head)
+            print(f"{digest}  {archive.name}")
             print(f"{len(files)} files from {len(examples)} examples", file=sys.stderr)
-    except (OSError, KeyError, ValueError, subprocess.SubprocessError) as error:
+    except (BadZipFile, OSError, KeyError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")
 
 
