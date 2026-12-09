@@ -1,7 +1,7 @@
 ---
 name: omnipdf
 metadata:
-  version: "1.12.0"
+  version: "2.0.0"
 license: MIT
 description: Create and typeset PDFs, merge, split, extract, reorder, rotate or delete pages, fill forms, watermark, stamp, sign, redact, encrypt, compress, compare and convert PDFs, scans, images, tables and Markdown. Use for PDF layout, scientific LaTeX preprints, OCR, PDF/A and accessible PDF/UA. In italiano, usa per impaginare, unire, dividere, estrarre, riordinare, ruotare, eliminare o numerare pagine, compilare, firmare, oscurare, comprimere o convertire PDF e rendere ricercabili le scansioni.
 ---
@@ -41,6 +41,10 @@ Use the [operation status matrix](references/operation-status.md) for preservati
 ## Choose the visual theme
 
 Honor the user's palette or brand file. Otherwise, when authoring from Markdown, always choose a theme for the genre, audience and print constraints, or pass `--theme auto` to map from `--profile`. Each theme selects a [structural style](references/typeset-profiles.md#choose-a-theme).
+
+Apply explicit color, font and trim requests over the theme defaults. Set palette roles with `--ink`, `--muted`, `--accent`, `--paper-color`, `--surface` and `--border`. For print profiles, use `--paper 170x240mm`, `--orientation`, `--margin`, `--font-size` and `--line-height` as requested. Keep `--quality publication` enabled to verify the rendered result.
+
+Select any of the 14 bundled SIL OFL families directly with `--heading-font`, `--body-font` or `--mono-font`. Choose from Source Serif 4, Source Sans 3, Source Code Pro, STIX Two Math, Noto Sans CJK SC, Noto Sans Arabic, Inter, IBM Plex Sans, IBM Plex Mono, Playfair Display, EB Garamond, Space Grotesk, Fraunces and JetBrains Mono. Use `--font-dir` for additional local faces.
 
 | Document or constraint | Theme |
 | --- | --- |

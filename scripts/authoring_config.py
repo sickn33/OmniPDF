@@ -3,8 +3,10 @@
 from dataclasses import dataclass, field
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
+import shutil
 from urllib.parse import unquote
 
 
@@ -25,9 +27,52 @@ PROFILE_DEFAULT_THEMES = {
     "large-print": "classic",
 }
 ROLES = {"ink", "muted", "accent", "paper", "surface", "border"}
-BRAND_FIELDS = {"schema", "organization", "author", "theme", "colors", "lang", "paper",
-                "running_head", "logo", "editorial_preferences"}
+DERIVED_COLORS = {"hairline", "row_tint", "code_surface"}
+FONT_FIELDS = ("heading_font", "body_font", "mono_font", "font_dir")
+DEFAULT_PAPER = {"book": "a5", "thesis": "letter", "poster": "a2", "slides": "slides"}
+BRAND_FIELDS = {"schema", "organization", "author", "theme", "colors", "lang", "paper-color",
+                "running_head", "logo", "editorial_preferences"} | ROLES | DERIVED_COLORS | set(FONT_FIELDS)
+BRAND_FIELDS.update(key.replace("_", "-") for key in (*FONT_FIELDS, *DERIVED_COLORS))
 LOGO_FORMATS = {".png", ".jpg", ".jpeg"}
+MM = 72 / 25.4
+UNITS = {"mm": MM, "cm": MM * 10, "in": 72, "pt": 1}
+NUMBER = r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)"
+PAPER_POINTS = {key: (width * MM, height * MM) for key, width, height in
+                (("a2", 420, 594), ("a3", 297, 420), ("a4", 210, 297), ("a5", 148, 210))}
+PAPER_POINTS.update({"letter": (612, 792), "legal": (612, 1008), "6x9": (432, 648)})
+
+
+def paper_points(value, orientation=None):
+    if value in PAPER_POINTS:
+        size = PAPER_POINTS[value]
+    else:
+        match = re.fullmatch(rf"({NUMBER})x({NUMBER})(mm|cm|in|pt)", value)
+        if not match:
+            raise ValueError(f"Unknown paper size {value!r}. Use a named stock or dimensions like 170x240mm.")
+        size = tuple(float(n) * UNITS[match[3]] for n in match.groups()[:2])
+        if not all(50 * MM <= n <= 1200 * MM for n in size):
+            raise ValueError("Paper dimensions must be between 50 and 1200 mm.")
+    return tuple(sorted(size, reverse=orientation == "landscape")) if orientation else size
+
+
+def margin_points(value):
+    parts = value.split(",")
+    if len(parts) not in (1, 2, 4):
+        raise ValueError("Margin needs one, two or four comma-separated lengths.")
+    result = []
+    for part in parts:
+        match = re.fullmatch(rf"({NUMBER})(mm|cm|in|pt)", part.strip())
+        if not match:
+            raise ValueError("Margin lengths require mm, cm, in or pt.")
+        points = float(match[1]) * UNITS[match[2]]
+        if not math.isfinite(points):
+            raise ValueError("Margin lengths must be finite.")
+        result.append(points)
+    return tuple(result * (4 // len(result)))
+
+
+def pt(value):
+    return f"{value:.8f}".rstrip("0").rstrip(".") + "pt"
 
 
 def sha256(data):
@@ -98,7 +143,7 @@ def string(value, label, maximum=250):
 
 
 def colors(value, label):
-    if not isinstance(value, dict) or value.keys() - ROLES:
+    if not isinstance(value, dict) or value.keys() - (ROLES | DERIVED_COLORS):
         raise ValueError(f"{label} must map known color roles to #RRGGBB values.")
     for role, rgb in value.items():
         if not isinstance(rgb, str) or not re.fullmatch(r"#[\da-fA-F]{6}", rgb, re.ASCII):
@@ -125,7 +170,18 @@ def theme_tokens(name, overrides=None):
     if name not in builtins:
         raise ValueError(f"Unknown theme {name!r}. Choose from {', '.join(builtins)}.")
     tokens = {**builtins[name], **(overrides or {})}
-    for surface in ("paper", "surface"):
+    overrides = overrides or {}
+    if overrides.keys() & {"paper", "surface", "border"}:
+        for role, base, fraction in (("hairline", "border", .35), ("row_tint", "surface", .4),
+                                     ("code_surface", "surface", .7)):
+            if role not in overrides:
+                channels = [round(int(tokens["paper"][i:i+2], 16) * (1 - fraction)
+                                  + int(tokens[base][i:i+2], 16) * fraction) for i in (1, 3, 5)]
+                tokens[role] = "#" + bytes(channels).hex()
+    surfaces = ["paper", "surface"]
+    if overrides.keys() & ({"paper", "surface", "border"} | DERIVED_COLORS):
+        surfaces.extend(("row_tint", "code_surface"))
+    for surface in surfaces:
         for role in ("ink", "muted", "accent"):
             if contrast(tokens[role], tokens[surface]) < 4.5:
                 raise ValueError(f"Theme {role} needs at least 4.5:1 contrast against {surface}.")
@@ -147,12 +203,17 @@ class AuthoringInputs:
     theme: str = "classic"
     tokens: dict = field(default_factory=dict)
     styled: bool = False
+    custom_derived: bool = False
     brand: dict = field(default_factory=dict)
     logo: Path | None = None
     brief: dict | None = None
     charts: list = field(default_factory=list)
     math: list = field(default_factory=list)
     lang: str = "en"
+    fonts: dict = field(default_factory=dict)
+    font_faces: list = field(default_factory=list)
+    font_aliases: set = field(default_factory=set)
+    webfonts: list = field(default_factory=list)
 
     workspace_root: Path | None = None
 
@@ -198,11 +259,11 @@ class AuthoringInputs:
     def palette_record(self):
         value = {"name": self.theme, "tokens": self.tokens}
         fingerprint = value
-        if self.theme in ("classic", "editorial"):
+        if self.theme in ("classic", "editorial") and not self.custom_derived:
             fingerprint = {**value, "tokens": {k: v for k, v in self.tokens.items() if k in ROLES}}
         return {**value, "sha256": sha256(canonical(fingerprint).encode("utf-8"))}
 
-    def apply_markdown(self, args, source, meta, meta_text, paper_sizes):
+    def apply_markdown(self, args, source, meta, meta_text):
         brand = {}
         if args.brand:
             path = args.brand.resolve(strict=True)
@@ -224,18 +285,83 @@ class AuthoringInputs:
         meta_colors = meta.get("brand-colors", {"t": "MetaMap", "c": {}})
         if meta_colors["t"] != "MetaMap":
             raise ValueError("Markdown brand-colors must be a mapping.")
-        overrides = {**colors(brand.get("colors", {}), "Brand colors"),
-                     **colors({k: meta_text(v) for k, v in meta_colors["c"].items()}, "Markdown brand-colors"),
-                     **(colors({"accent": args.accent}, "--accent") if args.accent else {})}
+        def palette(mapping):
+            result = {}
+            for role in ROLES | DERIVED_COLORS:
+                key = role.replace("_", "-")
+                if role == "paper":
+                    if str(mapping.get("paper", "")).startswith("#"):
+                        result[role] = mapping["paper"]
+                    key = "paper-color"
+                if key in mapping:
+                    result[role] = mapping[key]
+                elif role != "paper" and role in mapping:
+                    result[role] = mapping[role]
+            return result
+
+        metadata = {k: meta_text(v) for k, v in meta.items()}
+        if "margin" in meta and meta["margin"]["t"] == "MetaList":
+            metadata["margin"] = ",".join(meta_text(item) for item in meta["margin"]["c"])
+        overrides = {**colors(brand.get("colors", {}), "Brand colors"), **colors(palette(brand), "Brand"),
+                     **colors({k.replace("-", "_"): meta_text(v) for k, v in meta_colors["c"].items()}, "Markdown brand-colors"),
+                     **colors(palette(metadata), "Markdown colors")}
+        cli_colors = {k: getattr(args, "paper_color" if k == "paper" else k, None) for k in ROLES}
+        overrides.update(colors({k: v for k, v in cli_colors.items() if v is not None}, "CLI colors"))
         self.theme = args.theme or meta_text(meta.get("theme")) or brand.get("theme", "classic")
         if self.theme == "auto":
             self.theme = PROFILE_DEFAULT_THEMES.get(args.profile, "executive")
         self.tokens = theme_tokens(self.theme, overrides)
+        self.custom_derived = bool(overrides.keys() & DERIVED_COLORS)
         self.styled = self.theme != "classic" or bool(overrides)
         args.lang = args.lang or meta_text(meta.get("lang")) or brand.get("lang")
-        args.paper = args.paper or meta_text(meta.get("paper")).lower() or brand.get("paper")
-        if args.paper is not None and args.paper not in paper_sizes:
-            raise ValueError(f"Unsupported Markdown paper size {args.paper!r}.")
+        for stock in (metadata.get("paper"), brand.get("paper")):
+            if not args.paper and stock and not stock.startswith("#"):
+                args.paper = stock.lower()
+        for key in ("orientation", "margin", "font_size", "line_height", *FONT_FIELDS):
+            value = getattr(args, key, None)
+            label = key.replace("_", "-")
+            if value is None:
+                if label in metadata or key in metadata:
+                    value = metadata.get(label, metadata.get(key))
+                    if key == "font_dir":
+                        value = source.parent / string(value, label, 500)
+                elif key in FONT_FIELDS and (label in brand or key in brand):
+                    value = string(brand.get(label, brand.get(key)), label, 500)
+                    if key == "font_dir":
+                        value = args.brand.resolve().parent / value
+            setattr(args, key, value)
+        if args.orientation not in (None, "portrait", "landscape"):
+            raise ValueError("Orientation must be portrait or landscape.")
+        if args.paper:
+            paper_points(args.paper)
+        for key, low, high in (("font_size", 8, 24), ("line_height", 1.15, 2.2)):
+            value = getattr(args, key)
+            if value is not None:
+                value = float(value)
+                if not low <= value <= high:
+                    raise ValueError(f"{key.replace('_', '-')} must be between {low} and {high}.")
+                setattr(args, key, value)
+        if args.margin is not None:
+            top, right, bottom, left = margin_points(args.margin)
+            default = DEFAULT_PAPER.get(args.profile, "a4")
+            if default == "slides":
+                raise ValueError("Margins require a Markdown print profile.")
+            width, height = paper_points(args.paper or default, args.orientation)
+            if left + right >= width or top + bottom >= height:
+                raise ValueError("Margins must leave a positive body area.")
+        for role in ("heading", "body", "mono"):
+            family = getattr(args, role + "_font")
+            if family is not None:
+                family = string(family, role + " font", 120)
+                if not re.fullmatch(r"[\w .'-]+", family) or not any(c.isalnum() for c in family):
+                    raise ValueError(f"Invalid {role} font family name.")
+                self.fonts[role] = family
+        if args.font_dir:
+            args.font_dir = self.load_fonts(Path(args.font_dir))
+        # Internal template variables must originate from the validated settings.
+        for key in list(meta):
+            if key.startswith("custom-") or key in {"theme-heading-font", "theme-body-font", "theme-mono-font"}:
+                del meta[key]
         if args.running_head is None:
             value = meta.get("running-head")
             if value is not None and value["t"] != "MetaBool":
@@ -277,6 +403,72 @@ class AuthoringInputs:
                 meta["omni-" + name] = meta["theme-" + key]
         if self.theme == "editorial" and args.profile == "report":
             meta["omni-editorial"] = {"t": "MetaBool", "c": True}
+
+    def load_fonts(self, directory):
+        directory = directory.resolve(strict=True)
+        if not directory.is_dir() or (self.workspace_root and not directory.is_relative_to(self.workspace_root)):
+            raise ValueError("Use a font directory inside the workspace.")
+        extensions = {".ttf", ".otf", ".woff2"}
+        files = sorted(path for path in directory.rglob("*") if path.suffix.lower() in extensions and path.is_file())
+        if not files:
+            raise ValueError("Font directory contains no TTF, OTF or WOFF2 fonts.")
+        staged = self.work / "custom-fonts"
+        if self.workspace_root:
+            staged.mkdir()
+        for index, path in enumerate(files):
+            path = path.resolve(strict=True)
+            if self.workspace_root and not path.is_relative_to(self.workspace_root):
+                raise ValueError("Font file is outside the workspace.")
+            self.track(path)
+            family = path.stem.split("-")[0]
+            weight, style = 400, "normal"
+            if self.workspace_root:
+                copied = staged / f"{index}{path.suffix.lower()}"
+                shutil.copyfile(path, copied)
+                if digest(copied) != self.files[path]:
+                    raise ValueError("Font changed while being copied.")
+                path = copied
+            if path.suffix.lower() == ".woff2":
+                self.webfonts.append(path)
+            try:
+                from fontTools.ttLib import TTFont, TTLibError
+            except ImportError:
+                pass
+            else:
+                try:
+                    font_file = TTFont(path, lazy=True)
+                except (TTLibError, ImportError) as error:
+                    raise ValueError(f"Unable to read font {path.name}: {error}") from error
+                with font_file as font:
+                    family = font["name"].getBestFamilyName() or family
+                    if family.casefold() in {item.casefold() for item in self.fonts.values()}:
+                        name = font["name"].getDebugName(6)
+                        if name:
+                            self.font_aliases.add(name)
+                    if "OS/2" in font:
+                        weight = font["OS/2"].usWeightClass
+                        style = "italic" if font["OS/2"].fsSelection & 1 else "normal"
+            self.font_faces.append(f"@font-face {{ font-family: {json.dumps(family, ensure_ascii=False)}; "
+                                   f'font-weight: {weight}; font-style: {style}; src: url("{path.as_uri()}"); }}')
+        return staged if self.workspace_root else directory
+
+    def typst_webfonts(self):
+        """Expand web fonts into the OpenType containers supported by Typst."""
+        directory = self.work / "opentype-fonts"
+        directory.mkdir()
+        try:
+            from fontTools.ttLib import TTFont, TTLibError
+        except ImportError as error:
+            raise ValueError("Typst WOFF2 support requires fontTools with Brotli.") from error
+        for index, path in enumerate(self.webfonts):
+            try:
+                with TTFont(path) as font:
+                    font.flavor = None
+                    suffix = "otf" if font.sfntVersion == "OTTO" else "ttf"
+                    font.save(directory / f"{index}.{suffix}")
+            except (TTLibError, ImportError) as error:
+                raise ValueError(f"Unable to decode WOFF2 font {path.name}: {error}") from error
+        return directory
 
     def add_logo(self, meta, engine):
         if self.logo:
@@ -326,14 +518,23 @@ class AuthoringInputs:
         path = self.work / "theme.css"
         properties = {}
         for key, value in theme.items():
-            if key not in {"style", "display"}:
+            if key in ROLES | DERIVED_COLORS:
                 for prefix in ("omni", "omnipdf"):
                     properties[f"--{prefix}-{key.replace('_', '-')}"] = value
-        family = '"Source Serif 4"' if theme["display"] == "serif" else '"Source Sans 3"'
-        fallback = "serif" if theme["display"] == "serif" else "sans-serif"
-        properties["--omnipdf-display-font"] = f'{family}, "Noto Sans Arabic", "Noto Sans CJK SC", {fallback}'
+        display = "Source Serif 4" if theme["display"] == "serif" else "Source Sans 3"
+        role_fonts = {role: self.fonts.get(role, theme.get(role + "_font"))
+                      for role in ("heading", "body", "mono")}
+        for role, prop, default, generic in (
+            ("heading", "display", display, "serif" if theme["display"] == "serif" else "sans-serif"),
+            ("body", "body", "Source Serif 4", "serif"),
+            ("mono", "mono", "Source Code Pro", "monospace"),
+        ):
+            stack = (role_fonts[role] or default, default, "Source Serif 4", "Source Sans 3",
+                     "Noto Sans Arabic", "Noto Sans CJK SC", "STIX Two Math")
+            families = ", ".join(json.dumps(name, ensure_ascii=False) for name in dict.fromkeys(stack))
+            properties[f"--omnipdf-{prop}-font"] = f"{families}, {generic}"
         variables = ":root { " + " ".join(f"{key}: {value};" for key, value in properties.items()) + " }"
-        rules = [variables]
+        rules = [*self.font_faces, variables]
         if self.styled:
             rules.extend([
                 f"@page {{ --omnipdf-paper: {theme['paper']}; background-color: var(--omnipdf-paper); }}",
@@ -352,6 +553,11 @@ class AuthoringInputs:
             ])
         if self.theme == "editorial":
             rules.append('.omni-report :is(.title, h1.chapter-opening) '
-                         '{ font-family: "Source Serif 4", "Noto Sans Arabic", "Noto Sans CJK SC", serif; }')
+                         '{ font-family: var(--omnipdf-display-font); }')
+        for role, selector, prop in (("body", "body.omni-markdown", "body"),
+                                     ("heading", ".omni-markdown :is(h1,h2,h3,h4,h5,h6,.title,.document-title)", "display"),
+                                     ("mono", ".omni-markdown :is(code,pre,kbd,samp)", "mono")):
+            if role_fonts[role]:
+                rules.append(f"{selector} {{ font-family: var(--omnipdf-{prop}-font) !important; }}")
         path.write_text("\n".join(rules) + "\n", encoding="utf-8")
         return path

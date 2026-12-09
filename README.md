@@ -41,6 +41,25 @@ Use a reusable brand profile, choose a theme, and tie each generated chart to it
 
 ![The same campaign report in Classic with a white page and teal chart, and Editorial with a warm page and plum chart](examples/marketing/brand-comparison.jpg)
 
+Choose from **24 editorial themes** or pass `--theme auto` to select one by document profile. For example, `--profile report --theme auto` selects `executive`.
+
+| Intended use | Themes |
+| --- | --- |
+| Monochrome and print | `bw`, `grayscale`, `classic` |
+| Business and finance | `executive`, `financial`, `consulting` |
+| Swiss, technical and minimal | `swiss`, `technical`, `minimal`, `nordic`, `slate`, `clinical`, `architectural` |
+| Literary and editorial | `monograph`, `editorial`, `academic`, `magazine`, `ivory`, `terracotta`, `newspaper`, `botanical` |
+| Legal | `formal` |
+| Dark editorial decks | `obsidian`, `midnight` |
+
+Each theme uses one of six structural layouts. The `masthead` layout opens with a double rule, `swiss-grid` uses ruled sections, and `executive-band` emphasizes the summary. The `classical` layout pairs a serif title with a fine rule, `dark-deck` sets light type on a dark page, and `monochrome` uses weight and rules for print. [Theme and layout mapping](references/typeset-profiles.md#choose-a-theme)
+
+Typst and WeasyPrint both accept the same Markdown components. Open with a `cover` or `executive-summary`, group figures in `metrics` with nested `kpi` cards, and organize material with `cards`, `steps` or `timeline`. Use `key-finding`, `callout` or `note` to highlight a passage, `pullquote` and `source` for an attributed quotation, `two-column` for paired panels and `tags` for short labels. For publication graphics, `chart.py` builds SVGs from CSV data with direct labels and optional `headline`, `subtitle` and `source` fields. [Chart specifications](references/branded-authoring.md#charts-linked-to-original-data)
+
+The **14 bundled font families** are licensed under the SIL Open Font License. Choose from Source Serif 4, Source Sans 3, Source Code Pro, STIX Two Math, Noto Sans CJK SC, Noto Sans Arabic, Inter, IBM Plex Sans, IBM Plex Mono, Playfair Display, EB Garamond, Space Grotesk, Fraunces and JetBrains Mono. Set `--heading-font`, `--body-font` or `--mono-font` by family name. Use `--font-dir` for additional local faces.
+
+For print profiles, set custom trim with `--paper WxH` followed by a unit (`mm`, `in` or `pt`), as in `--paper 170x240mm`. Adjust `--orientation`, `--margin`, `--font-size` and `--line-height` independently. Override palette roles with `--ink`, `--muted`, `--accent`, `--paper-color`, `--surface` and `--border`. The palette check verifies the WCAG AA contrast threshold of 4.5:1 for ink, muted text and accents against both paper and surface. [Custom colors and fonts](references/branded-authoring.md#custom-colors-and-fonts)
+
 ## Resume a project and produce companion files
 
 Save the approved brief, sources and review progress between sessions. Optional helpers add SVG equations, annotated static forms, editable Word review and an MCP interface. [Project workflows](references/project-workflows.md) · [Optional authoring extensions](references/authoring-extensions.md)

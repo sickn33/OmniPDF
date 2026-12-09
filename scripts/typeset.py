@@ -16,7 +16,8 @@ from urllib.parse import unquote, urlsplit
 from urllib.request import url2pathname
 
 from publish_pdf import publish_new
-from authoring_config import AuthoringInputs, asset_target, theme_names
+from authoring_config import (AuthoringInputs, DEFAULT_PAPER, PROFILE_DEFAULT_THEMES, THEMES,
+                              asset_target, margin_points, paper_points, pt, theme_names)
 from tool_runtime import executable_path, probe_version, version_number, weasy_environment
 
 
@@ -40,6 +41,38 @@ PAPER_SIZES = {
     "6x9": ("6x9", "6in 9in", "9in"),
     "legal": ("us-legal", "Legal", "14in"),
 }
+
+
+def list_themes() -> dict[str, list | dict]:
+    """List bundled themes, their effective font families and automatic profile choices."""
+    catalog = json.loads(THEMES.read_text(encoding="utf-8"))
+    themes = []
+    for name, tokens in sorted(catalog.items()):
+        heading = "Source Serif 4" if tokens["display"] == "serif" else "Source Sans 3"
+        themes.append({
+            "name": name, **{key: tokens[key] for key in ("style", "display", "paper", "ink", "accent")},
+            "heading_font": tokens.get("heading_font", heading),
+            "body_font": tokens.get("body_font", "Source Serif 4"),
+            "mono_font": tokens.get("mono_font", "Source Code Pro"),
+        })
+    return {"themes": themes, "profile_defaults": dict(PROFILE_DEFAULT_THEMES)}
+
+
+def list_fonts() -> dict[str, list]:
+    """List bundled font families with their face counts, weights and styles."""
+    css = (ASSETS / "fonts.css").read_text(encoding="utf-8")
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
+    families = {}
+    for block in re.findall(r"@font-face\s*\{([^{}]*)\}", css):
+        declarations = dict(part.strip().split(":", 1) for part in block.split(";") if part.strip())
+        family = declarations["font-family"].strip().strip("\"'")
+        faces = families.setdefault(family, [])
+        faces.append((int(declarations.get("font-weight", 400)), declarations.get("font-style", "normal").strip()))
+    return {"families": [
+        {"family": family, "faces": len(faces), "weights": sorted({weight for weight, _ in faces}),
+         "styles": sorted({style for _, style in faces})}
+        for family, faces in sorted(families.items())
+    ]}
 
 
 def verify_bundled_fonts():
@@ -158,7 +191,7 @@ def markdown_metadata(args, source, pandoc):
         command.append("--sandbox")
     doc = json.loads(run([*command, source], capture_output=True).stdout)
     meta = doc["meta"]
-    args.design.apply_markdown(args, source, meta, meta_text, PAPER_SIZES)
+    args.design.apply_markdown(args, source, meta, meta_text)
     heading_blocks = ast_nodes(doc["blocks"]) if args.profile in {"book", "thesis"} else iter(doc["blocks"])
     h1 = [block for block in heading_blocks if block["t"] == "Header" and block["c"][0] == 1]
     title = args.title or meta_text(meta.get("title")).strip()
@@ -198,7 +231,7 @@ def markdown_metadata(args, source, pandoc):
         "toc-title": LABELS.get(primary.lower(), "Contents"),
         "dir": "rtl" if primary.lower() in {"ar", "fa", "he", "ur"} else None,
         "omni-profile": args.profile,
-        "omni-paper": PAPER_SIZES[args.paper][0] if args.paper else None,
+        "omni-paper": PAPER_SIZES[args.paper][0] if args.paper in PAPER_SIZES else None,
         "omni-fallback-title": source.stem,
         "omni-abstract-label": ABSTRACT_LABELS.get(primary.lower(), "Abstract"),
         "omni-language": primary.lower(),
@@ -293,6 +326,20 @@ def render_markdown(args, source, intermediate, engine, doc, pandoc):
                "--variable", f"theme-style={args.design.tokens['style']}",
                "--resource-path", os.pathsep.join(map(str, (work, source.parent))),
                "--lua-filter", ASSETS / "authoring.lua"]
+    variables = {f"custom-{role}-font": family for role, family in args.design.fonts.items()}
+    if args.orientation or (args.paper and args.paper not in PAPER_SIZES):
+        width, height = selected_size(args)
+        variables.update({"custom-paper-width": pt(width), "custom-paper-height": pt(height),
+                          "custom-wide-width": pt(max(width, height)), "custom-wide-height": pt(min(width, height))})
+    if args.margin:
+        for side, points in zip(("top", "right", "bottom", "left"), margin_points(args.margin)):
+            variables[f"custom-margin-{side}"] = pt(points)
+    if args.font_size is not None:
+        variables["custom-font-size"] = pt(args.font_size)
+    if args.line_height is not None:
+        variables["custom-line-height"] = str(args.line_height)
+    for name, value in variables.items():
+        command += ["-V", f"{name}={value}"]
     if args.workspace_root:
         command.append("--sandbox")
     if args.quality:
@@ -320,26 +367,34 @@ def render_markdown(args, source, intermediate, engine, doc, pandoc):
     run(command, input=ast, cwd=work if engine == "typst" else source.parent)
 
 
+def selected_size(args):
+    default = DEFAULT_PAPER.get(args.profile, "a4")
+    return paper_points(args.paper or default, args.orientation)
+
+
 def profile_stylesheet(work, args):
     profile = args.profile
-    paper = args.paper or "a2"
-    _, size, height = PAPER_SIZES[paper]
     rules = []
-    if profile == "poster":
-        if paper not in {"a2", "a3"}:
-            scale = {"a4": .5, "a5": .35, "letter": .5, "legal": .5, "6x9": .35}[paper]
-        else:
-            scale = .707 if paper == "a3" else 1
-        rules += [f"@page poster {{ size: {size} {args.orientation or 'portrait'}; }}",
-                  f".omni-poster {{ --poster-scale: {scale}; }}"]
-    elif args.paper:
-        portrait = ("", " portrait") if profile in {"book", "report"} else (f" {profile}",)
-        rules += [f"@page{name} {{ size: {size}; }}" for name in portrait]
-        wide_page = {"thesis": "thesis-wide", "large-print": "large-print-wide"}.get(profile, "wide")
-        wide_size = "9in 6in" if paper == "6x9" else f"{size} landscape"
-        rules.append(f"@page {wide_page} {{ size: {wide_size}; }}")
+    width, height = selected_size(args)
+    normal = ("", " portrait") if profile in {"book", "report"} else (f" {profile}",)
+    wide = " " + {"thesis": "thesis-wide", "large-print": "large-print-wide"}.get(profile, "wide")
+    if args.paper or args.orientation:
+        rules.extend(f"@page{name} {{ size: {pt(width)} {pt(height)}; }}" for name in normal)
+        rules.append(f"@page{wide} {{ size: {pt(max(width, height))} {pt(min(width, height))}; }}")
         if profile == "thesis":
-            rules.append(f".omni-thesis {{ --thesis-paper-height: {height}; }}")
+            rules.append(f".omni-thesis {{ --thesis-paper-height: {pt(height)}; }}")
+    if profile == "poster":
+        scale = {"a2": 1, "a3": .707, "a4": .5, "a5": .35, "letter": .5, "legal": .5, "6x9": .35}
+        rules.append(f".omni-poster {{ --poster-scale: {scale.get(args.paper or 'a2', min(width, height) / paper_points('a2')[0])}; }}")
+    if args.margin:
+        lengths = " ".join(pt(n) for n in margin_points(args.margin))
+        for name in (*normal, wide):
+            for side in ("", ":left", ":right", ":first"):
+                rules.append(f"@page{name}{side} {{ margin: {lengths}; }}")
+    if args.font_size:
+        rules.append(f"body.omni-markdown {{ font-size: {pt(args.font_size)}; --reading-size: {pt(args.font_size)}; }}")
+    if args.line_height:
+        rules.append(f"body.omni-markdown {{ line-height: {args.line_height}; }}")
     if args.ragged_right:
         rules.append(".omni-book p { text-align: start; hyphens: manual; }")
     if args.body_size:
@@ -370,7 +425,10 @@ def render_latex(args, source, work):
 
 def render(args, source, work):
     markdown = source.suffix.lower() in MARKDOWN
-    if not markdown and any((args.theme, args.brand, args.brief, args.accent, args.author, args.organization, args.logo, args.math_svg)):
+    if not markdown and any((args.theme, args.brand, args.brief, args.accent, args.author, args.organization, args.logo, args.math_svg,
+                             args.ink, args.muted, args.paper_color, args.surface, args.border, args.heading_font,
+                             args.body_font, args.mono_font, args.font_dir, args.margin, args.font_size is not None,
+                             args.line_height is not None)):
         raise ValueError("Theme, brand and brief options require the Markdown authoring route.")
     if args.workspace_root and not markdown and source.suffix.lower() not in HTML:
         raise ValueError("Workspace rendering supports Markdown and HTML sources.")
@@ -412,15 +470,15 @@ def render(args, source, work):
         raise ValueError("--one-column requires a Markdown scientific-article.")
     if args.paper and not markdown:
         raise ValueError("--paper requires Markdown. Set page dimensions in the native source.")
-    if args.orientation and (not markdown or args.profile != "poster"):
-        raise ValueError("--orientation is available for Markdown posters.")
+    if args.orientation and (not markdown or args.profile == "slides"):
+        raise ValueError("--orientation requires a Markdown print profile.")
     if args.body_size and (not markdown or args.profile != "large-print"):
         raise ValueError("--body-size is available for Markdown large-print.")
     if args.ragged_right and (not markdown or args.profile != "book"):
         raise ValueError("--ragged-right is available for Markdown books.")
     if args.inline_slide_title and (not markdown or args.profile != "slides"):
         raise ValueError("--inline-slide-title is available for Markdown slides.")
-    if args.paper and args.profile == "slides":
+    if any((args.paper, args.margin, args.font_size, args.line_height)) and args.profile == "slides":
         raise ValueError(f"The {args.profile} profile has a fixed page size.")
     typst = typst_available() if (args.engine != "weasyprint" and supports_typst and not args.css
                                   and (markdown or native_typst)) else None
@@ -450,9 +508,8 @@ def render(args, source, work):
             from authoring_math import apply_math
             apply_math(doc, args.design, run, tool, ast_nodes)
         if args.brief:
-            default_paper = {"book": "a5", "thesis": "letter", "poster": "a2", "slides": "slides"}
             read_brief(args.design, args, doc, ast_nodes, meta_text,
-                       args.paper or default_paper.get(args.profile, "a4"))
+                       args.paper or DEFAULT_PAPER.get(args.profile, "a4"))
         intermediate = work / ("work.typ" if engine == "typst" else "work.html")
         source_inventory = json.dumps(doc, ensure_ascii=False) if args.quality or args.keep_work else None
         for index, (target, local) in enumerate(local_images, 1):
@@ -474,6 +531,10 @@ def render(args, source, work):
         intermediate = source
     if engine == "typst":
         command = [typst, "compile", "--font-path", ASSETS / "fonts"]
+        if args.font_dir:
+            command += ["--font-path", args.font_dir]
+            if args.design.webfonts:
+                command += ["--font-path", args.design.typst_webfonts()]
         if args.workspace_root:
             packages = work / "packages"
             packages.mkdir()
@@ -481,7 +542,7 @@ def render(args, source, work):
             # A directory can never supply that file, even for computed imports.
             command[1:1] = ["--cert", packages]
             command += ["--package-path", packages, "--package-cache-path", packages]
-        if markdown:
+        if markdown and (args.workspace_root or args.font_dir or not args.design.fonts):
             command.append("--ignore-system-fonts")
         if args.pdf_ua:
             command += ["--pdf-standard", "ua-1"]
@@ -508,7 +569,7 @@ def render(args, source, work):
             command += ["--stylesheet", ASSETS / "book.css"]
         elif args.profile != "report":
             command += ["--stylesheet", ASSETS / "typeset-profiles.css"]
-        if args.paper or args.orientation or args.ragged_right or args.body_size:
+        if any((args.paper, args.orientation, args.ragged_right, args.body_size, args.margin, args.font_size, args.line_height)):
             command += ["--stylesheet", profile_stylesheet(work, args)]
         if args.running_head:
             command += ["--stylesheet", ASSETS / "running-head.css"]
@@ -594,8 +655,10 @@ def workspace_weasy(root, argv):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path)
-    parser.add_argument("output", type=Path)
+    parser.add_argument("source", type=Path, nargs="?")
+    parser.add_argument("output", type=Path, nargs="?")
+    parser.add_argument("--list-themes", action="store_true", help="Print bundled themes and profile defaults as JSON")
+    parser.add_argument("--list-fonts", action="store_true", help="Print bundled font families as JSON")
     parser.add_argument("--workspace-root", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--engine", choices=("auto", "typst", "weasyprint", "tectonic"), default="auto")
     parser.add_argument("--profile", choices=PROFILES, default="report",
@@ -615,10 +678,18 @@ def main():
     parser.add_argument("--organization", help="Override the Markdown organization credit")
     parser.add_argument("--logo", type=Path, help="Override the Markdown brand logo (local PNG or JPEG)")
     parser.add_argument("--one-column", action="store_true", help="Use one body column for a scientific article")
-    parser.add_argument("--paper", type=str.lower, choices=PAPER_SIZES,
+    for role in ("ink", "muted", "paper-color", "surface", "border"):
+        parser.add_argument("--" + role, help=f"Override the {role} color as #RRGGBB")
+    for role in ("heading", "body", "mono"):
+        parser.add_argument(f"--{role}-font", help=f"Use a custom {role} font family")
+    parser.add_argument("--font-dir", type=Path, help="Local directory of custom fonts")
+    parser.add_argument("--margin", help="One, two or four comma-separated lengths in mm, cm, in or pt")
+    parser.add_argument("--font-size", type=float, help="Body font size in points (8..24)")
+    parser.add_argument("--line-height", type=float, help="Body line-height multiplier (1.15..2.2)")
+    parser.add_argument("--paper", type=str.lower,
                         help="Override the paper size for a Markdown print profile")
     parser.add_argument("--orientation", choices=("portrait", "landscape"),
-                        help="Set Markdown poster orientation")
+                        help="Set Markdown print orientation")
     parser.add_argument("--ragged-right", action="store_true",
                         help="Set a book with even word spacing and a ragged edge")
     parser.add_argument("--body-size", type=int, choices=range(18, 33), metavar="18..32",
@@ -653,6 +724,15 @@ def main():
     parser.add_argument("--expect-head", action="append", default=[], metavar="PAGE=TEXT",
                         help="Check the exact running-head text on this page")
     args = parser.parse_args()
+    if args.list_themes or args.list_fonts:
+        catalog = list_themes() if args.list_themes else {}
+        if args.list_fonts:
+            catalog.update(list_fonts())
+        print(json.dumps(catalog, indent=2))
+        return 0
+    missing = [name for name in ("source", "output") if getattr(args, name) is None]
+    if missing:
+        parser.error("the following arguments are required: " + ", ".join(missing))
     if args.brief:
         args.quality = "publication"
     try:

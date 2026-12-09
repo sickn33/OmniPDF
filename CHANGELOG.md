@@ -1,5 +1,13 @@
 # OmniPDF release history
 
+## 2.0.0 · 2026-12-09
+
+- Bundle **eight additional SIL OFL 1.1 font families** (26 static faces: Inter, IBM Plex Sans, IBM Plex Mono, Playfair Display, EB Garamond, Space Grotesk, Fraunces 72pt, and JetBrains Mono) alongside the original six — **14 bundled OFL families total** — with upstream licenses, pinned provenance, SHA-256 manifests, `check_layout.py` allowlists, and tailored typographic pairings across all 24 themes.
+- Add first-class custom typography, geometry, and palette overrides across `typeset.py`, frontmatter, `brand.yaml`, and `mcp_server.py`: `--heading-font`, `--body-font`, `--mono-font`, `--font-dir` (with workspace containment and bundled fallbacks), custom `--paper WxH` (`mm`/`in`/`pt`), `--orientation` on all print profiles (preserving landscape wide tables), `--margin`, `--font-size`, `--line-height`, and full palette overrides (`--ink`, `--muted`, `--accent`, `--paper-color`, `--surface`, `--border`) with WCAG AA 4.5:1 validation and rejection of untrusted `custom-*` frontmatter keys.
+- Add native JSON discovery for agents and MCP clients: `--list-themes` and `--list-fonts` in `scripts/typeset.py`, paired with read-only `list_themes()` and `list_fonts()` tools in `scripts/mcp_server.py`.
+- Add `stacked_bar` and `area` chart types to `scripts/chart.py` with byte-deterministic rebuilds, `chart.py check` verification, and strict dark-theme PDF QA on `obsidian` and `midnight` across Typst and WeasyPrint.
+- Refresh `README.md`, `SKILL.md`, and authoring reference guides to document all 24 themes, 6 structural architectures, 14 bundled OFL font families, editorial components, custom controls, and discovery tools.
+
 ## 1.12.0 · 2026-12-09
 
 - Expand OmniPDF to **24 curated editorial themes** in `assets/themes.json` by adding seven new themes: dark editorial decks (`obsidian`, `midnight`), luxury parchment (`ivory`), medical/life-sciences (`clinical`), modern SaaS (`slate`), Mediterranean design (`terracotta`), and broadsheet press (`newspaper`). All 144 required contrast pairs pass at ≥ 5.13:1 WCAG AA, with full-page dark backgrounds verified across Typst and WeasyPrint.

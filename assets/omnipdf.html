@@ -9,6 +9,36 @@ $endfor$
 $if(date-meta)$
 <meta name="dcterms.date" content="$date-meta$">
 $endif$
+<style>
+$if(custom-paper-width)$
+$if(custom-paper-height)$
+@page { size: $custom-paper-width$ $custom-paper-height$; }
+@page wide { size: $custom-wide-width$ $custom-wide-height$; }
+@page thesis-wide { size: $custom-wide-width$ $custom-wide-height$; }
+@page large-print-wide { size: $custom-wide-width$ $custom-wide-height$; }
+$endif$
+$endif$
+$if(custom-margin-top)$
+@page { margin: $custom-margin-top$ $custom-margin-right$ $custom-margin-bottom$ $custom-margin-left$; }
+$endif$
+$if(custom-body-font)$
+body { --omnipdf-body-font: "$custom-body-font$"; font-family: var(--omnipdf-body-font), "Source Serif 4", "Noto Sans Arabic", "Noto Sans CJK SC", Georgia, serif; }
+body:is(.omni-manual, .omni-cv, .omni-invoice, .omni-slides, .omni-poster, .omni-large-print) { font-family: var(--omnipdf-body-font), "Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC", sans-serif; }
+$endif$
+$if(custom-heading-font)$
+body { --omnipdf-display-font: "$custom-heading-font$"; }
+:is(.title, .document-title, h1, h2, h3, h4, h5, h6) { font-family: var(--omnipdf-display-font), "Source Sans 3", "Source Serif 4", "Noto Sans Arabic", "Noto Sans CJK SC", sans-serif; }
+$endif$
+$if(custom-mono-font)$
+body { --omnipdf-mono-font: "$custom-mono-font$"; }
+$endif$
+$if(custom-font-size)$
+body { --omnipdf-font-size: $custom-font-size$; font-size: var(--omnipdf-font-size); }
+$endif$
+$if(custom-line-height)$
+body { --omnipdf-line-height: $custom-line-height$; line-height: var(--omnipdf-line-height); }
+$endif$
+</style>
 </head>
 <body class="omni-markdown omni-$omni-profile$$if(theme-style)$ omni-style-$theme-style$$endif$$if(omni-inline-slide-title)$ inline-slide-title$endif$">
 $if(omni-running-head)$

@@ -129,6 +129,77 @@ The publication must render author and organization credits, along with a small 
     return "Explicit theme, accent, author and furniture won. Manuscript language, paper and organization beat brand values."
 
 
+REVIEW_TEXT = (
+    "Record the family, size and color of the visible text before approving this edition. "
+    "Compare a heading with its paragraph at the intended print dimensions.\n\n"
+    "Read the sample at normal size and follow each line across the sheet. Check the first "
+    "and last words against the manuscript and confirm that the page leaves room for notes.\n\n"
+)
+
+
+def custom_palette(work):
+    source = work / "palette.md"
+    source.write_text("---\ncustom-font-size: 99pt\ncustom-paper-width: 90pt\n"
+                      "custom-paper-height: 90pt\n---\n\n# Palette review\n\n"
+                      "The approved palette applies to this sheet.\n\n" + REVIEW_TEXT, encoding="utf-8")
+    colors = dict(ink="#161822", muted="#424855", accent="#763858", paper="#fffcf8",
+                  surface="#f4eee8", border="#aba7a3")
+    options = []
+    for role, color in colors.items():
+        options.extend(("--paper-color" if role == "paper" else "--" + role, color))
+    target = work / "palette.pdf"
+    run = cli("typeset.py", source, target, "--engine", "typst", "--quality", "publication", *options)
+    assert run.returncode == 0, run.stderr
+    tokens = evidence(target)["theme"]["tokens"]
+    assert all(tokens[role] == color for role, color in colors.items())
+    with pdf.open(target) as document:
+        page = document[0]
+        assert abs(page.rect.width - 595.28) < 1 and abs(page.rect.height - 841.89) < 1
+        assert_page_paper(page, colors["paper"])
+        assert all(span["size"] < 99 for block in page.get_text("dict")["blocks"]
+                   for line in block.get("lines", []) for span in line["spans"])
+    rejected = work / "unreadable.pdf"
+    run = cli("typeset.py", source, rejected, *options, "--muted", colors["paper"])
+    assert run.returncode == 1 and "4.5:1 contrast" in run.stderr and not rejected.exists()
+    return "Palette reached the PDF, low contrast was rejected and internal metadata was ignored"
+
+
+def custom_fonts(work, engine):
+    from fontTools.ttLib import TTFont
+
+    # Give a local fixture an independent family and PostScript name to exercise publication QA.
+    directory = work / "fonts"
+    directory.mkdir()
+    with TTFont(ROOT / "assets/fonts/SourceCodePro-Regular.otf") as font:
+        names = {1: "Evidence Mono", 3: "EvidenceMono-Regular", 4: "Evidence Mono Regular",
+                 6: "EvidenceMono-Regular"}
+        for record in font["name"].names:
+            if record.nameID in names:
+                record.string = names[record.nameID].encode(record.getEncoding())
+        cff = font["CFF "].cff
+        cff.fontNames[0] = names[6]
+        cff.topDictIndex[0].FamilyName = names[1]
+        cff.topDictIndex[0].FullName = names[4]
+        font.save(directory / "Evidence-Regular.otf")
+    source = work / "fonts.md"
+    source.write_text("# Font review\n\nBody specimen for the publication.\n\n```\ncode specimen\n```\n\n" + REVIEW_TEXT,
+                      encoding="utf-8")
+    target = work / "fonts.pdf"
+    run = cli("typeset.py", source, target, "--engine", engine, "--theme", "slate", "--heading-font", "Source Serif 4",
+              "--body-font", "Source Sans 3", "--mono-font", "Evidence Mono", "--font-dir", directory,
+              "--quality", "publication")
+    assert run.returncode == 0, run.stderr
+    assert evidence(target)["checks"]["layout"]["status"] == "pass"
+    with pdf.open(target) as document:
+        spans = [span for page in document for block in page.get_text("dict")["blocks"]
+                 for line in block.get("lines", []) for span in line["spans"]]
+        for sample, family in (("Font review", "SourceSerif4"), ("Body specimen", "SourceSans3"),
+                               ("code specimen", "EvidenceMono")):
+            assert any(sample in span["text"] and family in span["font"].replace(" ", "").replace("-", "")
+                       for span in spans), (sample, spans)
+    return "Verified the requested heading, body and local code fonts in the published PDF"
+
+
 def chart_spaces(work):
     shutil.copytree(EXAMPLE / "base", work / "base")
     base = work / "base"
@@ -161,6 +232,83 @@ def chart_tampering(work):
     return "Deterministic rebuild verified all three chart types and rejected altered SVG labels and geometry"
 
 
+def series_fixture(work, kind):
+    data = (b"category,North,West,East,South,Central\nQ1,12,8,7,5,4\nQ2,0,9,10,6,2\n"
+            if kind == "stacked_bar" else b"category,North,West,East\nQ1,-4,1,3\nQ2,0,2,4\nQ3,8,7,6\n")
+    csv = work / f"{kind}.csv"
+    csv.write_bytes(data)
+    return json_write(work / f"{kind}.chart.json", {"schema": 1, "type": kind, "data": csv.name,
+                      "data_sha256": hashlib.sha256(data).hexdigest(), "alt": f"Regional {kind} figures by quarter."})
+
+
+def series_geometry(work):
+    ns = {"s": "http://www.w3.org/2000/svg"}
+    for kind in ("stacked_bar", "area"):
+        spec = series_fixture(work, kind)
+        svg = work / f"{kind}.svg"
+        run = cli("chart.py", "build", spec, svg)
+        assert run.returncode == 0, run.stderr
+        original = svg.read_bytes()
+        rebuilt = work / f"{kind}-rebuilt.svg"
+        assert cli("chart.py", "build", spec, rebuilt).returncode == 0 and rebuilt.read_bytes() == original
+        assert cli("chart.py", "check", spec, svg).returncode == 0
+        root = ElementTree.fromstring(original)
+        if kind == "stacked_bar":
+            totals = [t for t in root.findall("s:text", ns) if t.get("font-weight") == "700"]
+            assert [t.text for t in totals] == ["36", "27"]
+            bars = [r for r in root.findall("s:rect", ns) if r.get("width") not in {"680", "14"}]
+            assert len(bars) == 9 and len({r.get("fill") for r in bars}) == 5
+            for total in totals:
+                center = float(total.get("x"))
+                segments = [r for r in bars if abs(float(r.get("x")) + float(r.get("width")) / 2 - center) < .01]
+                tops = [float(r.get("y")) for r in segments]
+                assert tops == sorted(tops, reverse=True) and float(total.get("y")) < min(tops)
+        else:
+            fills = root.findall("s:polygon", ns)
+            lines = root.findall("s:polyline", ns)
+            assert len(fills) == len(lines) == 3 and len({line.get("stroke-dasharray") for line in lines}) == 3
+            baseline = lines[0].get("points").split()[0].split(",")[1]  # North starts at the CSV minimum.
+            for fill, line in zip(fills, lines):
+                points = fill.get("points").split()
+                assert fill.get("fill-opacity") == "0.18" and points[1:-1] == line.get("points").split()
+                assert points[0].split(",")[1] == points[-1].split(",")[1] == baseline
+            end_x = float(lines[0].get("points").split()[-1].split(",")[0])
+            assert [t.text for t in root.findall("s:text", ns) if float(t.get("x")) > end_x] == ["8", "7", "6"]
+    return "Rebuilt and checked exact SVG bytes, stacked totals and signed area geometry"
+
+
+def dark_charts(work, engine):
+    source = work / "regional.md"
+    sections = []
+    for kind in ("stacked_bar", "area"):
+        spec = series_fixture(work, kind)
+        sections.append(f"# Regional {kind.replace('_', ' ')}\n\n{REVIEW_TEXT}![Regional figures by quarter.]({spec.name})\n")
+    source.write_text(sections[0] + "\n::: {.page-start}\n\n" + sections[1] + "\n:::\n", encoding="utf-8")
+    for theme in ("obsidian", "midnight"):
+        target = work / f"{theme}.pdf"
+        run = cli("typeset.py", source, target, "--engine", engine, "--theme", theme,
+                  "--profile", "report", "--quality", "publication")
+        assert run.returncode == 0, run.stderr
+        qa = evidence(target)
+        assert qa["theme"]["name"] == theme and qa["checks"]["layout"]["status"] == "pass"
+        charts = qa["checks"]["charts"]["assets"]
+        assert [c["type"] for c in charts] == ["stacked_bar", "area"] and all(c["figure_tag"] == "verified" for c in charts)
+        strict = cli("check_layout.py", target, "--profile", "report", "--strict")
+        assert strict.returncode == 0, strict.stdout + strict.stderr
+        tokens = qa["theme"]["tokens"]
+        paper = bytes.fromhex(tokens["paper"][1:])
+        accent = bytes.fromhex(tokens["accent"][1:])
+        with pdf.open(target) as document:
+            assert len(document) == 2
+            for page, opacity in zip(document, (.64, .18)):
+                assert_page_paper(page, tokens["paper"])
+                rgb = tuple(round(bg + opacity * (fg - bg)) for bg, fg in zip(paper, accent))
+                pixels = page.get_pixmap().samples
+                counts = Counter(zip(pixels[::3], pixels[1::3], pixels[2::3]))
+                assert sum(n for color, n in counts.items() if max(abs(x-y) for x, y in zip(color, rgb)) <= 2) > 40, (theme, rgb)
+    return f"{engine} rendered both chart types on obsidian and midnight paper with strict layout QA"
+
+
 def chart_number_and_input(work):
     data = b"category,Revenue\nJanuary,1250.50\nFebruary,-32.72\n"
     csv = work / "data.csv"
@@ -182,6 +330,17 @@ def chart_number_and_input(work):
         csv.write_bytes(replacement)
         json_write(path, {**spec, "type": "waterfall", "data_sha256": hashlib.sha256(replacement).hexdigest()})
         assert message in cli("chart.py", "build", path, work / "rejected.svg").stderr
+    for kind, columns, rows, message in (
+        ("stacked_bar", ["A"], 1, "CSV columns"), ("stacked_bar", list("ABCDEF"), 1, "CSV columns"),
+        ("stacked_bar", ["A", "B"], 9, "data rows"), ("area", list("ABCD"), 2, "CSV columns"),
+        ("area", ["A"], 1, "data rows"), ("area", ["A"], 11, "data rows"),
+        ("stacked_bar", ["A", "B"], 1, "nonnegative"),
+    ):
+        cells = ["-1" if message == "nonnegative" else "1"] * len(columns)
+        lines = [",".join(["category", *columns]), *[",".join([str(i), *cells]) for i in range(rows)]]
+        csv.write_text("\n".join(lines), encoding="utf-8")
+        json_write(path, {**spec, "type": kind, "data_sha256": hashlib.sha256(csv.read_bytes()).hexdigest()})
+        assert message in cli("chart.py", "build", path, work / "rejected.svg").stderr
     return "Verified Italian decimals and rejected changed CSV bytes, an invalid total and malformed rows"
 
 
@@ -190,10 +349,13 @@ def chart_legend_bounds(work):
     for kind, names in (
         ("line", ("Marketing investment", "International revenue", "Quarterly gross revenue")),
         ("bar", ("W" * 23, "M" * 23, "w" * 23)),
+        ("area", ("Marketing investment", "International revenue", "Quarterly gross revenue")),
+        ("stacked_bar", ("W" * 23, "M" * 23, "w" * 23)),
     ):
         csv = work / f"{kind}.csv"
+        second = "10000000000" if kind == "stacked_bar" else "-10000000000"
         csv.write_text("category," + ",".join(names) + "\nA,999999999990,920000000000,990000000000\n"
-                       "B,-10000000000,980000000000,1000000000000\n", encoding="utf-8")
+                       f"B,{second},980000000000,1000000000000\n", encoding="utf-8")
         spec = json_write(work / f"{kind}.json", {"schema": 1, "type": kind, "data": csv.name,
                           "data_sha256": hashlib.sha256(csv.read_bytes()).hexdigest(), "alt": "Series by quarter."})
         svg = work / f"{kind}.svg"
@@ -278,7 +440,7 @@ def editorial_tokens_and_chart_copy(work):
         tokens = theme_tokens(theme)
         if theme in ("bw", "grayscale"):
             for role, value in tokens.items():
-                if role not in {"style", "display"}:
+                if value.startswith("#"):
                     red, green, blue = bytes.fromhex(value[1:])
                     assert red == green == blue, (theme, role, value)
         for background in ("paper", "surface", "row_tint", "code_surface"):
@@ -304,30 +466,39 @@ def assert_page_paper(page, paper):
     assert all(abs(a - b) <= 1 for a, b in zip(pixel, expected, strict=True)), (pixel.hex(), paper)
 
 
-def editorial_title_rendering(work):
+def editorial_title_rendering(work, engine):
     sys.path.insert(0, str(SCRIPTS))
     from authoring_config import theme_names, theme_tokens
+    from check_layout import font_key
 
     source = work / "title.md"
-    source.write_text("---\ntitle: Quarterly review\n---\n\nThe board reviewed the quarterly results.\n",
-                      encoding="utf-8")
+    source.write_text("---\ntitle: Quarterly review\n---\n\nThe board reviewed the quarterly results.\n\n"
+                      "`code specimen`\n\n" + REVIEW_TEXT, encoding="utf-8")
     for theme in theme_names():
         target = work / f"{theme}.pdf"
-        result = cli("typeset.py", source, target, "--engine", "typst", "--theme", theme)
+        result = cli("typeset.py", source, target, "--engine", engine, "--theme", theme)
         assert result.returncode == 0, (theme, result.stderr)
+        layout = cli("check_layout.py", target, "--strict")
+        assert layout.returncode == 0, (theme, layout.stdout, layout.stderr)
         tokens = theme_tokens(theme)
-        serif_title = tokens["style"] == "monochrome" or tokens["display"] == "serif"
-        family = "SourceSerif4" if serif_title else "SourceSans3"
-        accented_title = tokens["style"] == "executive-band" and theme != "classic"
-        title_color = tokens["accent"] if accented_title else tokens["ink"]
+        display = "Source Serif 4" if tokens["display"] == "serif" else "Source Sans 3"
         with pdf.open(target) as document:
             assert_page_paper(document[0], tokens["paper"])
-            titles = [span for block in document[0].get_text("dict")["blocks"]
-                      for line in block.get("lines", []) for span in line["spans"]
-                      if span["text"] == "Quarterly review"]
-            assert titles and all(span["font"].startswith(family) and
-                                  span["color"] == int(title_color[1:], 16) for span in titles), (theme, titles)
-    return "Verified title font family and color in Typst PDFs for every curated theme"
+            spans = [span for block in document[0].get_text("dict")["blocks"]
+                     for line in block.get("lines", []) for span in line["spans"]]
+            for sample, family in (
+                ("Quarterly review", tokens.get("heading_font", display)),
+                ("The board reviewed", tokens.get("body_font", "Source Serif 4")),
+                ("code specimen", tokens.get("mono_font", "Source Code Pro")),
+            ):
+                hits = [span for span in spans if sample in span["text"]]
+                assert hits and all(font_key(span["font"]).startswith(font_key(family)) for span in hits), (
+                    theme, sample, family, hits)
+            if engine == "typst":
+                accented = tokens["style"] == "executive-band" and theme != "classic"
+                color = int(tokens["accent" if accented else "ink"][1:], 16)
+                assert all(span["color"] == color for span in spans if span["text"] == "Quarterly review")
+    return "Verified each theme's embedded heading, body and code fonts with strict layout checks"
 
 
 def brief_incompatible(work):
@@ -465,12 +636,19 @@ def main():
     cases = [
         ("Typst branded charts", lambda work: charts_and_theme(work, "typst"), (*base, "typst")),
         ("WeasyPrint branded charts", lambda work: charts_and_theme(work, "weasyprint"), (*base, "weasyprint")),
+        ("stacked bar and area geometry", series_geometry, ()),
+        ("Typst dark charts", lambda work: dark_charts(work, "typst"), (*base, "typst")),
+        ("WeasyPrint dark charts", lambda work: dark_charts(work, "weasyprint"), (*base, "weasyprint")),
         ("brand precedence and logo", precedence, (*base, "typst")),
+        ("custom palette and metadata isolation", custom_palette, (*base, "typst")),
+        ("custom fonts in Typst", lambda work: custom_fonts(work, "typst"), (*base, "typst")),
+        ("custom fonts in WeasyPrint", lambda work: custom_fonts(work, "weasyprint"), (*base, "weasyprint")),
         ("chart filename with spaces", chart_spaces, (*base, "typst")),
         ("chart determinism and tampering", chart_tampering, ()),
         ("chart legend fits wide axes and labels", chart_legend_bounds, ()),
         ("editorial theme tokens and chart copy", editorial_tokens_and_chart_copy, ()),
-        ("editorial titles in rendered PDFs", editorial_title_rendering, (*base, "typst")),
+        ("theme fonts in Typst", lambda work: editorial_title_rendering(work, "typst"), (*base, "typst")),
+        ("theme fonts in WeasyPrint", lambda work: editorial_title_rendering(work, "weasyprint"), (*base, "weasyprint")),
         ("theme and component contrast in rendered PDFs", component_contrast, ("pandoc", "weasyprint")),
         ("Italian locale and chart data validation", chart_number_and_input, ()),
         ("brief incompatibility before render", brief_incompatible, (*base, "typst")),

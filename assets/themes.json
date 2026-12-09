@@ -36,7 +36,10 @@
     "row_tint": "#f7f9fb",
     "code_surface": "#f4f6f8",
     "display": "sans",
-    "style": "swiss-grid"
+    "style": "swiss-grid",
+    "heading_font": "Inter",
+    "body_font": "Inter",
+    "mono_font": "IBM Plex Mono"
   },
   "monograph": {
     "paper": "#fbf8f2",
@@ -49,7 +52,10 @@
     "row_tint": "#f6f2ea",
     "code_surface": "#f4efe6",
     "display": "serif",
-    "style": "classical"
+    "style": "classical",
+    "heading_font": "EB Garamond",
+    "body_font": "EB Garamond",
+    "mono_font": "Source Code Pro"
   },
   "executive": {
     "paper": "#ffffff",
@@ -62,7 +68,10 @@
     "row_tint": "#f6f9fb",
     "code_surface": "#f2f5f8",
     "display": "sans",
-    "style": "executive-band"
+    "style": "executive-band",
+    "heading_font": "IBM Plex Sans",
+    "body_font": "Source Serif 4",
+    "mono_font": "IBM Plex Mono"
   },
   "technical": {
     "paper": "#ffffff",
@@ -75,7 +84,10 @@
     "row_tint": "#f5f8fc",
     "code_surface": "#f1f5fa",
     "display": "sans",
-    "style": "swiss-grid"
+    "style": "swiss-grid",
+    "heading_font": "IBM Plex Sans",
+    "body_font": "IBM Plex Sans",
+    "mono_font": "JetBrains Mono"
   },
   "formal": {
     "paper": "#ffffff",
@@ -88,7 +100,10 @@
     "row_tint": "#f9f8f7",
     "code_surface": "#f4f3f2",
     "display": "serif",
-    "style": "classical"
+    "style": "classical",
+    "heading_font": "EB Garamond",
+    "body_font": "EB Garamond",
+    "mono_font": "Source Code Pro"
   },
   "bw": {
     "ink": "#000000",
@@ -101,7 +116,10 @@
     "row_tint": "#fafafa",
     "code_surface": "#f5f5f5",
     "display": "sans",
-    "style": "monochrome"
+    "style": "monochrome",
+    "heading_font": "Source Sans 3",
+    "body_font": "Source Serif 4",
+    "mono_font": "Source Code Pro"
   },
   "grayscale": {
     "ink": "#292929",
@@ -114,7 +132,10 @@
     "row_tint": "#f5f5f5",
     "code_surface": "#efefef",
     "display": "serif",
-    "style": "monochrome"
+    "style": "monochrome",
+    "heading_font": "Source Sans 3",
+    "body_font": "Source Serif 4",
+    "mono_font": "Source Code Pro"
   },
   "financial": {
     "ink": "#292321",
@@ -127,7 +148,10 @@
     "row_tint": "#faf4ed",
     "code_surface": "#f7efe7",
     "display": "serif",
-    "style": "masthead"
+    "style": "masthead",
+    "heading_font": "Playfair Display",
+    "body_font": "Source Serif 4",
+    "mono_font": "Source Code Pro"
   },
   "consulting": {
     "ink": "#101b38",
@@ -140,7 +164,10 @@
     "row_tint": "#f4f8ff",
     "code_surface": "#edf3fd",
     "display": "sans",
-    "style": "executive-band"
+    "style": "executive-band",
+    "heading_font": "IBM Plex Sans",
+    "body_font": "Source Serif 4",
+    "mono_font": "IBM Plex Mono"
   },
   "minimal": {
     "ink": "#313235",
@@ -153,7 +180,10 @@
     "row_tint": "#fbfbfc",
     "code_surface": "#f8f8f9",
     "display": "sans",
-    "style": "swiss-grid"
+    "style": "swiss-grid",
+    "heading_font": "Inter",
+    "body_font": "Inter",
+    "mono_font": "IBM Plex Mono"
   },
   "nordic": {
     "ink": "#182f38",
@@ -166,7 +196,10 @@
     "row_tint": "#eff6f7",
     "code_surface": "#e9f2f3",
     "display": "sans",
-    "style": "executive-band"
+    "style": "executive-band",
+    "heading_font": "IBM Plex Sans",
+    "body_font": "Source Serif 4",
+    "mono_font": "IBM Plex Mono"
   },
   "academic": {
     "ink": "#000000",
@@ -179,7 +212,10 @@
     "row_tint": "#f7f7fa",
     "code_surface": "#f2f2f6",
     "display": "serif",
-    "style": "classical"
+    "style": "classical",
+    "heading_font": "EB Garamond",
+    "body_font": "EB Garamond",
+    "mono_font": "Source Code Pro"
   },
   "magazine": {
     "ink": "#281b23",
@@ -192,7 +228,10 @@
     "row_tint": "#fbf1df",
     "code_surface": "#f8ebd7",
     "display": "serif",
-    "style": "masthead"
+    "style": "masthead",
+    "heading_font": "Playfair Display",
+    "body_font": "Source Serif 4",
+    "mono_font": "Source Code Pro"
   },
   "botanical": {
     "ink": "#252f1b",
@@ -205,7 +244,10 @@
     "row_tint": "#f2f6e8",
     "code_surface": "#ecf1e0",
     "display": "serif",
-    "style": "classical"
+    "style": "classical",
+    "heading_font": "EB Garamond",
+    "body_font": "EB Garamond",
+    "mono_font": "Source Code Pro"
   },
   "architectural": {
     "ink": "#302d29",
@@ -218,7 +260,10 @@
     "row_tint": "#f3eee6",
     "code_surface": "#eee8df",
     "display": "sans",
-    "style": "swiss-grid"
+    "style": "swiss-grid",
+    "heading_font": "Space Grotesk",
+    "body_font": "Inter",
+    "mono_font": "JetBrains Mono"
   },
   "obsidian": {
     "paper": "#111317",
@@ -231,7 +276,10 @@
     "row_tint": "#171a20",
     "code_surface": "#191c23",
     "display": "sans",
-    "style": "dark-deck"
+    "style": "dark-deck",
+    "heading_font": "Space Grotesk",
+    "body_font": "Inter",
+    "mono_font": "JetBrains Mono"
   },
   "midnight": {
     "paper": "#0d1526",
@@ -244,7 +292,10 @@
     "row_tint": "#121c30",
     "code_surface": "#141f35",
     "display": "sans",
-    "style": "dark-deck"
+    "style": "dark-deck",
+    "heading_font": "Space Grotesk",
+    "body_font": "Inter",
+    "mono_font": "JetBrains Mono"
   },
   "ivory": {
     "paper": "#faf7f2",
@@ -257,7 +308,10 @@
     "row_tint": "#f5f0e7",
     "code_surface": "#f3ede2",
     "display": "serif",
-    "style": "classical"
+    "style": "classical",
+    "heading_font": "Playfair Display",
+    "body_font": "Source Serif 4",
+    "mono_font": "Source Code Pro"
   },
   "clinical": {
     "paper": "#ffffff",
@@ -270,7 +324,10 @@
     "row_tint": "#f4faf8",
     "code_surface": "#eef6f4",
     "display": "sans",
-    "style": "swiss-grid"
+    "style": "swiss-grid",
+    "heading_font": "Inter",
+    "body_font": "Inter",
+    "mono_font": "IBM Plex Mono"
   },
   "slate": {
     "paper": "#ffffff",
@@ -283,7 +340,10 @@
     "row_tint": "#f6f8ff",
     "code_surface": "#f1f5f9",
     "display": "sans",
-    "style": "swiss-grid"
+    "style": "swiss-grid",
+    "heading_font": "Inter",
+    "body_font": "Inter",
+    "mono_font": "JetBrains Mono"
   },
   "terracotta": {
     "paper": "#fcf8f4",
@@ -296,7 +356,10 @@
     "row_tint": "#f9f1ea",
     "code_surface": "#f6ece4",
     "display": "serif",
-    "style": "masthead"
+    "style": "masthead",
+    "heading_font": "Fraunces 72pt",
+    "body_font": "Source Serif 4",
+    "mono_font": "Source Code Pro"
   },
   "newspaper": {
     "paper": "#f9f7f1",
@@ -309,6 +372,9 @@
     "row_tint": "#f4f1e9",
     "code_surface": "#f1eee5",
     "display": "serif",
-    "style": "masthead"
+    "style": "masthead",
+    "heading_font": "Playfair Display",
+    "body_font": "Source Serif 4",
+    "mono_font": "Source Code Pro"
   }
 }

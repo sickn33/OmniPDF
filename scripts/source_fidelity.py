@@ -176,7 +176,8 @@ def body_lines(document, layout_text, profile, paper, has_toc, toc_objects, note
     from pymupdf import Rect
 
     page_text = page_text or PageText()
-    args = SimpleNamespace(profile=profile, paper=paper, gallery=False, margins=None)
+    args = SimpleNamespace(profile=profile, paper=paper, gallery=False,
+                           margins=getattr(page_text, "margins", None))
     weasy = document.metadata.get("producer", "").startswith("WeasyPrint")
     orderings = [([], []) for _ in sort_orders]
     layout_pages = layout_text.split("\f")
@@ -245,10 +246,11 @@ def word_pattern(word):
 
 
 def prose_findings(anchors, flow):
+    flow = flow.replace("\u200b", "")
     cursor = 0
     findings = []
     for index, (kind, expected) in enumerate(anchors, 1):
-        expression = r"\s+".join(map(word_pattern, expected.split()))
+        expression = r"\s+".join(map(word_pattern, expected.replace("\u200b", "").split()))
         if kind == "headings" or len(expected) < 30:
             expression = rf"^[ \t]*(?:{LIST_PREFIX})?{expression}[ \t]*$"
         else:

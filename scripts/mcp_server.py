@@ -8,7 +8,7 @@ import sys
 
 from authoring_config import theme_names
 from source_register import project_file
-from typeset import PROFILES
+from typeset import PROFILES, list_fonts, list_themes
 
 SCRIPTS = Path(__file__).resolve().parent
 
@@ -16,9 +16,13 @@ SCRIPTS = Path(__file__).resolve().parent
 def server_for(root):
     try:
         from mcp.server.fastmcp import FastMCP, Image
+        from mcp.types import ToolAnnotations
     except ImportError as error:
         raise ValueError("Install the optional mcp package for the stdio adapter.") from error
     server = FastMCP("OmniPDF", instructions="Use project-relative paths. Review PDF previews before delivery.")
+    read_only = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+    server.tool(annotations=read_only)(list_themes)
+    server.tool(annotations=read_only)(list_fonts)
 
     def invoke(script, *args):
         process = subprocess.run([sys.executable, SCRIPTS / script, *args], cwd=root,
@@ -40,15 +44,25 @@ def server_for(root):
     @server.tool()
     def render(source: str, output: str, profile: str = "report", theme: str | None = None,
                brand: str | None = None, brief: str | None = None, engine: str = "auto",
-               publication: bool = True) -> dict:
+               publication: bool = True, accent: str | None = None, paper: str | None = None,
+               orientation: str | None = None, margin: str | None = None, font_size: float | None = None,
+               line_height: float | None = None, heading_font: str | None = None, body_font: str | None = None,
+               mono_font: str | None = None, font_dir: str | None = None, ink: str | None = None,
+               muted: str | None = None, paper_color: str | None = None, surface: str | None = None,
+               border: str | None = None) -> dict:
         """Create a fresh PDF with the same authoring and QA checks as the CLI."""
         manuscript, candidate = project_file(root, source), project_file(root, output)
         command = [manuscript, candidate, "--workspace-root", root, "--profile", profile, "--engine", engine]
         if publication:
             command.extend(("--quality", "publication"))
-        if theme is not None:
-            command.extend(("--theme", theme))
-        for name, value in (("brand", brand), ("brief", brief)):
+        options = {"theme": theme, "accent": accent, "paper": paper, "orientation": orientation,
+                   "margin": margin, "font-size": font_size, "line-height": line_height,
+                   "heading-font": heading_font, "body-font": body_font, "mono-font": mono_font,
+                   "ink": ink, "muted": muted, "paper-color": paper_color, "surface": surface, "border": border}
+        for name, value in options.items():
+            if value is not None:
+                command.extend((f"--{name}", str(value)))
+        for name, value in (("brand", brand), ("brief", brief), ("font-dir", font_dir)):
             if value is not None:
                 command.extend((f"--{name}", project_file(root, value)))
         invoke("typeset.py", *command)

@@ -13,7 +13,7 @@ from publish_pdf import publish_new
 from source_fidelity import PageText, inventory, normalized, source_checks
 from table_fidelity import assess_tables, csv_table, pandoc_table, table_inventory
 from authoring_brief import CHECKLISTS, assess_brief, figure_tags
-from authoring_config import digest
+from authoring_config import DEFAULT_PAPER, digest, margin_points
 from tool_runtime import probe_version, weasy_environment
 
 
@@ -121,8 +121,14 @@ def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text,
         checks["pdf_ua_1"]["report"] = {"file": args.validator_report.name, "sha256": validation["report_sha256"]}
 
     options_argv = [str(candidate), "--profile", "latex-preprint" if engine == "tectonic" else args.profile]
-    if args.paper:
-        options_argv += ["--paper", args.paper]
+    if args.paper or args.margin:
+        options_argv += ["--paper", args.paper or DEFAULT_PAPER.get(args.profile, "a4")]
+    if args.orientation:
+        options_argv.extend(("--orientation", args.orientation))
+    if args.margin:
+        options_argv.extend(("--margins", *map(str, margin_points(args.margin))))
+    for family in sorted(set(args.design.fonts.values()) | args.design.font_aliases):
+        options_argv.extend(("--custom-font", family))
     if args.running_head:
         options_argv.append("--running-head")
     if args.anonymous:
@@ -152,6 +158,7 @@ def verify(args, source, work, candidate, engine, run, tool, nodes, inline_text,
             else:
                 manuscript = json.loads(ast.read_text(encoding="utf-8"))
             page_text = PageText()
+            page_text.margins = options.margins
             report["visual_review"]["advisories"] = prose_advisories(document, manuscript, nodes, inline_text,
                                                                     args.profile, page_text)
             if csv_tables:

@@ -397,6 +397,29 @@ def word_run_assets(work):
     return "Comments and tracked changes retained the inline image and its position in Word and PDF"
 
 
+def discovery(work):
+    themes = ready(cli("typeset.py", "--list-themes"))
+    catalog = json.loads((ROOT / "assets/themes.json").read_text(encoding="utf-8"))
+    assert len(themes["themes"]) == 24
+    assert [row["name"] for row in themes["themes"]] == sorted(catalog)
+    for row in themes["themes"]:
+        tokens = catalog[row["name"]]
+        assert all(row[key] == tokens[key] for key in ("style", "display", "paper", "ink", "accent"))
+        for key in ("heading_font", "body_font", "mono_font"):
+            assert row[key] and row[key] == tokens.get(key, row[key])
+    assert len(themes["profile_defaults"]) == 12 and themes["profile_defaults"]["report"] == "executive"
+    assert set(themes["profile_defaults"].values()) <= catalog.keys()
+    fonts = ready(cli("typeset.py", "--list-fonts"))
+    families = {row["family"]: row for row in fonts["families"]}
+    assert len(families) == 14 and [row["family"] for row in fonts["families"]] == sorted(families)
+    assert families["Source Serif 4"] == {"family": "Source Serif 4", "faces": 4,
+                                         "weights": [400, 700], "styles": ["italic", "normal"]}
+    assert ready(cli("typeset.py", "--list-themes", "--list-fonts")) == {**themes, **fonts}
+    for args in ((), (work / "source.md",)):
+        assert cli("typeset.py", *args).returncode == 2
+    return "Discovered 24 themes, profile defaults and 14 bundled font families"
+
+
 def mcp_check(work):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
@@ -410,8 +433,12 @@ def mcp_check(work):
         async with stdio_client(params) as streams:
             async with ClientSession(*streams) as session:
                 await session.initialize()
-                keys = {item.name for item in (await session.list_tools()).tools}
-                assert {"profiles", "doctor", "render", "preview", "check_delivery"} <= keys
+                tools = {item.name: item for item in (await session.list_tools()).tools}
+                assert {"profiles", "doctor", "render", "preview", "check_delivery"} <= tools.keys()
+                for name in ("list_themes", "list_fonts"):
+                    assert tools[name].annotations.readOnlyHint and not tools[name].inputSchema["properties"]
+                    result = await session.call_tool(name, {})
+                    assert not result.isError and result.structuredContent == ready(cli("typeset.py", "--" + name.replace("_", "-")))
                 result = await session.call_tool("render", {"source": "report.md", "output": "result.pdf", "engine": "typst"})
                 assert not result.isError and (work/"result.pdf").is_file(), result
                 result = await session.call_tool("preview", {"path": "result.qa-pages/page-0001.png"})
@@ -442,6 +469,7 @@ def main():
     args = parser.parse_args()
     base = ("pandoc", "typst", "qpdf", "pdffonts", "pdftotext", "pdfinfo")
     cases = [
+        ("CLI theme and font discovery", discovery, (), None),
         ("resume a reviewed project", resume, base, None),
         ("bind changed supporting assets to a fresh build", supporting_revision, base, None),
         ("source evidence and editorial review", sources, (), None),

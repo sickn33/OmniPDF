@@ -13,14 +13,14 @@ from xml.etree import ElementTree as XML
 from authoring_config import AuthoringInputs, canonical, fields, load_object, sha256, string, theme_names, theme_tokens
 
 
-TYPES = {"bar", "line", "waterfall", "hbar", "donut", "candlestick"}
+TYPES = {"bar", "line", "waterfall", "hbar", "donut", "candlestick", "stacked_bar", "area"}
 SPEC_FIELDS = {"schema", "type", "data", "data_sha256", "alt", "unit", "locale", "decimals",
                "headline", "subtitle", "source", "note"}
 
 
 def chart_data(spec, data):
     if not isinstance(spec.get("type"), str) or spec["type"] not in TYPES:
-        raise ValueError("Chart type must be bar, line, waterfall, hbar, donut or candlestick.")
+        raise ValueError(f"Chart type must be one of {', '.join(sorted(TYPES))}.")
     if sha256(data) != spec.get("data_sha256"):
         raise ValueError("Chart CSV SHA-256 differs from the original-data pin in the specification.")
     try:
@@ -29,8 +29,8 @@ def chart_data(spec, data):
         raise ValueError(f"Invalid chart CSV: {error}") from error
     waterfall = spec["type"] == "waterfall"
     kind = spec["type"]
-    max_rows = {"line": 10, "hbar": 12, "donut": 6, "candlestick": 14}.get(kind, 8)
-    minimum = 1 if kind in {"bar", "hbar"} else 3 if waterfall else 2
+    max_rows = {"line": 10, "area": 10, "hbar": 12, "donut": 6, "candlestick": 14}.get(kind, 8)
+    minimum = 1 if kind in {"bar", "hbar", "stacked_bar"} else 3 if waterfall else 2
     if not table or not minimum <= len(table) - 1 <= max_rows:
         raise ValueError(f"{spec['type']} charts require {minimum} to {max_rows} CSV data rows.")
     header, *rows = table
@@ -39,7 +39,8 @@ def chart_data(spec, data):
             or (waterfall and header != ["category", "value", "kind"])
             or (kind in {"hbar", "donut"} and len(header) != 2)
             or (kind == "candlestick" and header != ["category", "open", "high", "low", "close"])
-            or (kind in {"bar", "line"} and not 2 <= len(header) <= 4)):
+            or (kind == "stacked_bar" and not 3 <= len(header) <= 6)
+            or (kind in {"bar", "line", "area"} and not 2 <= len(header) <= 4)):
         raise ValueError("CSV columns do not match the selected chart type. See the chart input guide.")
     labels = [string(row[0], "Category", 22) for row in rows]
     if len(set(labels)) != len(labels):
@@ -54,6 +55,8 @@ def chart_data(spec, data):
             raise ValueError(f"Invalid numeric value for category {row[0]!r}.") from error
         if any(not v.is_finite() or abs(v) > 10**12 or (v != 0 and abs(v) < Decimal(".000001")) for v in amounts):
             raise ValueError("Use finite chart values with magnitude at most 10^12 and precision of six decimal places.")
+        if kind == "stacked_bar" and min(amounts) < 0:
+            raise ValueError("Stacked bar values must be nonnegative.")
         values.append(amounts)
         if waterfall:
             kinds.append(row[2])
@@ -212,13 +215,16 @@ def render_svg(spec, data, palette):
     if kind in {"hbar", "donut", "candlestick"}:
         return specialized_svg(spec, labels, names, values, palette, alt, unit, locale, decimals)
     extent = [point for pair in marks for point in pair] if marks else actual
+    continuous = kind in {"line", "area"}
+    if kind == "stacked_bar":
+        extent = [sum(row) for row in values]
     minimum = min(extent) if kind == "line" else min(Decimal(0), *extent)
-    maximum = max(extent) if kind == "line" else max(Decimal(0), *extent)
+    maximum = max(extent) if continuous else max(Decimal(0), *extent)
     low, high, step = nice_scale(minimum, maximum)
     tick_decimals = max(0, -step.normalize().as_tuple().exponent)
     tick_decimals = max(tick_decimals, decimals if high - low < 1 else 0)
     ticks = [low + step * i for i in range(int((high - low) / step) + 1)]
-    show_legend = len(names) > 1 or bool(marks) or not unit
+    show_legend = kind == "area" or len(names) > 1 or bool(marks) or not unit
     width = 680
     left = max(64, max(width_estimate(number(v, tick_decimals, locale), 13) for v in ticks) + 18)
     right, top, bottom = 655, 35, 229
@@ -231,13 +237,18 @@ def render_svg(spec, data, palette):
         offset = positions[-1][1] + 18
         top, bottom = top + offset, bottom + offset
     height = bottom + 42
-    if kind == "line":
+    if continuous:
         right -= max(width_estimate(number(v, decimals, locale), 13) for v in values[-1]) + 8
     slot = (right - left) / len(labels)
     if any(width_estimate(label, 14) > slot - 6 for label in labels):
         raise ValueError("A category label would crowd its neighbors. Shorten it or use fewer categories.")
     token = palette["tokens"]
     colors = (token["accent"], token["ink"], token["muted"])
+    if kind == "stacked_bar":
+        colors = (token["accent"], token["ink"], blend(token["accent"], token["paper"], .36),
+                  token["muted"], blend(token["ink"], token["paper"], .48))
+        if len(set(colors)) < len(colors):
+            colors = tuple(blend(token["ink"], token["paper"], n) for n in (0, .38, .16, .52, .28))
     root, draw, text, rule = canvas(spec, palette, alt, locale, width, height)
 
     def ordinate(value):
@@ -247,16 +258,20 @@ def render_svg(spec, data, palette):
         return left + (index + .5) * slot
 
     bar_width = min(58, slot * .72 / len(names))
+    if kind == "stacked_bar":
+        bar_width = min(58, slot * .72)
     for value in ticks:
         ypos = ordinate(value)
         edge = left
         # Leave air between the grid and solid marks. Continuous intersections
         # with rectangular bars also resemble ruled cells to PDF table readers.
-        if kind != "line" and value:
+        if not continuous and value:
             for i, row in enumerate(values):
                 limits = marks[i] if marks else (min(0, *row), max(0, *row))
+                if kind == "stacked_bar":
+                    limits = (0, extent[i])
                 if min(limits) <= value <= max(limits):
-                    half = len(row) * bar_width / 2 + 8
+                    half = (1 if kind == "stacked_bar" else len(row)) * bar_width / 2 + 8
                     if edge < center(i) - half:
                         rule(edge, ypos, center(i) - half, ypos, token["hairline"], .7)
                     edge = center(i) + half
@@ -269,15 +284,21 @@ def render_svg(spec, data, palette):
     for index, label in enumerate(labels):
         text(center(index), bottom + 22, label, 14, "middle")
 
-    if kind == "line":
+    if continuous:
+        paths = [[(center(i), ordinate(row[j])) for i, row in enumerate(values)] for j in range(len(names))]
+        if kind == "area":
+            baseline = ordinate(minimum)
+            for color, points in zip(colors, paths):
+                polygon = [(points[0][0], baseline), *points, (points[-1][0], baseline)]
+                draw("polygon", points=" ".join(f"{x:.3f},{y:.3f}" for x, y in polygon),
+                     fill=color, fill_opacity="0.18")
         endpoints = {}
         previous = top - 18
         for j in sorted(range(len(names)), key=lambda j: ordinate(values[-1][j])):
             previous = max(previous + 17, ordinate(values[-1][j]))
             endpoints[j] = previous
         shift = max(0, previous - bottom)
-        for j, name in enumerate(names):
-            points = [(center(i), ordinate(row[j])) for i, row in enumerate(values)]
+        for j, points in enumerate(paths):
             style = {"stroke_dasharray": ("", "8 4", "2 4")[j]} if j else {}
             draw("polyline", points=" ".join(f"{x:.3f},{y:.3f}" for x, y in points),
                  fill="none", stroke=colors[j], stroke_width=2.5, **style)
@@ -286,6 +307,22 @@ def render_svg(spec, data, palette):
             end_y = endpoints[j] - shift
             rule(x + 4, y, x + 12, end_y, colors[j], .8)
             text(x + 16, end_y + 4, number(values[-1][j], decimals, locale), 13, fill=colors[j])
+    elif kind == "stacked_bar":
+        for i, row in enumerate(values):
+            x = center(i) - bar_width / 2
+            total = Decimal(0)
+            for value, color in zip(row, colors):
+                if not value:
+                    continue
+                bottom_y = ordinate(total)
+                total += value
+                top_y = ordinate(total)
+                draw("rect", x=x, y=top_y, width=bar_width, height=bottom_y - top_y, fill=color)
+                if total != value:
+                    rule(x, bottom_y, x + bar_width, bottom_y, token["paper"], .8)
+            label = number(total, decimals, locale)
+            size = min(13, (slot - 6) / width_estimate(label, 1, True))
+            text(center(i), ordinate(total) - 6, label, size, "middle", weight=700)
     else:
         increase = blend(token["accent"], "#23705a", .65)
         decrease = blend(token["accent"], "#944230", .75)
@@ -319,7 +356,7 @@ def render_svg(spec, data, palette):
 
     legend_colors = (token["ink"], increase, decrease) if marks else colors
     for j, (name, color, (x, legend_y)) in enumerate(zip(legend, legend_colors, positions)):
-        if kind == "line":
+        if continuous:
             options = {"stroke_dasharray": ("", "8 4", "2 4")[j]} if j else {}
             rule(x, legend_y, x + 17, legend_y, color, 2.5, **options)
         else:

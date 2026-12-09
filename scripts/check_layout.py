@@ -13,21 +13,12 @@ import subprocess
 import sys
 import unicodedata
 
+from authoring_config import MM, PAPER_POINTS as PAPER_SIZES, paper_points
 from rendered_text import rendered_text_findings
 from table_geometry import table_geometry_findings
 from tool_runtime import executable_path
 
 
-MM = 72 / 25.4
-PAPER_SIZES = {
-    "a4": (210 * MM, 297 * MM),
-    "a5": (148 * MM, 210 * MM),
-    "a2": (420 * MM, 594 * MM),
-    "a3": (297 * MM, 420 * MM),
-    "6x9": (432, 648),
-    "letter": (612, 792),
-    "legal": (612, 1008),
-}
 # Displayed trim and top, right, bottom, left body margins, in points.
 # These mirror assets/print.css, assets/book.css, assets/typeset-profiles.css
 # and assets/omnipdf.typst. The native examples have two distinct frames.
@@ -117,6 +108,8 @@ def bundled_font_names():
         # Typst uses PostScript names, while WeasyPrint can expose a Pango
         # family and style description such as Source-Serif-4-Bold-Italic.
         names.add(font_key(path.stem))
+        if path.stem == "IBMPlexSans-SemiBold":
+            names.add("ibmplexsanssmbld")  # Upstream PostScript name.
         if style == "Regular":
             names.add(font_key(family))
         elif style in {"It", "BoldIt"}:
@@ -200,18 +193,22 @@ def outside(box, frame, tolerance, *, horizontal_only=False):
                 and (box.y0 < frame.y0 - tolerance or box.y1 > frame.y1 + tolerance)))
 
 
-def page_frame(args, trim, number, is_weasyprint):
+def page_frame(args, trim, number, is_weasyprint, *, wide_table=False):
     profile = args.profile
     size, margins = (
         GALLERY_FRAMES.get(profile, PROFILES[profile]) if args.gallery else PROFILES[profile]
     )
+    orientation = getattr(args, "orientation", None)
     if args.paper:
-        size = PAPER_SIZES[args.paper]
+        size = paper_points(args.paper, orientation)
+    elif orientation:
+        size = tuple(sorted(size, reverse=orientation == "landscape"))
     if trim.width > trim.height and not args.gallery and profile not in FIXED_PAPER:
-        size = size[::-1]
+        if wide_table or (not orientation and (not args.paper or args.paper in PAPER_SIZES)):
+            size = tuple(sorted(size, reverse=True))
         # WeasyPrint's wide page inherits the base print frame except where
         # the named page defines its own margins (book and thesis).
-        if is_weasyprint and profile not in {"book", "thesis", "poster", "large-print"}:
+        if (wide_table or not orientation) and is_weasyprint and profile not in {"book", "thesis", "poster", "large-print"}:
             margins = REPORT_MARGINS
     top, right, bottom, left = margins
     if profile == "book" and number % 2 == 0:
@@ -390,13 +387,21 @@ def _inspect_document(pdf, document, args, heads):
         add("table-check-unavailable", "Update PyMuPDF to check ruled table rows for overlap.")
 
     allowed = bundled_font_names() if not args.allow_font else set()
+    def family_key(name):
+        return "".join(char for char in name.casefold() if char.isalnum())
+
+    custom = {family_key(name) for name in args.custom_font}
+    styles = re.compile(r"(?:regular|roman|bold|italic|oblique|thin|light|medium|semibold|black|heavy|"
+                        r"extrabold|extralight|demibold|condensed|expanded|ps|mt|it)*")
     for font in fonts:
         if not font["embedded"]:
             add("font-unembedded", font["name"], severity="error")
         recognized = (any(name.casefold() in font["name"].casefold() for name in args.allow_font)
                       if args.allow_font else font_key(font["name"]) in allowed
                       or (args.profile == "latex-preprint" and PREPRINT_FONT.match(font_key(font["name"]))))
-        if not recognized:
+        actual = family_key(re.sub(r"-Identity-[HV]$", "", font["name"], flags=re.I))
+        if not recognized and not any(actual.startswith(name) and styles.fullmatch(actual[len(name):])
+                                      for name in custom):
             add("font-unexpected", font["name"], severity="error")
     for name in args.expect_font:
         if not any(name.casefold() in font["name"].casefold() for font in fonts):
@@ -420,7 +425,11 @@ def _inspect_document(pdf, document, args, heads):
     for number, page in enumerate(document, start=1):
         trim = page.rect
         (width, height), margins = page_frame(args, trim, number, is_weasyprint)
-        if (not args.margins or args.paper) and (
+        if trim.width > trim.height and width < height and hasattr(page, "find_tables"):
+            # Wide evidence tables may occupy their own landscape sheet.
+            if page.find_tables().tables:
+                (width, height), margins = page_frame(args, trim, number, is_weasyprint, wide_table=True)
+        if (not args.margins or args.paper or args.orientation) and (
             abs(trim.width - width) > 1 or abs(trim.height - height) > 1
         ):
             add("page-size-unexpected",
@@ -584,7 +593,7 @@ def layout_options(argv=None):
     parser.add_argument("pdf", type=Path)
     parser.add_argument("--profile", choices=PROFILES, default="report")
     paper = parser.add_mutually_exclusive_group()
-    paper.add_argument("--paper", type=str.lower, choices=PAPER_SIZES,
+    paper.add_argument("--paper", type=str.lower,
                        help="Expected paper for a Markdown profile")
     paper.add_argument("--gallery", action="store_true",
                        help="Use the native example trim and body frame")
@@ -601,6 +610,9 @@ def layout_options(argv=None):
     parser.add_argument("--allow-bleed", action="store_true", help="Allow image boxes outside body margins")
     parser.add_argument("--expect-font", action="append", default=[], metavar="TEXT",
                         help="Require an inventory name containing TEXT, case-insensitive")
+    parser.add_argument("--orientation", choices=("portrait", "landscape"))
+    parser.add_argument("--custom-font", action="append", default=[], metavar="FAMILY",
+                        help="Allow this family in addition to the bundled fonts")
     parser.add_argument("--allow-font", action="append", default=[], metavar="TEXT",
                         help="Replace the bundled-font allowlist with supplied name substrings")
     parser.add_argument("--abstract-label", default="Abstract",
@@ -614,12 +626,19 @@ def layout_options(argv=None):
     args = parser.parse_args(argv)
     if args.profile != "latex-preprint" and (args.anonymous or args.abstract_label != "Abstract"):
         parser.error("--anonymous and --abstract-label apply to the LaTeX preprint.")
-    if args.paper and args.profile in FIXED_PAPER:
+    if args.paper:
+        try:
+            paper_points(args.paper)
+        except ValueError as error:
+            parser.error(str(error))
+    if (args.paper or args.orientation) and args.profile in FIXED_PAPER:
         parser.error(f"The {args.profile} profile has a fixed paper size.")
     if any(not math.isfinite(number) or number < 0 for number in [args.tolerance, *(args.margins or [])]):
         parser.error("Margins and tolerance must be finite and nonnegative.")
     if not math.isfinite(args.min_table_font) or args.min_table_font <= 0:
         parser.error("The table type minimum must be finite and positive.")
+    if any(not any(c.isalnum() for c in name) for name in args.custom_font):
+        parser.error("Custom font families must contain letters or digits.")
     if any(not text.strip() for text in args.expect_font + args.allow_font):
         parser.error("Font names must be nonempty.")
     heads = {}

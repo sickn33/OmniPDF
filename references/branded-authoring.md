@@ -47,11 +47,17 @@ Honor the supplied palette or brand file. Otherwise choose a theme for the genre
 | `terracotta` | Warm paper and burnt orange for studio portfolios and cultural features. | `masthead` |
 | `newspaper` | Newsprint tones and deep red for bulletins and editorial digests. | `masthead` |
 
-With no theme or color overrides, `classic` retains the profile’s established treatment. All themes use the bundled font families.
+With no theme or color overrides, `classic` retains the profile’s established treatment. Bundled fonts are the default.
 
 A JSON or YAML brand file has `schema: 1` and optional `organization`, `author`, `theme`, `colors`, `lang`, `paper`, `running_head`, `logo` and `editorial_preferences` fields. The logo is a local PNG or JPEG relative to the brand file. Set a meaningful organization name for its alternative text. Supply editorial preferences as a list of notes for the reviewer.
 
 Resolution is per field. Explicit options win, followed by Markdown front matter, the brand file, and built-in defaults. Markdown uses `theme`, `author`, `organization`, `lang`, `paper`, `running-head`, `logo` and `brand-colors`. A Markdown logo is relative to the manuscript. CLI overrides include `--author`, `--organization`, `--logo`, `--accent`, `--lang`, `--paper`, and `--running-head` or `--no-running-head`. The chosen profile still determines its supported engine and paper options.
+
+### Custom colors and fonts
+
+Pass requested colors with `--ink`, `--muted`, `--accent`, `--paper-color`, `--surface` and `--border`. Quote hex values in the shell. Publication QA checks embedded PDF fonts and allows the requested families alongside the bundled fonts. Custom trim, margins and body typography can be combined with these options. [Print profile controls](typeset-profiles.md)
+
+Select any of the 14 bundled SIL OFL families directly with `--heading-font`, `--body-font` or `--mono-font`. Choose from Source Serif 4, Source Sans 3, Source Code Pro, STIX Two Math, Noto Sans CJK SC, Noto Sans Arabic, Inter, IBM Plex Sans, IBM Plex Mono, Playfair Display, EB Garamond, Space Grotesk, Fraunces and JetBrains Mono. Use `--font-dir` for additional local faces.
 
 Set `ink`, `muted`, `accent`, `paper`, `surface` or `border` with six-digit hex colors. The tool rejects combinations below 4.5:1 for ink, muted text or accents on the paper and surface. The same resolved palette controls chart and themed document colors. A custom CSS stylesheet can change final appearance, so review the PDF when supplying one. In publication mode the QA report records the resolved tokens, brand file and logo hashes where supplied, and the theme hash.
 
@@ -93,6 +99,8 @@ A spec has `schema: 1`, `type`, `data`, `data_sha256` and `alt`. It can set `loc
 |---|---|
 | `bar` | `category` followed by one to three named series, one to eight rows |
 | `line` | Same columns, two to ten rows in the intended plotting order |
+| `area` | `category` followed by one to three named series, two to ten rows in plotting order. Each series fills to zero or to the lowest value when negative values are present. |
+| `stacked_bar` | `category` followed by two to five named series of nonnegative values, one to eight rows. Segments follow column order from the base, with the row total above each bar. |
 | `waterfall` | `category,value,kind`, three to eight rows, with first and last marked `total` and incremental changes marked `delta` |
 | `hbar` | `category` and one named series, up to 12 rows |
 | `donut` | `category` and one positive named series, two to six slices of at least 2.5% each |

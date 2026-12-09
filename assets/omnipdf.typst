@@ -1,8 +1,20 @@
 #let book = "$omni-profile$" == "book"
 #let thesis = "$omni-profile$" == "thesis"
 #let ragged-book = $if(omni-ragged-right)$true$else$false$endif$
-#let serif = ("Source Serif 4", "Noto Sans Arabic", "Noto Sans CJK SC", "Libertinus Serif")
-#let sans = ("Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC")
+#let script-fallbacks = ("Noto Sans Arabic", "Noto Sans CJK SC", "STIX Two Math")
+#let base-serif = ("Source Serif 4", "Source Sans 3") + script-fallbacks
+#let heading-prefix = (
+  $if(custom-heading-font)$"$custom-heading-font$",$elseif(theme-heading-font)$"$theme-heading-font$",$endif$
+)
+#let body-prefix = (
+  $if(custom-body-font)$"$custom-body-font$",$elseif(theme-body-font)$"$theme-body-font$",$endif$
+)
+#let mono-prefix = (
+  $if(custom-mono-font)$"$custom-mono-font$",$elseif(theme-mono-font)$"$theme-mono-font$",$endif$
+)
+#let serif = body-prefix + base-serif
+#let heading-serif = heading-prefix + base-serif
+#let sans = heading-prefix + ("Source Sans 3", "Source Serif 4") + script-fallbacks
 #let ink = $if(theme-ink)$rgb("#$theme-ink$")$elseif(omni-styled)$rgb("#$omni-ink$")$else$rgb("#19242d")$endif$
 #let accent = $if(theme-accent)$rgb("#$theme-accent$")$elseif(omni-styled)$rgb("#$omni-accent$")$else$rgb("#164b67")$endif$
 #let muted = $if(theme-muted)$rgb("#$theme-muted$")$elseif(omni-styled)$rgb("#$omni-muted$")$else$rgb("#41474c")$endif$
@@ -15,7 +27,7 @@
 #let theme = "$if(theme-name)$$theme-name$$elseif(omni-editorial)$editorial$else$classic$endif$"
 #let theme-style = "$if(theme-style)$$theme-style$$else$executive-band$endif$"
 #let styled-opening = $if(omni-styled)$not (thesis or "$omni-profile$" in ("letter", "scientific-article"))$else$false$endif$
-#let display-font = $if(theme-display)$if "$theme-display$" == "serif" { serif } else { sans }$else$if theme in ("monograph", "editorial", "formal") { serif } else { sans }$endif$
+#let display-font = $if(theme-display)$if "$theme-display$" == "serif" { heading-serif } else { sans }$else$if theme in ("monograph", "editorial", "formal") { heading-serif } else { sans }$endif$
 #let rtl = "$dir$" == "rtl"
 #let plain(content) = {
   if content.has("text") { content.text }
@@ -84,7 +96,7 @@ $if(omni-running-head)$
   },
 $endif$
 )
-#show heading: set text(font: if book { serif } else { sans }, weight: if book { "regular" } else { "semibold" })
+#show heading: set text(font: if book { heading-serif } else { sans }, weight: if book { "regular" } else { "semibold" })
 #show heading: set block(above: 14pt, below: if book { 8pt } else { 5pt }, sticky: true)
 #show heading.where(level: chapter-level): set block(
   above: if book { 24pt } else { 16pt },
@@ -103,11 +115,11 @@ $endif$
     else if theme in ("monograph", "minimal", "nordic") { "regular" }
     else { "semibold" },
 )
-#show heading.where(level: 1): set text(font: if book { serif } else { display-font })
+#show heading.where(level: 1): set text(font: if book { heading-serif } else { display-font })
 #show heading.where(level: 2): set text(size: 16pt)
-#show title: set text(font: serif, size: 31pt, weight: "regular", fill: ink) if styled-opening and theme-style in ("masthead", "classical")
+#show title: set text(font: heading-serif, size: 31pt, weight: "regular", fill: ink) if styled-opening and theme-style in ("masthead", "classical")
 #show title: set text(font: sans, size: 31pt, weight: "bold", fill: ink) if styled-opening and theme-style in ("swiss-grid", "dark-deck")
-#show title: set text(font: serif, size: 26pt, fill: ink) if styled-opening and theme-style == "monochrome"
+#show title: set text(font: heading-serif, size: 26pt, fill: ink) if styled-opening and theme-style == "monochrome"
 #show title: set align(left) if styled-opening and theme-style == "swiss-grid"
 #show heading.where(level: 2): set block(above: if styled-opening and theme-style == "swiss-grid" { 22pt } else { 20pt }, below: 8pt) if not book and not thesis and "$omni-profile$" not in ("letter", "scientific-article")
 #show heading.where(level: 2): set block(width: 100%, stroke: (top: .4pt + hairline), inset: (top: 6pt)) if styled-opening and not book and theme-style == "swiss-grid"
@@ -121,7 +133,7 @@ $endif$
 #show quote.where(block: true): set block(inset: if rtl { (right: 11pt) } else { (left: 11pt) },
   stroke: if rtl { (right: .7pt + hairline) } else { (left: .7pt + hairline) })
 #show link: set text(fill: accent)
-#show raw: set text(font: ("Source Code Pro", "DejaVu Sans Mono"), size: 9pt)
+#show raw: set text(font: mono-prefix + ("Source Code Pro",) + base-serif, size: 9pt)
 #show raw.where(block: true): set block(fill: code-surface, inset: 8pt, width: 100%, breakable: true)
 #show math.equation: set text(font: ("STIX Two Math", "New Computer Modern Math"))
 #set list(marker: ([•], [–], [•]))
@@ -211,7 +223,13 @@ $endif$
 #let horizontalRule = line(start: (25%, 0%), end: (75%, 0%))
 #let divider = if "divider" in std { std.divider } else { horizontalRule }
 
-#let wide-table-page(body) = page(flipped: true, {
+#let wide-table-page(body) = page(
+$if(custom-wide-width)$
+  width: $custom-wide-width$, height: $custom-wide-height$,
+$else$
+  flipped: true,
+$endif$
+  {
   show table.cell: cell => layout(size => {
     let available = calc.max(1pt, size.width - 2 * table-inset)
     show regex("[\\p{Latin}\\p{Greek}\\p{Cyrillic}\\p{Nd}_]{4,}"): word => context {
@@ -251,16 +269,16 @@ $if(omni-thesis)$
 #set page(margin: 1in)
 #set text(size: 12pt)
 #set par(justify: false, leading: 1.18em, spacing: 1.72em)
-#show title: set text(font: serif, size: 26pt, weight: "bold")
+#show title: set text(font: heading-serif, size: 26pt, weight: "bold")
 #show heading: set block(above: 26pt, below: 12pt)
 #show heading.where(level: chapter-level): set block(above: 28pt, below: 16pt)
-#show heading.where(level: chapter-level): set text(font: serif, size: 23pt)
+#show heading.where(level: chapter-level): set text(font: heading-serif, size: 23pt)
 $endif$
 $if(omni-article)$
 #set page(margin: (x: 18mm, y: 20mm))
 #set text(size: 10pt)
 #set par(justify: true, leading: .55em, spacing: 1.16em)
-#show title: set text(font: serif, size: 26pt, weight: "bold")
+#show title: set text(font: heading-serif, size: 26pt, weight: "bold")
 #show heading: set block(above: 16pt, below: 8pt)
 #show heading.where(level: 1): set block(above: 19pt, below: 9pt)
 #show heading.where(level: 1): set text(size: 15pt)
@@ -286,6 +304,22 @@ $if(omni-thesis)$
 })
 $endif$
 
+$if(custom-paper-width)$
+$if(custom-paper-height)$
+#set page(width: $custom-paper-width$, height: $custom-paper-height$)
+$endif$
+$endif$
+$if(custom-margin-top)$
+#set page(margin: (top: $custom-margin-top$, right: $custom-margin-right$, bottom: $custom-margin-bottom$, left: $custom-margin-left$))
+$endif$
+$if(custom-font-size)$
+#set text(size: $custom-font-size$)
+$endif$
+$if(custom-line-height)$
+// Give ordinary text lines a one-em box before adding the requested leading.
+#set text(top-edge: 0.8em, bottom-edge: -0.2em)
+#set par(leading: ($custom-line-height$ - 1) * 1em)
+$endif$
 $if(highlighting-definitions)$
 $highlighting-definitions$
 $endif$

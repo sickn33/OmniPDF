@@ -196,6 +196,20 @@ def geometry(pdf, width, height):
                 f"Unexpected page size {page.rect.width:g} × {page.rect.height:g} pt")
 
 
+def custom_landscape(pdf):
+    mm = 72 / 25.4
+    geometry(pdf, 240 * mm, 170 * mm)
+    require(len(pdf) == 3 and "S103" in words(pdf[1]), "Missing landscape table insert")
+    spans = {span["text"]: span for block in pdf[0].get_text("dict")["blocks"]
+             for line in block.get("lines", []) for span in line["spans"]}
+    first = spans.get("First paragraph opens here.")
+    second = spans.get("The same paragraph continues.")
+    require(first and second, "Missing body typography sample")
+    require(abs(first["origin"][0] - 15 * mm) < 0.1, "Wrong left margin")
+    require(abs(first["size"] - 11) < 0.1, "Wrong body size")
+    require(abs(second["origin"][1] - first["origin"][1] - 16.5) < 0.1, "Wrong baseline spacing")
+
+
 def letter(pdf):
     geometry(pdf, *A4)
     require(len(pdf) == 1, "Letter did not fit one page")
@@ -376,7 +390,7 @@ def layout(pdf, profile):
 
 
 def run_case(pymupdf, profile, engine, source, inspect=None, extra=(), *,
-             description=None, expected_error=None):
+             description=None, expected_error=None, verify_publication=False):
     label = description or profile
     row = {"name": f"{label} / {engine}"}
     tools = ("pandoc", engine, "qpdf") if "--expect-pages" in extra else ("pandoc", engine)
@@ -406,6 +420,10 @@ def run_case(pymupdf, profile, engine, source, inspect=None, extra=(), *,
                     require(pdf.xref_get_key(pdf.pdf_catalog(), "StructTreeRoot")[0] == "xref",
                             "Missing PDF structure tree")
                     inspect(pdf)
+                if verify_publication:
+                    checks = json.loads(output.with_suffix(".qa.json").read_text())["checks"]
+                    for key in ("source_anchors", "layout"):
+                        require(checks[key]["status"] == "pass", str(checks[key]))
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         return {**row, "status": "fail", "detail": str(error)}
     return {"detail": "Published output preserves source content and profile layout", **row, "status": "pass"}
@@ -752,6 +770,14 @@ The team visited ten stations over three days and used the same depth gauge thro
                                  lambda pdf, theme=expected: auto_theme(pdf, theme),
                                  (*options, "--quality", "publication"),
                                  description=f"Auto theme for {profile}"))
+        for engine in ("typst", "weasyprint"):
+            rows.append(run_case(
+                pymupdf, "report", engine,
+                "# Field readings\n\n" + ACADEMIC_RHYTHM + "\n" + WIDE_SECTION + "\n" + ACADEMIC_RHYTHM,
+                custom_landscape,
+                ("--paper", "170x240mm", "--orientation", "landscape", "--margin", "15mm",
+                 "--font-size", "11", "--line-height", "1.5", "--quality", "publication"),
+                description="Custom landscape trim and typography including a wide table", verify_publication=True))
         two_reading_sheets = """# Collection instructions
 
 ::: {.reading-sheet}

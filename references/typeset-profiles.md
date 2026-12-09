@@ -103,7 +103,11 @@ The manuscript supplies the content. Use Markdown headings, links, lists, tables
 
 `--engine auto` selects a supported renderer. For letter, thesis, report and book it uses Typst 0.15 or newer when available and WeasyPrint otherwise. Use `--engine weasyprint` to use an additional CSS stylesheet with these profiles. The scientific-article profile requires Typst. For a native HTML or Typst source, define the layout and metadata in that source and call the corresponding engine. The [example gallery](genre-presets.md) has editable native sources for each genre.
 
-Use `--paper a4`, `--paper a5`, `--paper letter`, `--paper legal` or `--paper 6x9` to set the paper size for a Markdown print profile. Use `6x9` for six-by-nine-inch trim. Landscape table pages use the same paper size. The slides profile has fixed widescreen dimensions. Use `--paper a3` or `--paper a2` and `--orientation landscape` for a poster. Its default is A2 portrait.
+Use `--paper a4`, `--paper a5`, `--paper letter`, `--paper legal` or `--paper 6x9` to set the paper size for a Markdown print profile. Use `6x9` for six-by-nine-inch trim. For custom stock, supply width × height with one trailing unit, such as `--paper 170x240mm`, `--paper 8x10in` or `--paper 480x660pt`. Set `--orientation portrait|landscape` as needed. Landscape table pages use the same paper size. The slides profile has fixed widescreen dimensions. Use `--paper a3` or `--paper a2` and `--orientation landscape` for a poster. Its default is A2 portrait.
+
+Select any of the 14 bundled SIL OFL families directly with `--heading-font`, `--body-font` or `--mono-font`. Choose from Source Serif 4, Source Sans 3, Source Code Pro, STIX Two Math, Noto Sans CJK SC, Noto Sans Arabic, Inter, IBM Plex Sans, IBM Plex Mono, Playfair Display, EB Garamond, Space Grotesk, Fraunces and JetBrains Mono. Use `--font-dir` for additional local faces.
+
+For custom print typography, `--margin 15mm --font-size 11 --line-height 1.5` sets all margins, body size in points and the line-height multiplier. Supply two comma-separated margins for vertical and horizontal insets, or four in top, right, bottom, left order. Explicit font and palette requests override theme defaults field by field. Use `--quality publication` to check layout and source anchors on the resulting pages. [Palette and font options](branded-authoring.md#custom-colors-and-fonts)
 
 Provide letter and invoice address lines and multiple affiliation or keyword entries as YAML lists. For instance, front matter for a letter may contain the following fields. Keep each value that contains YAML punctuation quoted.
 
@@ -145,7 +149,7 @@ Match the recipient's page sizes and submission requirements before publication.
 | Slides | Give dates and unchanged service conditions a separate `slide-context` band when they compete with roles or steps. Put a figure and a `takeaway` Div inside `slide-evidence` to set the chart and its interpretation side by side. Emphasize the entire threshold phrase, including “at least” or “at most”. Proof all slides at presentation size. |
 | Large print | Set `--body-size 22` for a 22 pt minimum when requested. Keep one text column. Group supplied address, hours or callback details in a `key-details` Div or use discrete labeled paragraphs. Adjust pagination around stages and verify the actual body type and leading. |
 
-Use fenced Divs for short, explicitly grouped content. A `takeaway` Div creates a shaded emphasis block in either renderer. A `keeping-together` Div holds a small group together in either renderer. Keep long tables and sections breakable. For decisions requiring exact pagination, a custom trim size or a venue template, use a native source, proof the actual pages and retain the same source facts.
+Use fenced Divs for short, explicitly grouped content. A `takeaway` Div creates a shaded emphasis block in either renderer. A `keeping-together` Div holds a small group together in either renderer. Keep long tables and sections breakable. For decisions requiring exact pagination or a venue template, use a native source, proof the actual pages and retain the same source facts.
 
 
 ## Match fixed page requirements

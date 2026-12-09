@@ -10,3 +10,37 @@
 @font-face { font-family: "Noto Sans Arabic"; src: url("fonts/NotoSansArabic-Regular.ttf"); }
 @font-face { font-family: "Noto Sans CJK SC"; src: url("fonts/NotoSansCJKsc-Regular.otf"); }
 @font-face { font-family: "STIX Two Math"; src: url("fonts/STIXTwoMath-Regular.ttf"); }
+
+@font-face { font-family: "Inter"; src: url("fonts/Inter-Regular.otf"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Inter"; src: url("fonts/Inter-Italic.otf"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "Inter"; src: url("fonts/Inter-SemiBold.otf"); font-weight: 600; font-style: normal; }
+@font-face { font-family: "Inter"; src: url("fonts/Inter-Bold.otf"); font-weight: 700; font-style: normal; }
+
+@font-face { font-family: "IBM Plex Sans"; src: url("fonts/IBMPlexSans-Regular.otf"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "IBM Plex Sans"; src: url("fonts/IBMPlexSans-Italic.otf"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "IBM Plex Sans"; src: url("fonts/IBMPlexSans-SemiBold.otf"); font-weight: 600; font-style: normal; }
+@font-face { font-family: "IBM Plex Sans"; src: url("fonts/IBMPlexSans-Bold.otf"); font-weight: 700; font-style: normal; }
+
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Regular.otf"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Bold.otf"); font-weight: 700; font-style: normal; }
+
+@font-face { font-family: "EB Garamond"; src: url("fonts/EBGaramond-Regular.otf"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "EB Garamond"; src: url("fonts/EBGaramond-Italic.otf"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "EB Garamond"; src: url("fonts/EBGaramond-SemiBold.otf"); font-weight: 600; font-style: normal; }
+@font-face { font-family: "EB Garamond"; src: url("fonts/EBGaramond-Bold.otf"); font-weight: 700; font-style: normal; }
+
+@font-face { font-family: "Playfair Display"; src: url("fonts/PlayfairDisplay-Regular.otf"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Playfair Display"; src: url("fonts/PlayfairDisplay-Italic.otf"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "Playfair Display"; src: url("fonts/PlayfairDisplay-SemiBold.otf"); font-weight: 600; font-style: normal; }
+@font-face { font-family: "Playfair Display"; src: url("fonts/PlayfairDisplay-Bold.otf"); font-weight: 700; font-style: normal; }
+
+@font-face { font-family: "Space Grotesk"; src: url("fonts/SpaceGrotesk-Regular.otf"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Space Grotesk"; src: url("fonts/SpaceGrotesk-Medium.otf"); font-weight: 500; font-style: normal; }
+@font-face { font-family: "Space Grotesk"; src: url("fonts/SpaceGrotesk-Bold.otf"); font-weight: 700; font-style: normal; }
+
+@font-face { font-family: "Fraunces 72pt"; src: url("fonts/Fraunces72pt-Regular.otf"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Fraunces 72pt"; src: url("fonts/Fraunces72pt-Italic.otf"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "Fraunces 72pt"; src: url("fonts/Fraunces72pt-Bold.otf"); font-weight: 700; font-style: normal; }
+
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-Regular.otf"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-Bold.otf"); font-weight: 700; font-style: normal; }
