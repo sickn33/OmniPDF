@@ -1,7 +1,7 @@
 ---
 name: omnipdf
 metadata:
-  version: "1.11.0"
+  version: "1.12.0"
 license: MIT
 description: Create and typeset PDFs, merge, split, extract, reorder, rotate or delete pages, fill forms, watermark, stamp, sign, redact, encrypt, compress, compare and convert PDFs, scans, images, tables and Markdown. Use for PDF layout, scientific LaTeX preprints, OCR, PDF/A and accessible PDF/UA. In italiano, usa per impaginare, unire, dividere, estrarre, riordinare, ruotare, eliminare o numerare pagine, compilare, firmare, oscurare, comprimere o convertire PDF e rendere ricercabili le scansioni.
 ---
@@ -40,17 +40,18 @@ Use the [operation status matrix](references/operation-status.md) for preservati
 
 ## Choose the visual theme
 
-Honor the user's palette or brand file. Otherwise, when authoring from Markdown, always choose a theme for the genre, audience and print constraints, or pass `--theme auto` to map from `--profile`.
+Honor the user's palette or brand file. Otherwise, when authoring from Markdown, always choose a theme for the genre, audience and print constraints, or pass `--theme auto` to map from `--profile`. Each theme selects a [structural style](references/typeset-profiles.md#choose-a-theme).
 
 | Document or constraint | Theme |
 | --- | --- |
 | Monochrome or general purpose | `bw` for black ink on white, `grayscale` for tonal reports, `classic` for neutral or large-print documents |
 | Business | `executive` for board briefs, `financial` for investor reports, `consulting` for strategy decks |
 | Product and engineering | `swiss` for modern briefs and CVs, `technical` for engineering specs, `minimal` for restrained portfolios, `nordic` for SaaS reports |
-| Publishing | `monograph` for books, `academic` for scholarly papers, `editorial` for narrative case studies, `magazine` for cultural features |
-| Legal and specialist | `formal` for contracts and official letters, `botanical` for sustainability and hospitality, `architectural` for architecture and real estate |
+| Publishing | `monograph` for books, `academic` for scholarly papers, `editorial` for narrative case studies, `magazine` for cultural features, `ivory` for essays, `newspaper` for bulletins, `terracotta` for studio features |
+| Legal and specialist | `formal` for contracts and official letters, `botanical` for sustainability and hospitality, `architectural` for architecture and real estate, `clinical` for protocols, `slate` for technical reports |
+| Dark slides, pitch decks, portfolios and posters | `obsidian` for charcoal and amber, `midnight` for navy and cyan |
 
-Use `kicker` and `deck` to frame a report or book title. Group decisions and evidence with `.executive-summary`, `.metrics` with nested `.kpi` cards, or `.key-finding`. Use `.pullquote` for a quotation and `.two-column` for paired panels. In `chart.py` specs, use `headline`, `subtitle` and `source` when a figure needs context or a credit.
+Use `kicker` and `deck` to frame a report or book title. Group decisions and evidence with `.executive-summary`, `.metrics` with nested `.kpi` cards, or `.key-finding`. Use `.callout` or `.note` for asides, `.pullquote` and `.source` for attributed quotations, and `.two-column` for paired panels. Start with `.cover`, order a sequence with `.steps` or `.timeline`, and group panels or labels with `.cards` or `.tags`. In `chart.py` specs, use `headline`, `subtitle` and `source` when a figure needs context or a credit.
 
 ## Verify the output
 

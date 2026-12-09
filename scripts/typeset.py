@@ -290,6 +290,7 @@ def render_markdown(args, source, intermediate, engine, doc, pandoc):
     ast = json.dumps(doc, ensure_ascii=False)
     work = intermediate.parent
     command = [pandoc, "--from", "json", "--standalone", "--output", intermediate,
+               "--variable", f"theme-style={args.design.tokens['style']}",
                "--resource-path", os.pathsep.join(map(str, (work, source.parent))),
                "--lua-filter", ASSETS / "authoring.lua"]
     if args.workspace_root:

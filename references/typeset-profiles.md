@@ -6,25 +6,34 @@ Use [themes, brand profiles, CSV charts and optional briefs](branded-authoring.m
 
 Honor a supplied palette or brand file. Otherwise choose a theme for the genre, audience and print constraints. For example, pass `--profile report --theme grayscale` for a report printed in shades of gray.
 
-| Theme | Palette and use |
-| --- | --- |
-| `bw` | Pure black (`#000000`) on white (`#ffffff`) for laser printing, fax and archival hard copies. |
-| `grayscale` | Charcoal and graphite tones for monochrome reports that need tonal hierarchy. |
-| `classic` | Neutral treatment for general-purpose and large-print documents. |
-| `executive` | Navy and teal for board briefs, leadership reports, slides and invoices. |
-| `financial` | Warm paper and claret for investor letters, earnings reports and financial reviews. |
-| `consulting` | Deep navy and blue for management consulting decks and strategic analyses. |
-| `swiss` | Crisp white, vermilion and sans serif type for modern CVs, product briefs, posters and operational memos. |
-| `technical` | Cool slate, cobalt and sans serif type for engineering manuals, RFCs and API or architecture specifications. |
-| `minimal` | Soft carbon on white for understated specifications and portfolios. |
-| `nordic` | Snow white and petrol-slate for product strategy, SaaS and ESG reports. |
-| `monograph` | Warm ivory, forest green and serif type for books, essays, theses and long-form research. |
-| `editorial` | Warm cream and terracotta for magazines, narrative case studies and brand stories. |
-| `academic` | White, print black and deep navy with serif type for journals, papers and university theses. |
-| `magazine` | Cream, bold plum and serif type for cultural features, essays and annual publications. |
-| `formal` | White, charcoal and restrained burgundy with serif type for contracts, official letters and legal memos. |
-| `botanical` | Natural off-white, forest-olive and serif type for sustainability, ESG, hospitality and wellness. |
-| `architectural` | Warm stone, bronze and sans serif type for architecture, real estate and design studios. |
+| Theme | Palette and use | Structural style |
+| --- | --- | --- |
+| `bw` | Pure black (`#000000`) on white (`#ffffff`) for laser printing, fax and archival hard copies. | `monochrome` |
+| `grayscale` | Charcoal and graphite tones for monochrome reports that need tonal hierarchy. | `monochrome` |
+| `classic` | Neutral treatment for general-purpose and large-print documents. | `executive-band` |
+| `executive` | Navy and teal for board briefs, leadership reports, slides and invoices. | `executive-band` |
+| `financial` | Warm paper and claret for investor letters, earnings reports and financial reviews. | `masthead` |
+| `consulting` | Deep navy and blue for management consulting decks and strategic analyses. | `executive-band` |
+| `swiss` | Crisp white, vermilion and sans serif type for modern CVs, product briefs, posters and operational memos. | `swiss-grid` |
+| `technical` | Cool slate, cobalt and sans serif type for engineering manuals, RFCs and API or architecture specifications. | `swiss-grid` |
+| `minimal` | Soft carbon on white for understated specifications and portfolios. | `swiss-grid` |
+| `nordic` | Snow white and petrol-slate for product strategy, SaaS and ESG reports. | `executive-band` |
+| `monograph` | Warm ivory, forest green and serif type for books, essays, theses and long-form research. | `classical` |
+| `editorial` | Warm cream and terracotta for magazines, narrative case studies and brand stories. | `masthead` |
+| `academic` | White, print black and deep navy with serif type for journals, papers and university theses. | `classical` |
+| `magazine` | Cream, bold plum and serif type for cultural features, essays and annual publications. | `masthead` |
+| `formal` | White, charcoal and restrained burgundy with serif type for contracts, official letters and legal memos. | `classical` |
+| `botanical` | Natural off-white, forest-olive and serif type for sustainability, ESG, hospitality and wellness. | `classical` |
+| `architectural` | Warm stone, bronze and sans serif type for architecture, real estate and design studios. | `swiss-grid` |
+| `obsidian` | Charcoal and amber for projected slides, pitch decks and portfolios. | `dark-deck` |
+| `midnight` | Midnight navy and cyan for screen-first pitch decks, slides and posters. | `dark-deck` |
+| `ivory` | Ivory and umber for literary essays and commemorative books. | `classical` |
+| `clinical` | White and green for clinical protocols and care guides. | `swiss-grid` |
+| `slate` | White and indigo for technical reports and product specifications. | `swiss-grid` |
+| `terracotta` | Warm paper and burnt orange for studio portfolios and cultural features. | `masthead` |
+| `newspaper` | Newsprint tones and deep red for bulletins and editorial digests. | `masthead` |
+
+Masthead themes use a double editorial rule. Swiss grids pair a short accent bar with ruled sections. Executive bands highlight the summary. Classical titles use serif type and a fine rule. Dark decks carry light type across a dark sheet, while monochrome themes use weight and rules for print.
 
 Pass `--theme auto` to select the treatment by profile. Specify a theme by name when the brief calls for a different treatment.
 
@@ -37,7 +46,7 @@ Pass `--theme auto` to select the treatment by profile. Specify a theme by name 
 | `letter`, `contract` | `formal` |
 | `large-print` | `classic` |
 
-Optional YAML fields `kicker` and `deck` frame the title. Group results in `.executive-summary`, `.metrics` with nested `.kpi` cards, or `.key-finding`. Use `.callout` or `.note` for asides, `.pullquote` and `.source` for quotations and credits, and `.two-column` for paired panels. Chart specifications accept `headline`, `subtitle` and `source` for text printed within the figure. [Component structures and chart fields](branded-authoring.md#themes-and-brands)
+Optional YAML fields `kicker` and `deck` frame the title. Group results in `.executive-summary`, `.metrics` with nested `.kpi` cards, or `.key-finding`. Use `.callout` or `.note` for asides, `.pullquote` and `.source` for quotations and credits, and `.two-column` for paired panels. For longer manuscripts, use `.cover` for an opening page, `.steps` or `.timeline` for a sequence, `.cards` for grouped panels and `.tags` for short labels. Chart specifications accept `headline`, `subtitle` and `source` for text printed within the figure. [Component structures and chart fields](branded-authoring.md#themes-and-brands)
 
 ## Generate with publication checks
 

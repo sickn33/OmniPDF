@@ -326,7 +326,7 @@ class AuthoringInputs:
         path = self.work / "theme.css"
         properties = {}
         for key, value in theme.items():
-            if key != "display":
+            if key not in {"style", "display"}:
                 for prefix in ("omni", "omnipdf"):
                     properties[f"--{prefix}-{key.replace('_', '-')}"] = value
         family = '"Source Serif 4"' if theme["display"] == "serif" else '"Source Sans 3"'
@@ -336,11 +336,11 @@ class AuthoringInputs:
         rules = [variables]
         if self.styled:
             rules.extend([
-                f"@page {{ background-color: {theme['paper']}; }}",
+                f"@page {{ --omnipdf-paper: {theme['paper']}; background-color: var(--omnipdf-paper); }}",
                 f"@page {{ @bottom-center {{ color: {theme['muted']}; }} "
                 f"@top-left {{ color: {theme['muted']}; }} @top-right {{ color: {theme['muted']}; }} }}",
-                f"@page slides {{ background-color: {theme['paper']}; }}",
-                ".omni-markdown { color: var(--omni-ink); }",
+                "@page slides { background-color: var(--omnipdf-paper); }",
+                ".omni-markdown { color: var(--omni-ink); background-color: var(--omnipdf-paper); }",
                 ".omni-markdown a, .omni-markdown .title, "
                 ".omni-markdown :is(h1, h2, h3, h4, h5, h6).chapter-opening "
                 "{ color: var(--omni-accent); }",

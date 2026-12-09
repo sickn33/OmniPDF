@@ -216,7 +216,7 @@ def chart_legend_bounds(work):
 
 def component_contrast(work):
     sys.path.insert(0, str(SCRIPTS))
-    from authoring_config import contrast
+    from authoring_config import contrast, theme_tokens
 
     source = work / "components.md"
     source.write_text(
@@ -225,12 +225,14 @@ def component_contrast(work):
         "| Table heading | Other |\n|---|---|\n| First | A |\n| Striped row | B |\n\n"
         "```text\nsource code sample\n```\n", encoding="utf-8")
     for profile in ("slides", "poster"):
-        for theme in ("classic", "editorial"):
+        for theme in ("classic", "editorial", "obsidian", "midnight"):
             target = work / f"{profile}-{theme}.pdf"
-            args = ["--theme", theme] if theme == "editorial" else []
+            args = ["--theme", theme] if theme != "classic" else []
             result = cli("typeset.py", source, target, "--profile", profile, "--engine", "weasyprint", *args)
             assert result.returncode == 0, result.stderr
             with pdf.open(target) as document:
+                if theme in {"obsidian", "midnight"}:
+                    assert_page_paper(document[0], theme_tokens(theme)["paper"])
                 for phrase in ("Callout sample", "linked text", "Table heading", "Striped row", "source code sample"):
                     hits = [(page, span) for page in document for block in page.get_text("dict")["blocks"]
                             for line in block.get("lines", []) for span in line["spans"] if phrase in span["text"]]
@@ -242,16 +244,30 @@ def component_contrast(work):
                     foreground = f"#{span['color']:06x}"
                     ratio = contrast(foreground, background)
                     assert ratio >= 4.5, (profile, theme, phrase, foreground, background, ratio)
-    return "Verified PDF contrast for takeaways, links, table header and stripe, and code in classic and editorial slides and posters"
+    return "Verified PDF contrast for takeaways, links, table header and stripe, and code in light and dark slides and posters"
 
 
 def editorial_tokens_and_chart_copy(work):
     sys.path.insert(0, str(SCRIPTS))
     from authoring_config import AuthoringInputs, contrast, theme_names, theme_tokens
 
-    assert {"classic", "editorial", "swiss", "monograph", "executive", "technical", "formal",
-            "bw", "grayscale", "financial", "consulting", "minimal", "nordic", "academic",
-            "magazine", "botanical", "architectural"} <= set(theme_names())
+    styles = {
+        "monochrome": ("bw", "grayscale"),
+        "masthead": ("editorial", "financial", "magazine", "terracotta", "newspaper"),
+        "swiss-grid": ("swiss", "technical", "minimal", "architectural", "clinical", "slate"),
+        "executive-band": ("executive", "consulting", "nordic", "classic"),
+        "classical": ("monograph", "academic", "formal", "botanical", "ivory"),
+        "dark-deck": ("obsidian", "midnight"),
+    }
+    assert {theme: theme_tokens(theme)["style"] for theme in theme_names()} == {
+        theme: style for style, names in styles.items() for theme in names}
+    legacy_hashes = {
+        "classic": "e49069a2025c57546fc226461d897c8a1326f8450d498ac1380884eaf70a8e26",
+        "editorial": "d1e33ea394697d5225a9db1421bbca09c1c7b88994b4b8cf3ab9865edfa6603a",
+    }
+    for theme, fingerprint in legacy_hashes.items():
+        design = AuthoringInputs(work, theme=theme, tokens=theme_tokens(theme))
+        assert design.palette_record()["sha256"] == fingerprint, theme
     csv = work / "figures.csv"
     csv.write_bytes(b"category,Revenue\nJanuary,24\nFebruary,31\n")
     copy = {"headline": "Revenue rose in February", "subtitle": "Monthly revenue in euros",
@@ -262,7 +278,7 @@ def editorial_tokens_and_chart_copy(work):
         tokens = theme_tokens(theme)
         if theme in ("bw", "grayscale"):
             for role, value in tokens.items():
-                if role != "display":
+                if role not in {"style", "display"}:
                     red, green, blue = bytes.fromhex(value[1:])
                     assert red == green == blue, (theme, role, value)
         for background in ("paper", "surface", "row_tint", "code_surface"):
@@ -281,6 +297,13 @@ def editorial_tokens_and_chart_copy(work):
     return "Verified all palette contrast pairs, component tokens, and visible chart titles and credits"
 
 
+def assert_page_paper(page, paper):
+    pixel = page.get_pixmap(clip=pdf.Rect(1, 1, 2, 2)).samples
+    # PDF rasterization can round an sRGB channel by one level.
+    expected = bytes.fromhex(paper[1:])
+    assert all(abs(a - b) <= 1 for a, b in zip(pixel, expected, strict=True)), (pixel.hex(), paper)
+
+
 def editorial_title_rendering(work):
     sys.path.insert(0, str(SCRIPTS))
     from authoring_config import theme_names, theme_tokens
@@ -293,9 +316,12 @@ def editorial_title_rendering(work):
         result = cli("typeset.py", source, target, "--engine", "typst", "--theme", theme)
         assert result.returncode == 0, (theme, result.stderr)
         tokens = theme_tokens(theme)
-        family = "SourceSerif4" if tokens["display"] == "serif" else "SourceSans3"
-        title_color = tokens["ink"] if theme == "classic" else tokens["accent"]
+        serif_title = tokens["style"] == "monochrome" or tokens["display"] == "serif"
+        family = "SourceSerif4" if serif_title else "SourceSans3"
+        accented_title = tokens["style"] == "executive-band" and theme != "classic"
+        title_color = tokens["accent"] if accented_title else tokens["ink"]
         with pdf.open(target) as document:
+            assert_page_paper(document[0], tokens["paper"])
             titles = [span for block in document[0].get_text("dict")["blocks"]
                       for line in block.get("lines", []) for span in line["spans"]
                       if span["text"] == "Quarterly review"]

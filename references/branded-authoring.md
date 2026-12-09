@@ -20,25 +20,32 @@ Open the PDF, QA JSON and page proofs. The editable sources include a baseline a
 
 Honor the supplied palette or brand file. Otherwise choose a theme for the genre, audience and print constraints. Use `--theme auto` to select by profile, or name the theme explicitly. For example, `--profile report --theme auto` selects `executive`, while `--profile report --theme financial` suits an investor letter. [Full profile mapping](typeset-profiles.md#choose-a-theme)
 
-| Theme | Palette and use |
-| --- | --- |
-| `bw` | Pure black (`#000000`) on white (`#ffffff`) for laser printing, fax and archival hard copies. |
-| `grayscale` | Charcoal and graphite tones for monochrome reports that need tonal hierarchy. |
-| `classic` | Neutral treatment for general-purpose and large-print documents. |
-| `executive` | Navy and teal for board briefs, leadership reports, slides and invoices. |
-| `financial` | Warm paper and claret for investor letters, earnings reports and financial reviews. |
-| `consulting` | Deep navy and blue for management consulting decks and strategic analyses. |
-| `swiss` | Crisp white, vermilion and sans serif type for modern CVs, product briefs, posters and operational memos. |
-| `technical` | Cool slate, cobalt and sans serif type for engineering manuals, RFCs and API or architecture specifications. |
-| `minimal` | Soft carbon on white for understated specifications and portfolios. |
-| `nordic` | Snow white and petrol-slate for product strategy, SaaS and ESG reports. |
-| `monograph` | Warm ivory, forest green and serif type for books, essays, theses and long-form research. |
-| `editorial` | Warm cream and terracotta for magazines, narrative case studies and brand stories. |
-| `academic` | White, print black and deep navy with serif type for journals, papers and university theses. |
-| `magazine` | Cream, bold plum and serif type for cultural features, essays and annual publications. |
-| `formal` | White, charcoal and restrained burgundy with serif type for contracts, official letters and legal memos. |
-| `botanical` | Natural off-white, forest-olive and serif type for sustainability, ESG, hospitality and wellness. |
-| `architectural` | Warm stone, bronze and sans serif type for architecture, real estate and design studios. |
+| Theme | Palette and use | Structural style |
+| --- | --- | --- |
+| `bw` | Pure black (`#000000`) on white (`#ffffff`) for laser printing, fax and archival hard copies. | `monochrome` |
+| `grayscale` | Charcoal and graphite tones for monochrome reports that need tonal hierarchy. | `monochrome` |
+| `classic` | Neutral treatment for general-purpose and large-print documents. | `executive-band` |
+| `executive` | Navy and teal for board briefs, leadership reports, slides and invoices. | `executive-band` |
+| `financial` | Warm paper and claret for investor letters, earnings reports and financial reviews. | `masthead` |
+| `consulting` | Deep navy and blue for management consulting decks and strategic analyses. | `executive-band` |
+| `swiss` | Crisp white, vermilion and sans serif type for modern CVs, product briefs, posters and operational memos. | `swiss-grid` |
+| `technical` | Cool slate, cobalt and sans serif type for engineering manuals, RFCs and API or architecture specifications. | `swiss-grid` |
+| `minimal` | Soft carbon on white for understated specifications and portfolios. | `swiss-grid` |
+| `nordic` | Snow white and petrol-slate for product strategy, SaaS and ESG reports. | `executive-band` |
+| `monograph` | Warm ivory, forest green and serif type for books, essays, theses and long-form research. | `classical` |
+| `editorial` | Warm cream and terracotta for magazines, narrative case studies and brand stories. | `masthead` |
+| `academic` | White, print black and deep navy with serif type for journals, papers and university theses. | `classical` |
+| `magazine` | Cream, bold plum and serif type for cultural features, essays and annual publications. | `masthead` |
+| `formal` | White, charcoal and restrained burgundy with serif type for contracts, official letters and legal memos. | `classical` |
+| `botanical` | Natural off-white, forest-olive and serif type for sustainability, ESG, hospitality and wellness. | `classical` |
+| `architectural` | Warm stone, bronze and sans serif type for architecture, real estate and design studios. | `swiss-grid` |
+| `obsidian` | Charcoal and amber for projected slides, pitch decks and portfolios. | `dark-deck` |
+| `midnight` | Midnight navy and cyan for screen-first pitch decks, slides and posters. | `dark-deck` |
+| `ivory` | Ivory and umber for literary essays and commemorative books. | `classical` |
+| `clinical` | White and green for clinical protocols and care guides. | `swiss-grid` |
+| `slate` | White and indigo for technical reports and product specifications. | `swiss-grid` |
+| `terracotta` | Warm paper and burnt orange for studio portfolios and cultural features. | `masthead` |
+| `newspaper` | Newsprint tones and deep red for bulletins and editorial digests. | `masthead` |
 
 With no theme or color overrides, `classic` retains the profile’s established treatment. All themes use the bundled font families.
 
@@ -60,6 +67,10 @@ Use fenced Divs to group editorial content in either renderer.
 | `.executive-summary` / `.key-finding` | Use a summary for the overall result and a finding for an individual conclusion. |
 | `.callout` / `.note` | Set a short aside apart from the surrounding text. |
 | `.pullquote` / `.source` | Put the quotation in the first Div and its attribution in a following source Div. |
+| `.cover` | Open with a heading and optional deck in a fenced Div. The next block starts a new page. Keep the visible title in one place. |
+| `.steps` / `.timeline` | Put an ordered list of actions or dated milestones inside the Div, in reading order. |
+| `.cards` | Nest one Div per card with a short heading and paragraph. Two or three cards share a row when space permits. |
+| `.tags` | Put each short label in its own paragraph inside the Div. |
 | `.two-column` | Nest two child Divs, with the left panel first in source order. |
 
 ## Charts linked to original data

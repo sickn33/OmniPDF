@@ -16,7 +16,7 @@ local function elevate_chapter_groups(blocks, chapter, title_in_body)
   local out = pandoc.List()
   for _, block in ipairs(blocks) do
     local contains_chapter = false
-    if block.t == "Div" then
+    if block.t == "Div" and not block.classes:includes("cover") then
       block:walk({Header = function(header)
         if header.level == chapter or (title_in_body and header.level == 1) then
           contains_chapter = true
@@ -92,8 +92,92 @@ local function wrapped(opening, children, closing)
   return blocks
 end
 
+-- Accept both block entries and ordinary Markdown lists inside collections.
+local function entries(div)
+  local items = pandoc.List()
+  for _, block in ipairs(div.content) do
+    if block.t == "BulletList" or block.t == "OrderedList" then
+      items:extend(block.content)
+    else
+      items:insert({block})
+    end
+  end
+  return items
+end
+
+local function tag_row(div)
+  local row = pandoc.List()
+  local function add(label)
+    if #label == 0 then return end
+    if #row > 0 then row:insert(pandoc.Space()) end
+    if typst then
+      row:insert(pandoc.RawInline("typst", "#tag-pill["))
+      row:extend(label)
+      row:insert(pandoc.RawInline("typst", "]"))
+    else
+      row:insert(pandoc.Span(label, {class = "tag", role = "listitem"}))
+    end
+  end
+  for _, item in ipairs(entries(div)) do
+    local label = pandoc.List()
+    local inlines = pandoc.utils.blocks_to_inlines(item)
+    local spans_only = #inlines > 0 and inlines:find_if(function(inline)
+      return inline.t ~= "Span" and inline.t ~= "Space" and inline.t ~= "SoftBreak"
+    end) == nil
+    for _, inline in ipairs(inlines) do
+      if spans_only then
+        if inline.t == "Span" then add({inline}) end
+      elseif inline.t == "LineBreak" or inline.t == "SoftBreak" then
+        add(label)
+        label = pandoc.List()
+      else
+        label:insert(inline)
+      end
+    end
+    add(label)
+  end
+  div.content = {html and pandoc.Para(row) or pandoc.Plain(row)}
+  if html then div.attributes.role = "list" end
+  return div
+end
+
 local function editorial_div(div)
   local classes = div.classes
+  if classes:includes("cover") then
+    if typst then
+      -- Keep the page break in page flow and preserve the original Div anchor.
+      return wrapped("#cover-block[", {pandoc.Div(div.content, div.attr)})
+    elseif html then
+      div.classes:insert("section")
+      return div
+    end
+  elseif classes:includes("deck") and typst then
+    div.content = wrapped("#deck-line[", div.content)
+    return div
+  elseif classes:includes("steps") or classes:includes("timeline") then
+    if #div.content ~= 1 or div.content[1].t ~= "OrderedList" then
+      div.content = {pandoc.OrderedList(entries(div))}
+    end
+    if typst then div.content = wrapped("#steps-block[", div.content) end
+    return div
+  elseif classes:includes("cards") then
+    if html then
+      div.attributes.role = "list"
+      div.content = div.content:map(function(child)
+        return pandoc.Div({child}, {class = "card", role = "listitem"})
+      end)
+    elseif typst then
+      local cells = pandoc.List()
+      for _, child in ipairs(div.content) do
+        cells:extend(wrapped("[", {child}, "],"))
+      end
+      div.content = wrapped("#card-grid(", cells, ")")
+    end
+    return div
+  elseif classes:includes("tags") and (html or typst) then
+    return tag_row(div)
+  end
+
   if classes:includes("kpi") and div.content[1] then
     local first = div.content[1]
     if first.t == "Para" or first.t == "Plain" then
@@ -132,8 +216,11 @@ local function editorial_div(div)
         cells:extend(wrapped("[", {panel}, "],"))
       end
       div.content = wrapped("#grid(columns: (1fr,) * " .. count .. ", column-gutter: 12pt,", cells, ")")
-      return div
     end
+    if metrics then
+      return wrapped("#block(above: 12pt, below: 14pt)[", {div})
+    end
+    return div
   end
 
   local helpers = {
@@ -176,7 +263,7 @@ function Pandoc(doc)
     or profile == "invoice" or profile == "slides"
   local first = doc.blocks[1]
   if typst_chapters then
-    while first and first.t == "Div" and not first.classes:includes("page-start") do
+    while first and first.t == "Div" and not first.classes:includes("page-start") and not first.classes:includes("cover") do
       first = first.content[1]
     end
   end
@@ -195,6 +282,7 @@ function Pandoc(doc)
     first = doc.blocks[1]
   end
   local frontmatter = meta.kicker or meta.deck or meta.subtitle or meta.author or meta.date or meta.abstract
+  if typst and profile == "report" and meta["omni-styled"] then frontmatter = true end
   local editorial_title = typst or (html and (profile == "report" or profile == "book"))
   if dedicated_title or (editorial_title and title_in_body and frontmatter) then
     if title_in_body then
@@ -258,7 +346,8 @@ function Pandoc(doc)
       out:insert(pandoc.RawBlock("html", "</nav>"))
     end
   end
-  if want_toc and not title_in_body then append_toc() end
+  local starts_with_cover = first and first.t == "Div" and first.classes:includes("cover")
+  if want_toc and not title_in_body and not starts_with_cover then append_toc() end
 
   for i, block in ipairs(doc.blocks) do
     if block.t ~= "Header" then
@@ -309,7 +398,7 @@ function Pandoc(doc)
       end
       if html then out:insert(pandoc.RawBlock("html", "</div>")) end
     end
-    if i == 1 and title_in_body and want_toc then append_toc() end
+    if i == 1 and (title_in_body or starts_with_cover) and want_toc then append_toc() end
   end
   doc.blocks = out
 

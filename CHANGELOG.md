@@ -1,5 +1,12 @@
 # OmniPDF release history
 
+## 1.12.0 · 2026-12-09
+
+- Expand OmniPDF to **24 curated editorial themes** in `assets/themes.json` by adding seven new themes: dark editorial decks (`obsidian`, `midnight`), luxury parchment (`ivory`), medical/life-sciences (`clinical`), modern SaaS (`slate`), Mediterranean design (`terracotta`), and broadsheet press (`newspaper`). All 144 required contrast pairs pass at ≥ 5.13:1 WCAG AA, with full-page dark backgrounds verified across Typst and WeasyPrint.
+- Introduce **six structural layout architectures (`theme-style`)** — `masthead` (double-rule press masthead), `swiss-grid` (3 pt accent bar + architectural section hairlines), `executive-band` (accent-ruled summary band), `classical` (generous literary openings), `dark-deck` (full dark page canvas with luminous accents), and `monochrome` (pure print hierarchy) — with parity across `assets/omnipdf.typst`, `assets/omnipdf.html`, and `assets/print.css`.
+- Disable hyphenation across titles, headings, kickers, decks, and subtitles in both Typst and WeasyPrint, improve vertical rhythm around headings and metric strips, and prevent `.chapter-opening` negative indents on contract headings.
+- Add four new shared dual-engine authoring components in `assets/authoring.lua`, `assets/omnipdf.typst`, and `assets/print.css`: `::: cover` (editorial cover page), `::: cards` (2–3 column structured card grid), `::: steps` / `::: timeline` (vertical accent-axis roadmap), and `::: tags` (editorial metadata strip), documented across `SKILL.md`, `references/typeset-profiles.md`, and `references/branded-authoring.md`.
+
 ## 1.11.0 · 2026-12-09
 
 - Expand OmniPDF's editorial theme library from 5 to **17 curated themes** in `assets/themes.json`: pure print monochrome (`bw`, `grayscale`), neutral (`classic`), business & finance (`executive`, `financial`, `consulting`), Swiss/technical/minimal (`swiss`, `technical`, `minimal`, `nordic`), literary & publishing (`monograph`, `editorial`, `academic`, `magazine`), and legal/domain (`formal`, `botanical`, `architectural`). Every theme is verified at ≥ 4.5:1 WCAG AA contrast across paper and surface tokens, with `bw` and `grayscale` verified strictly achromatic (`R == G == B`).

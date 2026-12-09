@@ -13,6 +13,8 @@
 #let row-tint = $if(theme-row-tint)$rgb("#$theme-row-tint$")$else$rgb("#f2f6f7")$endif$
 #let code-surface = $if(theme-code-surface)$rgb("#$theme-code-surface$")$else$rgb("#f2f3f4")$endif$
 #let theme = "$if(theme-name)$$theme-name$$elseif(omni-editorial)$editorial$else$classic$endif$"
+#let theme-style = "$if(theme-style)$$theme-style$$else$executive-band$endif$"
+#let styled-opening = $if(omni-styled)$not (thesis or "$omni-profile$" in ("letter", "scientific-article"))$else$false$endif$
 #let display-font = $if(theme-display)$if "$theme-display$" == "serif" { serif } else { sans }$else$if theme in ("monograph", "editorial", "formal") { serif } else { sans }$endif$
 #let rtl = "$dir$" == "rtl"
 #let plain(content) = {
@@ -43,6 +45,7 @@ $endif$
   first-line-indent: if book { 1.15em } else { 0pt },
 )
 #set text(hyphenate: not ragged-book)
+#show title: set text(hyphenate: false)
 #show heading: set text(hyphenate: false)
 #let chapter-level = $omni-chapter-level$
 #let filler(n) = {
@@ -102,6 +105,12 @@ $endif$
 )
 #show heading.where(level: 1): set text(font: if book { serif } else { display-font })
 #show heading.where(level: 2): set text(size: 16pt)
+#show title: set text(font: serif, size: 31pt, weight: "regular", fill: ink) if styled-opening and theme-style in ("masthead", "classical")
+#show title: set text(font: sans, size: 31pt, weight: "bold", fill: ink) if styled-opening and theme-style in ("swiss-grid", "dark-deck")
+#show title: set text(font: serif, size: 26pt, fill: ink) if styled-opening and theme-style == "monochrome"
+#show title: set align(left) if styled-opening and theme-style == "swiss-grid"
+#show heading.where(level: 2): set block(above: if styled-opening and theme-style == "swiss-grid" { 22pt } else { 20pt }, below: 8pt) if not book and not thesis and "$omni-profile$" not in ("letter", "scientific-article")
+#show heading.where(level: 2): set block(width: 100%, stroke: (top: .4pt + hairline), inset: (top: 6pt)) if styled-opening and not book and theme-style == "swiss-grid"
 #show heading.where(level: 3): set text(size: 13pt)
 #show heading.where(level: 4): set text(size: 11.5pt)
 #show heading.where(level: 5): set text(size: 11pt, weight: "semibold")
@@ -146,8 +155,11 @@ $endif$
   show heading: set text(font: sans, fill: accent)
   body
 })
-#let summary-block(body) = block(width: 100%, breakable: true, inset: (y: 9pt),
-  stroke: (top: .6pt + accent, bottom: .35pt + hairline), text(font: serif, size: 12pt, body))
+#let summary-block(body) = block(width: 100%, breakable: true,
+  fill: if styled-opening and theme-style == "executive-band" { row-tint },
+  inset: if styled-opening and theme-style == "executive-band" { 11pt } else { (y: 9pt) },
+  stroke: if styled-opening and theme-style == "executive-band" { (left: 2pt + accent) }
+    else { (top: .6pt + accent, bottom: .35pt + hairline) }, text(font: serif, size: 12pt, body))
 #let pull-quote(body) = block(width: 100%, above: 12pt, below: 12pt,
   inset: if rtl { (right: 14pt, y: 4pt) } else { (left: 14pt, y: 4pt) },
   stroke: if rtl { (right: 1.5pt + accent) } else { (left: 1.5pt + accent) }, {
@@ -162,7 +174,40 @@ $endif$
   body
 })
 #let kicker-line(body) = block(above: 0pt, below: 4pt, sticky: true,
-  text(font: sans, size: 9pt, weight: "semibold", fill: accent, tracking: .6pt, body))
+  text(font: sans, size: 9pt, weight: "semibold", fill: accent, tracking: .6pt, hyphenate: false, body))
+#let deck-line(body) = block(text(font: serif, size: 13pt, fill: muted, hyphenate: false, body))
+#let cover-block(body) = {
+  v(1fr)
+  block(below: 14pt, line(length: 44pt, stroke: 2pt + accent))
+  show heading.where(level: 1): set text(font: display-font, size: 32pt, fill: ink)
+  body
+  v(1fr)
+  pagebreak(weak: true)
+}
+#let steps-block(body) = block(width: 100%, inset: (x: 12pt, y: 7pt),
+  stroke: if rtl { (right: 1pt + accent) } else { (left: 1pt + accent) }, {
+    set enum(spacing: 8pt)
+    body
+  })
+#let card-grid(..items) = grid(columns: (1fr,) * (if items.pos().len() == 3 { 3 } else { 2 }),
+  gutter: 9pt, ..items.pos().map(item => block(width: 100%, inset: 10pt, breakable: false,
+    fill: surface(row-tint), stroke: .4pt + hairline, item)))
+#let tag-pill(body) = box(inset: (x: 6pt, y: 2.5pt), radius: 8pt, fill: surface(row-tint),
+  text(font: sans, size: 9pt, number-width: "tabular", fill: muted, hyphenate: false, body))
+#let opening-rule() = {
+  let rule(width, stroke) = block(above: 0pt, below: 5pt, sticky: true, line(length: width, stroke: stroke))
+  if theme-style == "masthead" {
+    rule(100%, 1.4pt + ink)
+    rule(100%, .4pt + hairline)
+  } else if theme-style == "classical" {
+    v(16pt)
+    rule(48pt, .4pt + hairline)
+  } else if theme-style == "monochrome" {
+    rule(100%, .8pt + ink)
+  } else {
+    rule(if theme-style == "dark-deck" { 100% } else { 36pt }, 3pt + accent)
+  }
+}
 #let horizontalRule = line(start: (25%, 0%), end: (75%, 0%))
 #let divider = if "divider" in std { std.divider } else { horizontalRule }
 
@@ -281,6 +326,9 @@ $endif$
 $if(omni-brand-logo)$
 $omni-brand-logo$ #parbreak()
 $endif$
+$if(title)$
+#if styled-opening { opening-rule() }
+$endif$
 $if(kicker)$
 #kicker-line[$kicker$]
 $elseif(omni-organization)$
@@ -290,16 +338,16 @@ $elseif(organization)$
 $endif$
 $if(title)$
 $if(omni-letter)$$else$
-#block(above: 0pt, below: 4pt, sticky: true, line(length: 22pt, stroke: 1.2pt + accent))
+#if not styled-opening { block(above: 0pt, below: 4pt, sticky: true, line(length: 22pt, stroke: 1.2pt + accent)) }
 $endif$
 #title()[$title$]
 $endif$
 $if(subtitle)$
-#text(font: sans, size: 14pt)[$subtitle$]
+#text(font: sans, size: 14pt, hyphenate: false)[$subtitle$]
 #parbreak()
 $endif$
 $if(deck)$
-#block(text(font: serif, size: 13pt, fill: muted)[$deck$])
+#deck-line[$deck$]
 $endif$
 $if(kicker)$
 $if(omni-organization)$
@@ -309,7 +357,10 @@ $elseif(organization)$
 $endif$
 $endif$
 $if(author)$
-#block(text(font: sans, size: 10pt)[$for(author)$$if(author.name)$$author.name$$else$$author$$endif$$sep$ · $endfor$$if(omni-thesis)$$elseif(omni-letter)$$elseif(date)$ · $date$$endif$])
+#block(
+  inset: if styled-opening and theme-style == "swiss-grid" { (left: 7pt) } else { 0pt },
+  stroke: if styled-opening and theme-style == "swiss-grid" { (left: .7pt + hairline) },
+  text(font: sans, size: 10pt)[$for(author)$$if(author.name)$$author.name$$else$$author$$endif$$sep$ · $endfor$$if(omni-thesis)$$elseif(omni-letter)$$elseif(date)$ · $date$$endif$])
 $endif$
 $if(omni-thesis)$
 $if(degree)$$degree$ #parbreak()$endif$
@@ -323,6 +374,9 @@ $if(omni-letter)$$elseif(omni-thesis)$
 $if(date)$$date$ #parbreak()$endif$
 $elseif(author)$$elseif(date)$
 #text(font: sans, size: 10pt, fill: muted)[$date$] #parbreak()
+$endif$
+$if(title)$
+#if styled-opening and theme-style == "masthead" { line(length: 100%, stroke: .4pt + hairline) }
 $endif$
 $if(omni-thesis)$
 #v(1fr)
