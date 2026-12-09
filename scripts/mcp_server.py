@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+from authoring_config import theme_names
 from source_register import project_file
 from typeset import PROFILES
 
@@ -29,7 +30,7 @@ def server_for(root):
     @server.tool()
     def profiles() -> dict:
         """List Markdown layout profiles and shared palettes."""
-        return {"profiles": list(PROFILES), "themes": ["classic", "editorial"]}
+        return {"profiles": list(PROFILES), "themes": list(theme_names())}
 
     @server.tool()
     def doctor() -> dict:

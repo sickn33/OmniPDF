@@ -8,14 +8,14 @@ import math
 from pathlib import Path
 import re
 import sys
-import unicodedata
 from xml.etree import ElementTree as XML
 
-from authoring_config import AuthoringInputs, canonical, fields, load_object, sha256, string, theme_tokens
+from authoring_config import AuthoringInputs, canonical, fields, load_object, sha256, string, theme_names, theme_tokens
 
 
 TYPES = {"bar", "line", "waterfall", "hbar", "donut", "candlestick"}
-SPEC_FIELDS = {"schema", "type", "data", "data_sha256", "alt", "unit", "locale", "decimals"}
+SPEC_FIELDS = {"schema", "type", "data", "data_sha256", "alt", "unit", "locale", "decimals",
+               "headline", "subtitle", "source", "note"}
 
 
 def chart_data(spec, data):
@@ -94,19 +94,54 @@ def waterfall_marks(values, kinds):
     return marks
 
 
-def width_estimate(text, size):
-    return sum(size if unicodedata.east_asian_width(char) in {"W", "F"} else size * .59 for char in text)
+# Printable ASCII advance widths in thousandths of an em from the bundled
+# Source Sans 3 Regular and Bold. Reserve one em for fallback glyphs.
+ADVANCES = (
+    (
+        200, 289, 426, 497, 497, 824, 609, 249, 303, 303, 418, 497, 249, 311, 249,
+        350, 497, 497, 497, 497, 497, 497, 497, 497, 497, 497, 249, 249, 497, 497,
+        497, 425, 847, 544, 588, 571, 615, 527, 494, 617, 652, 263, 480, 579, 486,
+        727, 647, 664, 566, 664, 569, 534, 536, 645, 515, 786, 513, 476, 539, 303,
+        350, 303, 497, 500, 542, 504, 553, 456, 555, 496, 292, 504, 544, 246, 247,
+        495, 255, 829, 547, 542, 555, 555, 347, 419, 338, 544, 467, 719, 446, 467,
+        425, 303, 241, 303, 497,
+    ),
+    (
+        200, 340, 537, 528, 528, 857, 667, 300, 344, 344, 457, 528, 300, 332, 300,
+        339, 528, 528, 528, 528, 528, 528, 528, 528, 528, 528, 300, 300, 528, 528,
+        528, 463, 902, 573, 605, 582, 635, 548, 524, 638, 674, 301, 509, 614, 518,
+        762, 665, 684, 596, 684, 613, 556, 556, 665, 556, 813, 567, 525, 541, 344,
+        339, 344, 528, 500, 555, 527, 573, 467, 573, 518, 341, 534, 571, 276, 278,
+        548, 286, 857, 572, 555, 573, 573, 398, 443, 383, 568, 523, 776, 514, 521,
+        460, 344, 268, 344, 528,
+    ),
+)
+
+
+def width_estimate(text, size, bold=False):
+    widths = ADVANCES[bool(bold)]
+    return size * sum(widths[ord(c) - 32] if " " <= c <= "~" else 1000 for c in text) / 1000
+
+
+def wrapped(label, size, width, bold=False):
+    lines = []
+    while width_estimate(label, size, bold) > width:
+        split = len(label)
+        while width_estimate(label[:split], size, bold) > width:
+            split -= 1
+        space = label.rfind(" ", 0, split + 1)
+        if space > 0:
+            split = space
+        lines.append(label[:split])
+        label = label[split:].lstrip()
+    return [*lines, label]
 
 
 def legend_positions(names, left, right, baseline):
-    # Reserve room for wide glyphs in the bundled and fallback faces at 14 px.
-    # Include the 22 px marker and a gap after each label.
-    widths = [22 + 17.5 * len(name) + 10 for name in names]
+    widths = [22 + width_estimate(name, 14) + 18 for name in names]
     positions = []
     x = left
-    for index, width in enumerate(widths):
-        fixed_x = left + index * 192
-        x = max(x, fixed_x) if fixed_x + width <= right else x
+    for width in widths:
         if x + width > right:
             x = left
             baseline += 23
@@ -119,8 +154,18 @@ def legend_positions(names, left, right, baseline):
 
 def canvas(spec, palette, alt, locale, width, height):
     token = palette["tokens"]
-    root = XML.Element("svg", {"xmlns": "http://www.w3.org/2000/svg", "viewBox": f"0 0 {width} {height}",
-                               "width": str(width), "height": str(height), "role": "img",
+    def copy_lines(key, size):
+        if key not in spec:
+            return []
+        return wrapped(string(spec[key], f"Chart {key}", 500), size, width - 48, key == "headline")
+
+    heading = [(line, 22) for line in copy_lines("headline", 22)]
+    heading.extend((line, 15) for line in copy_lines("subtitle", 15))
+    credits = copy_lines("source", 13) + copy_lines("note", 13)
+    header = sum(size + 6 for _, size in heading) + (10 if heading else 0)
+    full_height = height + header + (18 * len(credits) + 12 if credits else 0)
+    root = XML.Element("svg", {"xmlns": "http://www.w3.org/2000/svg", "viewBox": f"0 {-header} {width} {full_height}",
+                               "width": str(width), "height": str(full_height), "role": "img",
                                "aria-labelledby": "chart-description", "xml:lang": locale})
     XML.SubElement(root, "desc", id="chart-description").text = alt
     XML.SubElement(root, "metadata").text = canonical({"specification": spec, "theme_sha256": palette["sha256"]})
@@ -129,13 +174,21 @@ def canvas(spec, palette, alt, locale, width, height):
         return XML.SubElement(root, element, {key.replace("_", "-"): (f"{value:.3f}" if isinstance(value, float) else str(value))
                                             for key, value in attributes.items()})
 
-    def text(x, y, label, size=14, anchor="start", fill=None):
+    def text(x, y, label, size=14, anchor="start", fill=None, weight=400):
         draw("text", x=x, y=y, font_family="Source Sans 3, Noto Sans Arabic, Noto Sans CJK SC",
-             font_size=size, text_anchor=anchor, fill=fill or token["ink"]).text = label
+             font_size=size, text_anchor=anchor, font_weight=weight, style="font-variant-numeric:tabular-nums",
+             fill=fill or token["ink"]).text = label
 
     def rule(x1, y1, x2, y2, stroke, weight=1, **options):
         draw("line", x1=x1, y1=y1, x2=x2, y2=y2, stroke=stroke, stroke_width=weight, **options)
 
+    draw("rect", x=0, y=-header, width=width, height=full_height, fill=token["paper"])
+    y = -header + 4
+    for line, size in heading:
+        y += size + 6
+        text(24, y, line, size, fill=token["ink" if size == 22 else "muted"], weight=700 if size == 22 else 400)
+    for index, line in enumerate(credits):
+        text(24, height + 12 + index * 18, line, 13, fill=token["muted"])
     return root, draw, text, rule
 
 
@@ -166,16 +219,20 @@ def render_svg(spec, data, palette):
     tick_decimals = max(tick_decimals, decimals if high - low < 1 else 0)
     ticks = [low + step * i for i in range(int((high - low) / step) + 1)]
     show_legend = len(names) > 1 or bool(marks) or not unit
-    width, height = 680, (318 if len(names) == 1 else 302) if show_legend else 284
+    width = 680
     left = max(64, max(width_estimate(number(v, tick_decimals, locale), 13) for v in ticks) + 18)
     right, top, bottom = 655, 35, 229
     if marks:
         legend = ("Totale", "Aumento", "Diminuzione") if locale == "it" else ("Total", "Increase", "Decrease")
     else:
         legend = names
-    positions = legend_positions(legend, left, right, 292 if len(names) == 1 else 277) if show_legend else []
+    positions = legend_positions(legend, left, min(right, left + 410), 34 if unit else 14) if show_legend else []
     if positions:
-        height = max(height, positions[-1][1] + 25)
+        offset = positions[-1][1] + 18
+        top, bottom = top + offset, bottom + offset
+    height = bottom + 42
+    if kind == "line":
+        right -= max(width_estimate(number(v, decimals, locale), 13) for v in values[-1]) + 8
     slot = (right - left) / len(labels)
     if any(width_estimate(label, 14) > slot - 6 for label in labels):
         raise ValueError("A category label would crowd its neighbors. Shorten it or use fewer categories.")
@@ -189,23 +246,36 @@ def render_svg(spec, data, palette):
     def center(index):
         return left + (index + .5) * slot
 
-    draw("rect", x=0, y=0, width=width, height=height, fill=token["paper"])
+    bar_width = min(58, slot * .72 / len(names))
     for value in ticks:
         ypos = ordinate(value)
-        rule(left, ypos, right, ypos, token["border"], 1.15 if not value else .5)
+        edge = left
+        # Leave air between the grid and solid marks. Continuous intersections
+        # with rectangular bars also resemble ruled cells to PDF table readers.
+        if kind != "line" and value:
+            for i, row in enumerate(values):
+                limits = marks[i] if marks else (min(0, *row), max(0, *row))
+                if min(limits) <= value <= max(limits):
+                    half = len(row) * bar_width / 2 + 8
+                    if edge < center(i) - half:
+                        rule(edge, ypos, center(i) - half, ypos, token["hairline"], .7)
+                    edge = center(i) + half
+        if edge < right:
+            rule(edge, ypos, right, ypos, token["border"] if not value else token["hairline"], 1.5 if not value else .7)
         text(left - 9, ypos + 4, number(value, tick_decimals, locale), 13, "end", token["muted"])
     if unit:
         text(left, 17, unit, fill=token["muted"])
 
     for index, label in enumerate(labels):
         text(center(index), bottom + 22, label, 14, "middle")
-        if len(names) == 1:
-            value = number(values[index][0], decimals, locale)
-            if width_estimate(value, 13) > slot - 6:
-                raise ValueError("A value label would crowd its neighbors. Use fewer categories or smaller units.")
-            text(center(index), bottom + 40, value, 13, "middle", token["muted"])
 
     if kind == "line":
+        endpoints = {}
+        previous = top - 18
+        for j in sorted(range(len(names)), key=lambda j: ordinate(values[-1][j])):
+            previous = max(previous + 17, ordinate(values[-1][j]))
+            endpoints[j] = previous
+        shift = max(0, previous - bottom)
         for j, name in enumerate(names):
             points = [(center(i), ordinate(row[j])) for i, row in enumerate(values)]
             style = {"stroke_dasharray": ("", "8 4", "2 4")[j]} if j else {}
@@ -213,22 +283,41 @@ def render_svg(spec, data, palette):
                  fill="none", stroke=colors[j], stroke_width=2.5, **style)
             for x, y in points:
                 draw("circle", cx=x, cy=y, r=3.4, fill=token["paper"], stroke=colors[j], stroke_width=2)
+            end_y = endpoints[j] - shift
+            rule(x + 4, y, x + 12, end_y, colors[j], .8)
+            text(x + 16, end_y + 4, number(values[-1][j], decimals, locale), 13, fill=colors[j])
     else:
-        bar_width = min(58, slot * .72 / len(names))
+        increase = blend(token["accent"], "#23705a", .65)
+        decrease = blend(token["accent"], "#944230", .75)
         for i, row in enumerate(values):
             for j, value in enumerate(row):
                 start, end = marks[i] if marks else (Decimal(0), value)
                 x = center(i) + (j - len(row) / 2) * bar_width
                 y1, y2 = ordinate(start), ordinate(end)
-                fill = (token["ink"] if kinds[i] == "total" else token["muted"] if value < 0 else colors[0]) if marks else colors[j]
+                fill = colors[j]
+                if marks:
+                    fill = token["ink"] if kinds[i] == "total" else decrease if value < 0 else increase
                 if y1 == y2:
                     rule(x + 1, y1, x + bar_width - 1, y1, fill, 1.1)
                 else:
                     draw("rect", x=x + 1, y=min(y1, y2), width=bar_width - 2, height=abs(y2-y1), fill=fill)
+                if marks and kinds[i] == "total":
+                    rule(x + 1, y2, x + bar_width - 1, y2, token["accent"], 2)
                 if marks and i + 1 < len(marks):
-                    rule(x + bar_width, y2, center(i+1) - bar_width/2, y2, token["muted"], .9, stroke_dasharray="4 3")
+                    rule(x + bar_width, y2, center(i+1) - bar_width/2, y2, token["border"], .65, stroke_dasharray="3 3")
+                label = number(value, decimals, locale)
+                if marks and kinds[i] == "delta" and value >= 0:
+                    label = "+" + label
+                size = min(13, (slot - 6) / width_estimate(label, 1))
+                label_y = y2 - 5 if value >= 0 else y2 + 14
+                if len(row) > 1 and width_estimate(label, size) > bar_width - 2:
+                    label_y = y2 - 5 - j * (size + 1)
+                if marks and kinds[i] == "delta" and width_estimate(label, size) + 6 <= (slot - bar_width) / 2:
+                    text(x + bar_width + 5, y2 - 5, label, size)
+                else:
+                    text(x + bar_width / 2, label_y, label, size, "middle")
 
-    legend_colors = (token["ink"], token["accent"], token["muted"]) if marks else colors
+    legend_colors = (token["ink"], increase, decrease) if marks else colors
     for j, (name, color, (x, legend_y)) in enumerate(zip(legend, legend_colors, positions)):
         if kind == "line":
             options = {"stroke_dasharray": ("", "8 4", "2 4")[j]} if j else {}
@@ -240,38 +329,49 @@ def render_svg(spec, data, palette):
     return XML.tostring(root, encoding="utf-8") + b"\n"
 
 
+def blend(first, second, fraction):
+    channels = [round(int(first[i:i+2], 16) * (1-fraction) + int(second[i:i+2], 16) * fraction)
+                for i in (1, 3, 5)]
+    return "#" + bytes(channels).hex()
+
+
 def specialized_svg(spec, labels, names, values, palette, alt, unit, locale, decimals):
     kind = spec["type"]
     token = palette["tokens"]
     width = 680
     height = 68 + 30 * len(labels) if kind == "hbar" else 300
     root, draw, text, rule = canvas(spec, palette, alt, locale, width, height)
-    draw("rect", x=0, y=0, width=width, height=height, fill=token["paper"])
     formatted = lambda value: number(value, decimals, locale)
     if unit:
         text(24, 21, unit, fill=token["muted"])
     if kind == "hbar":
         shown = [row[0] for row in values]
         low, high = min(Decimal(0), *shown), max(Decimal(0), *shown)
-        span = high - low or Decimal(1)
-        left = max(174, max(width_estimate(label, 15) for label in labels) + 32)
-        plot = 650 - left - max(width_estimate(formatted(amount), 14) for amount in shown) - 16
-        if plot < 250:
+        low, high, step = nice_scale(low, high)
+        span = high - low
+        left = max(width_estimate(label, 15) for label in labels) + 44
+        left += max((width_estimate(formatted(v), 14) + 8 for v in shown if v < 0), default=0)
+        plot = 658 - left - max((width_estimate(formatted(v), 14) + 8 for v in shown if v >= 0), default=0)
+        if plot < 100:
             raise ValueError("Horizontal bar labels leave too little room for their marks.")
         zero = left + plot * float(-low / span)
-        rule(zero, 32, zero, height - 19, token["border"])
+        for index in range(int(span / step) + 1):
+            tick = low + step * index
+            x = left + plot * float((tick-low) / span)
+            rule(x, 32, x, height - 19, token["hairline"] if tick else token["border"], .7 if tick else 1.5)
         for index, (label, amount) in enumerate(zip(labels, shown)):
             y = 44 + 30 * index
             tip = left + plot * float((amount - low) / span)
             text(22, y + 13, label, 15)
             draw("rect", x=min(zero, tip), y=y, width=max(1, abs(tip-zero)), height=17, fill=token["accent"])
-            text(654, y + 13, formatted(amount), 14, "end", token["ink"])
+            text(tip + (6 if amount >= 0 else -6), y + 13, formatted(amount), 14, "start" if amount >= 0 else "end")
     elif kind == "donut":
         shown = [row[0] for row in values]
         total = sum(shown)
         if any(value <= 0 for value in shown) or any(value / total < Decimal(".025") for value in shown):
             raise ValueError("Donut slices must be positive and cover at least 2.5% each. Use horizontal bars for smaller shares.")
-        colors = (token["accent"], token["ink"], token["muted"], token["border"], token["surface"], token["paper"])
+        colors = (token["accent"], blend(token["accent"], token["paper"], .50), token["ink"],
+                  token["border"], blend(token["accent"], token["paper"], .72), token["muted"])
         angle = -math.pi / 2
         for index, (label, amount) in enumerate(zip(labels, shown)):
             finish = angle + math.tau * float(amount / total)
@@ -280,16 +380,19 @@ def specialized_svg(spec, labels, names, values, palette, alt, unit, locale, dec
             a, b, c, d = (f"{x:.3f},{y:.3f}" for x, y in coords)
             arc = int(finish-angle > math.pi)
             draw("path", d=f"M {a} A 111 111 0 {arc} 1 {b} L {c} A 68 68 0 {arc} 0 {d} Z",
-                 fill=colors[index], stroke=token["ink"], stroke_width=.65)
+                 fill=colors[index], stroke=token["paper"], stroke_width=1.5)
             y = 54 + index * 36
             draw("rect", x=324, y=y-12, width=13, height=13, fill=colors[index], stroke=token["ink"], stroke_width=.65)
-            value = f"{formatted(amount)}  ·  {number(amount / total * 100, 1, locale)}%"
-            if width_estimate(label, 15) + width_estimate(value, 14) > 290:
+            value = formatted(amount)
+            if width_estimate(label, 15) + width_estimate(value, 14) > 238:
                 raise ValueError("Donut labels would crowd. Shorten category labels or use smaller units.")
             text(350, y, label, 15)
-            text(656, y, value, 14, "end")
+            text(600, y, value, 14, "end")
+            text(656, y, number(amount / total * 100, 1, locale) + "%", 14, "end", token["muted"])
             angle = finish
-        text(175, 155, formatted(total), 18, "middle")
+        center = formatted(total)
+        text(175, 150, center, min(30, 118 / width_estimate(center, 1, True)), "middle", weight=700)
+        text(175, 173, "Totale" if locale == "it" else "Total", 13, "middle", token["muted"])
     else:
         if any(lo > min(o, c) or hi < max(o, c) for o, hi, lo, c in values):
             raise ValueError("Candlestick low and high must enclose both open and close.")
@@ -342,7 +445,7 @@ def main():
     parser.add_argument("operation", choices=("build", "check"))
     parser.add_argument("spec", type=Path)
     parser.add_argument("svg", type=Path)
-    parser.add_argument("--theme", choices=("classic", "editorial"), default="classic")
+    parser.add_argument("--theme", choices=theme_names(), default="classic")
     parser.add_argument("--accent")
     args = parser.parse_args()
     try:

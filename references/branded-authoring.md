@@ -18,7 +18,13 @@ Open the PDF, QA JSON and page proofs. The editable sources include a baseline a
 
 ## Themes and brands
 
-`classic` is the default. It retains the profile's established treatment when there are no color overrides. `editorial` uses warm paper and restrained color, with serif report titles and chapter headings. Both use the bundled font families.
+`classic` is the default. It retains the profile's established treatment when there are no color overrides. `editorial` uses warm paper and restrained color, with serif report titles and chapter headings. All themes use the bundled font families.
+
+| Theme | Visual treatment |
+| --- | --- |
+| `swiss` | Sans-serif display type, white paper and a red accent. |
+| `monograph` | Serif display type, warm paper and a dark green accent. |
+| `executive` | Sans-serif display type, navy ink and a teal accent. |
 
 A JSON or YAML brand file has `schema: 1` and optional `organization`, `author`, `theme`, `colors`, `lang`, `paper`, `running_head`, `logo` and `editorial_preferences` fields. The logo is a local PNG or JPEG relative to the brand file. Set a meaningful organization name for its alternative text. Supply editorial preferences as a list of notes for the reviewer.
 
@@ -28,6 +34,18 @@ Set `ink`, `muted`, `accent`, `paper`, `surface` or `border` with six-digit hex 
 
 Use JSON when PyYAML is unavailable. These options apply to the Markdown authoring route. A native LaTeX, Typst or HTML project continues to set its appearance in the native source.
 
+Build a report or book title block with an optional `kicker` above the title and a `deck` below the title and any subtitle. A matching opening H1 can carry an explicit anchor for links to the title.
+
+Use fenced Divs to group editorial content in either renderer.
+
+| Div class | Manuscript structure |
+| --- | --- |
+| `.metrics` / `.kpi` | Nest two or three KPI cards inside the metrics Div. In each card, put the value first and its label in the next paragraph. |
+| `.executive-summary` / `.key-finding` | Use a summary for the overall result and a finding for an individual conclusion. |
+| `.callout` / `.note` | Set a short aside apart from the surrounding text. |
+| `.pullquote` / `.source` | Put the quotation in the first Div and its attribution in a following source Div. |
+| `.two-column` | Nest two child Divs, with the left panel first in source order. |
+
 ## Charts linked to original data
 
 Reference a project-relative `*.chart.json` in a standalone Markdown figure. Its Markdown text is the printed caption. The specification provides separate alternative text for the figure.
@@ -35,6 +53,8 @@ Reference a project-relative `*.chart.json` in a standalone Markdown figure. Its
 ```markdown
 ![Qualified enquiries by channel during the pilot.](charts/channels.chart.json)
 ```
+
+Optional chart fields `headline` and `subtitle` appear above the plot. Use `source` for the credit below it.
 
 A spec has `schema: 1`, `type`, `data`, `data_sha256` and `alt`. It can set `locale` to `en` or `it`, `decimals` to the input's precision, and `unit` to the axis label. `data` names a local UTF-8 CSV underneath the spec directory. Record SHA-256 from the supplied data file. This command works on any supported OS:
 

@@ -6,13 +6,13 @@ import re
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as XML
 
-from authoring_config import colors, theme_tokens
+from authoring_config import colors, theme_names, theme_tokens
 from publish_pdf import publish_new
 
 
 SVG = "http://www.w3.org/2000/svg"
 FONTS = "Source Sans 3, Noto Sans Arabic, Noto Sans CJK SC"
-ROLES = {"--bg": "paper", "--fg": "ink", "--line": "muted", "--accent": "accent",
+ROLES = {"--bg": "paper", "--fg": "ink", "--line": "border", "--accent": "accent",
          "--muted": "muted", "--surface": "surface", "--border": "border"}
 FUNCTION = re.compile(r"(?:var|color-mix)\(([^()]*)\)")
 HEX = re.compile(r"#(?:[a-fA-F\d]{3}|[a-fA-F\d]{6})", re.ASCII)
@@ -83,8 +83,15 @@ def normalize(data, tokens):
         raise ValueError("Expected a beautiful-mermaid graph SVG with root --bg and --fg roles.")
     definitions = {key: value for key, value in initial.items() if key.startswith("--")}
     definitions.update({key: tokens[role] for key, role in ROLES.items()})
+    edge_context = set()
     for node in root.iter():
         tag = node.tag.removeprefix(f"{{{SVG}}}")
+        role = " ".join((node.get("class", ""), node.get("id", ""), node.get("data-type", ""))).lower()
+        if ("edge" in role or "connector" in role or any(key.startswith("data-edge") for key in node.attrib)
+                or node in edge_context):
+            edge_context.add(node)
+            edge_context.update(node)
+        edge_text = node in edge_context or "muted" in node.get("fill", "").lower()
         if tag in {"script", "foreignObject", "image", "iframe"} or not node.tag.startswith(f"{{{SVG}}}"):
             raise ValueError(f"Unsupported diagram element {tag}.")
         for key, value in list(node.attrib.items()):
@@ -106,6 +113,13 @@ def normalize(data, tokens):
             node.text = resolve(css, definitions)
         if tag in {"text", "tspan"}:
             node.set("font-family", FONTS)
+            if edge_text:
+                edge_context.update(node)
+            weight = "400" if edge_text else "600"
+            node.set("font-weight", weight)
+            style = declarations(node.get("style", ""))
+            style.update({"font-family": FONTS, "font-weight": weight})
+            node.set("style", ";".join(f"{key}:{value}" for key, value in style.items()))
         stylesheet = (node.text or "") if tag == "style" else ""
         resources = re.findall(r"url\(([^)]*)\)", "\n".join((*node.attrib.values(), stylesheet)), re.I)
         if any(not value.strip(" \t\r\n'\"").startswith("#") for value in resources):
@@ -118,7 +132,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--theme", choices=("classic", "editorial"), default="classic")
+    parser.add_argument("--theme", choices=theme_names(), default="classic")
     parser.add_argument("--accent")
     args = parser.parse_args()
     try:

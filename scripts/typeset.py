@@ -16,7 +16,7 @@ from urllib.parse import unquote, urlsplit
 from urllib.request import url2pathname
 
 from publish_pdf import publish_new
-from authoring_config import AuthoringInputs, asset_target
+from authoring_config import AuthoringInputs, asset_target, theme_names
 from tool_runtime import executable_path, probe_version, version_number, weasy_environment
 
 
@@ -511,7 +511,7 @@ def render(args, source, work):
             command += ["--stylesheet", profile_stylesheet(work, args)]
         if args.running_head:
             command += ["--stylesheet", ASSETS / "running-head.css"]
-        if args.design.styled:
+        if markdown:
             command += ["--stylesheet", args.design.stylesheet()]
         if args.css:
             local = args.css.resolve(strict=True)
@@ -604,7 +604,7 @@ def main():
     parser.add_argument("--toc", action="store_true")
     parser.add_argument("--toc-depth", type=int, choices=range(1, 7), default=6)
     parser.add_argument("--running-head", action=argparse.BooleanOptionalAction)
-    parser.add_argument("--theme", choices=("classic", "editorial"), help="Choose a shared Markdown palette")
+    parser.add_argument("--theme", choices=theme_names(), help="Choose a shared Markdown palette")
     parser.add_argument("--brand", type=Path, help="Use a project brand profile (JSON or YAML)")
     parser.add_argument("--brief", type=Path, help="Apply a publication brief (JSON or YAML)")
     parser.add_argument("--math-svg", action="store_true", help="Render Markdown equations with optional MathJax under WeasyPrint")

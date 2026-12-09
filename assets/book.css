@@ -2,14 +2,14 @@
 @page { size: A5; margin-top: 19mm; margin-bottom: 22mm; @bottom-center { content: none; } }
 @page :left {
   margin-left: 16mm; margin-right: 22mm;
-  @bottom-left { content: counter(page); font: 9pt "Source Serif 4", serif; }
-  @top-left { content: string(document-title, first); font: 8.5pt "Source Sans 3", sans-serif; color: var(--omni-muted, #41474c); }
+  @bottom-left { content: counter(page); font: 9pt "Source Sans 3", sans-serif; font-variant-numeric: tabular-nums; }
+  @top-left { content: string(document-title, first); font: 8.5pt "Source Sans 3", sans-serif; letter-spacing: .045em; color: var(--omnipdf-muted, var(--omni-muted, #41474c)); }
 }
 @page :right {
   margin-left: 22mm; margin-right: 16mm;
-  @bottom-right { content: counter(page); font: 9pt "Source Serif 4", serif; }
+  @bottom-right { content: counter(page); font: 9pt "Source Sans 3", sans-serif; font-variant-numeric: tabular-nums; }
   @top-left { content: none; }
-  @top-right { content: string(chapter, first); font: 8.5pt "Source Sans 3", sans-serif; color: var(--omni-muted, #41474c); }
+  @top-right { content: string(chapter, first); font: 8.5pt "Source Sans 3", sans-serif; letter-spacing: .045em; color: var(--omnipdf-muted, var(--omni-muted, #41474c)); }
 }
 @page wide { size: A5 landscape; }
 @page :blank {
@@ -19,13 +19,15 @@
   @top-left { content: none; }
   @top-right { content: none; }
 }
-body { margin: 0; color: var(--omni-ink, #181715); font: 11pt/1.38 "Source Serif 4", "Noto Sans Arabic", "Noto Sans CJK SC", Georgia, serif; }
+body { margin: 0; color: var(--omnipdf-ink, var(--omni-ink, #181715)); font: 11pt/1.38 "Source Serif 4", "Noto Sans Arabic", "Noto Sans CJK SC", Georgia, serif; }
 h1, h2, h3, h4, h5, h6 { font-family: inherit; }
 h1 { margin: 12mm 0 7mm; font-size: 19pt; font-weight: normal; break-after: avoid; }
-h2.chapter-opening { margin: 8mm 0 4mm; }
+.chapter-opening { padding-top: 9mm; }
+h2.chapter-opening { margin: 8mm 0 5mm; }
 .chapter + .chapter, .chapter-opening ~ .chapter-opening { break-before: right; }
 p { margin: 0; orphans: 2; widows: 2; text-align: justify; }
-p + p { text-indent: 1.15em; }
+p + p { text-indent: 1.2em; }
+header p, .pullquote p, .kpi p, .source { text-indent: 0; text-align: start; }
 .verse { white-space: pre-wrap; text-align: start; text-indent: 0; }
 .footnote { float: footnote; font-size: 9pt; }
 .footnote p { text-align: start; }

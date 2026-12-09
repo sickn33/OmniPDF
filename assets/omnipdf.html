@@ -27,23 +27,25 @@ $if(omni-organization)$
 $endif$
 $if(title)$
 <header id="title-block-header">
+$if(kicker)$<p class="kicker">$kicker$</p>$endif$
 <h1 class="title">$title$</h1>
 $if(subtitle)$<p class="subtitle">$subtitle$</p>$endif$
+$if(deck)$<p class="deck">$deck$</p>$endif$
+<div class="byline">
 $for(author)$<p class="author">$author$</p>$endfor$
+$if(omni-letter)$$else$$if(date)$<p class="date">$date$</p>$endif$$endif$
+</div>
 $if(omni-thesis)$
 $if(degree)$<p class="thesis-degree">$degree$</p>$endif$
 $if(department)$<p class="thesis-department">$department$</p>$endif$
 $if(institution)$<p class="thesis-institution">$institution$</p>$endif$
 $endif$
-$if(omni-letter)$$else$$if(date)$<p class="date">$date$</p>$endif$$endif$
 </header>
 $endif$
-$if(omni-thesis)$
-$if(abstract)$<section class="thesis-abstract" aria-label="$omni-abstract-label$">
-<h2 class="thesis-abstract-title">$omni-abstract-label$</h2>
+$if(abstract)$<section class="executive-summary abstract$if(omni-thesis)$ thesis-abstract$endif$" aria-label="$omni-abstract-label$">
+<h2 class="$if(omni-thesis)$thesis-abstract-title$else$abstract-title$endif$">$omni-abstract-label$</h2>
 $abstract$
 </section>$endif$
-$endif$
 $if(omni-invoice)$
 $if(seller)$<address class="invoice-party">$for(seller)$$seller$$sep$<br>$endfor$</address>$endif$
 $if(bill-to)$<address class="invoice-party">$for(bill-to)$$bill-to$$sep$<br>$endfor$</address>$endif$

@@ -3,12 +3,18 @@
 #let ragged-book = $if(omni-ragged-right)$true$else$false$endif$
 #let serif = ("Source Serif 4", "Noto Sans Arabic", "Noto Sans CJK SC", "Libertinus Serif")
 #let sans = ("Source Sans 3", "Noto Sans Arabic", "Noto Sans CJK SC")
-#let ink = $if(omni-styled)$rgb("#$omni-ink$")$else$rgb("#19242d")$endif$
-#let accent = $if(omni-styled)$rgb("#$omni-accent$")$else$rgb("#164b67")$endif$
-#let muted = $if(omni-styled)$rgb("#$omni-muted$")$else$rgb("#41474c")$endif$
-#let paper-fill = $if(omni-styled)$rgb("#$omni-paper-color$")$else$none$endif$
-#let surface(default) = $if(omni-styled)$rgb("#$omni-surface$")$else$default$endif$
-#let border(default) = $if(omni-styled)$rgb("#$omni-border$")$else$default$endif$
+#let ink = $if(theme-ink)$rgb("#$theme-ink$")$elseif(omni-styled)$rgb("#$omni-ink$")$else$rgb("#19242d")$endif$
+#let accent = $if(theme-accent)$rgb("#$theme-accent$")$elseif(omni-styled)$rgb("#$omni-accent$")$else$rgb("#164b67")$endif$
+#let muted = $if(theme-muted)$rgb("#$theme-muted$")$elseif(omni-styled)$rgb("#$omni-muted$")$else$rgb("#41474c")$endif$
+#let paper-fill = $if(theme-paper)$rgb("#$theme-paper$")$elseif(omni-styled)$rgb("#$omni-paper-color$")$else$none$endif$
+#let surface(default) = $if(theme-surface)$rgb("#$theme-surface$")$elseif(omni-styled)$rgb("#$omni-surface$")$else$default$endif$
+#let border(default) = $if(theme-border)$rgb("#$theme-border$")$elseif(omni-styled)$rgb("#$omni-border$")$else$default$endif$
+#let hairline = $if(theme-hairline)$rgb("#$theme-hairline$")$else$border(rgb("#bbc1c4"))$endif$
+#let row-tint = $if(theme-row-tint)$rgb("#$theme-row-tint$")$else$rgb("#f2f6f7")$endif$
+#let code-surface = $if(theme-code-surface)$rgb("#$theme-code-surface$")$else$rgb("#f2f3f4")$endif$
+#let theme = "$if(theme-name)$$theme-name$$elseif(omni-editorial)$editorial$else$classic$endif$"
+#let display-font = $if(theme-display)$if "$theme-display$" == "serif" { serif } else { sans }$else$if theme in ("monograph", "editorial") { serif } else { sans }$endif$
+#let rtl = "$dir$" == "rtl"
 #let plain(content) = {
   if content.has("text") { content.text }
   else if content.has("children") { content.children.map(plain).join() }
@@ -53,9 +59,9 @@ $endif$
   fill: paper-fill,
   footer: context {
     let n = here().page()
-    set text(font: sans, size: 9pt, fill: muted)
+    set text(font: sans, size: 9pt, fill: muted, number-width: "tabular")
     if not filler(n) {
-      let side = if not book { center } else if calc.odd(n) { right } else { left }
+      let side = if not book { end } else if calc.odd(n) { right } else { left }
       align(side, counter(page).display())
     }
   },
@@ -69,13 +75,12 @@ $if(omni-running-head)$
       let active = if opening != none { opening } else { previous }
       let title = [$omni-title$]
       let label = if n == 1 or active == none or (book and calc.even(n)) { title } else { active.body }
-      set text(font: sans, size: 8.5pt, fill: muted, hyphenate: false)
+      set text(font: sans, size: 8pt, tracking: .45pt, fill: muted, hyphenate: false)
       align(if book and calc.odd(n) { right } else { left }, label)
     }
   },
 $endif$
 )
-#show title: set text(font: sans, size: 23pt, weight: "semibold")
 #show heading: set text(font: if book { serif } else { sans }, weight: if book { "regular" } else { "semibold" })
 #show heading: set block(above: 14pt, below: if book { 8pt } else { 5pt }, sticky: true)
 #show heading.where(level: chapter-level): set block(
@@ -86,10 +91,9 @@ $endif$
 $if(omni-styled)$
 #show title: set text(fill: accent)
 $endif$
-$if(omni-editorial)$
-#show title: set text(font: serif, weight: "bold")
-#show heading.where(level: 1): set text(font: serif, weight: "bold")
-$endif$
+#show title: set text(font: display-font, size: if theme == "swiss" { 30pt } else if theme == "executive" { 25pt } else { 23pt },
+  weight: if theme in ("swiss", "editorial") { "bold" } else if theme == "monograph" { "regular" } else { "semibold" })
+#show heading.where(level: 1): set text(font: if book { serif } else { display-font })
 #show heading.where(level: 2): set text(size: 16pt)
 #show heading.where(level: 3): set text(size: 13pt)
 #show heading.where(level: 4): set text(size: 11.5pt)
@@ -97,27 +101,61 @@ $endif$
 #show heading.where(level: 6): set text(size: 10.5pt, style: "italic")
 #show footnote.entry: set text(size: 9pt)
 #set footnote.entry(indent: .95em, gap: 5pt)
-#show footnote.entry: set par(justify: false, leading: .48em)
-#show quote.where(block: true): set block(inset: (left: 11pt), stroke: (left: .7pt + border(rgb("#a6afb2"))))
+#show footnote.entry: set par(justify: false, first-line-indent: 0pt, hanging-indent: .9em, leading: .48em)
+#show quote.where(block: true): set block(inset: if rtl { (right: 11pt) } else { (left: 11pt) },
+  stroke: if rtl { (right: .7pt + hairline) } else { (left: .7pt + hairline) })
 #show link: set text(fill: accent)
 #show raw: set text(font: ("Source Code Pro", "DejaVu Sans Mono"), size: 9pt)
-#show raw.where(block: true): set block(fill: surface(rgb("#f2f4f4")), inset: 8pt, width: 100%, breakable: true)
+#show raw.where(block: true): set block(fill: code-surface, inset: 8pt, width: 100%, breakable: true)
 #show math.equation: set text(font: ("STIX Two Math", "New Computer Modern Math"))
 #set list(marker: ([•], [–], [•]))
 #set terms(hanging-indent: 1.5em)
 #let table-inset = 5pt
-#set table(inset: (x: table-inset, y: 3pt), stroke: (x, y) => (bottom: .35pt + border(rgb("#bbc1c4"))))
-#show table: set table(fill: (_, y) => if not book {
-  if y == 0 { surface(rgb("#e3edf1")) } else if calc.even(y) { surface(rgb("#f2f6f7")) }
-})
+#set table(inset: (x: table-inset, y: 4pt), stroke: none)
+#set table.hline(stroke: .35pt + hairline)
 #set table.cell(breakable: false)
 #show table: set text(size: 9.5pt, number-width: "tabular")
 #show table: set par(justify: false, leading: .46em, first-line-indent: 0pt)
-#show table.cell.where(y: 0): set text(weight: "bold")
+#let ruled-table(headers, rows, body) = {
+  // Use compact vertical padding for long registers with repeated headers.
+  set table(inset: (x: table-inset, y: 3pt)) if rows > 36
+  set table(stroke: (_, y) => (
+    top: if y == 0 { .8pt + ink },
+    bottom: if y == rows - 1 { .8pt + ink } else if y == headers - 1 { .35pt + hairline },
+  ), fill: (_, y) => if y >= headers and calc.odd(y - headers) { row-tint })
+  show table.cell: cell => {
+    set text(font: sans, weight: "semibold") if cell.y < headers
+    cell
+  }
+  body
+}
 #show figure.where(kind: table): set figure.caption(position: top)
 #show figure.where(kind: table): set block(breakable: true)
 #show figure.caption: set text(size: 9.5pt)
 #let takeaway-block(body) = block(width: 100%, breakable: false, inset: 9pt, fill: surface(rgb("#e7f2ef")), body)
+#let note-block(body) = block(width: 100%, inset: 9pt, fill: surface(rgb("#f4f6f6")),
+  stroke: if rtl { (right: 1pt + accent) } else { (left: 1pt + accent) }, body)
+#let finding-block(body) = block(width: 100%, inset: (y: 7pt), stroke: (top: 1.2pt + accent), {
+  show heading: set text(font: sans, fill: accent)
+  body
+})
+#let summary-block(body) = block(width: 100%, breakable: true, inset: (y: 9pt),
+  stroke: (top: .6pt + accent, bottom: .35pt + hairline), text(font: serif, size: 12pt, body))
+#let pull-quote(body) = block(width: 100%, above: 12pt, below: 12pt,
+  inset: if rtl { (right: 14pt, y: 4pt) } else { (left: 14pt, y: 4pt) },
+  stroke: if rtl { (right: 1.5pt + accent) } else { (left: 1.5pt + accent) }, {
+  show quote.where(block: true): set block(inset: 0pt, stroke: none)
+  text(font: serif, size: 15pt, style: "italic", body)
+})
+#let source-credit(body) = block(above: 3pt, text(font: sans, size: 9pt, style: "normal", fill: muted, body))
+#let metric-value(body) = block(below: 5pt, sticky: true, text(font: sans, size: 21pt, fill: ink, weight: "bold", number-width: "tabular", body))
+#let metric-item(body) = block(width: 100%, breakable: false, inset: (top: 6pt), stroke: (top: .6pt + hairline), {
+  set text(font: sans, size: 9.5pt, fill: muted)
+  set par(spacing: 4pt, first-line-indent: 0pt)
+  body
+})
+#let kicker-line(body) = block(above: 0pt, below: 4pt, sticky: true,
+  text(font: sans, size: 9pt, weight: "semibold", fill: accent, tracking: .6pt, body))
 #let horizontalRule = line(start: (25%, 0%), end: (75%, 0%))
 #let divider = if "divider" in std { std.divider } else { horizontalRule }
 
@@ -178,7 +216,6 @@ $if(omni-article)$
 #show heading.where(level: 3): set text(size: 11pt)
 #set math.equation(numbering: "(1)")
 #show table: set table(inset: (x: table-inset, y: 4pt))
-#show table.cell.where(y: 0): set text(font: sans, weight: "semibold")
 #show <refs>: block.with(below: 12pt)
 #show <refs>: set par(justify: false, spacing: .7em)
 $endif$
@@ -237,19 +274,36 @@ $endif$
 $if(omni-brand-logo)$
 $omni-brand-logo$ #parbreak()
 $endif$
-$if(omni-organization)$
-#text(font: sans, size: 10pt, fill: muted, weight: "semibold")[$omni-organization$] #parbreak()
+$if(kicker)$
+#kicker-line[$kicker$]
+$elseif(omni-organization)$
+#kicker-line[$omni-organization$]
+$elseif(organization)$
+#kicker-line[$organization$]
 $endif$
 $if(title)$
+$if(omni-letter)$$else$
+#block(above: 0pt, below: 4pt, sticky: true, line(length: 22pt, stroke: 1.2pt + accent))
+$endif$
 #title()[$title$]
 $endif$
 $if(subtitle)$
 #text(font: sans, size: 14pt)[$subtitle$]
 #parbreak()
 $endif$
-$for(author)$
-$if(author.name)$$author.name$$else$$author$$endif$ #parbreak()
-$endfor$
+$if(deck)$
+#block(text(font: serif, size: 13pt, fill: muted)[$deck$])
+$endif$
+$if(kicker)$
+$if(omni-organization)$
+#block(below: 3pt, text(font: sans, size: 10pt, fill: muted)[$omni-organization$])
+$elseif(organization)$
+#block(below: 3pt, text(font: sans, size: 10pt, fill: muted)[$organization$])
+$endif$
+$endif$
+$if(author)$
+#block(text(font: sans, size: 10pt)[$for(author)$$if(author.name)$$author.name$$else$$author$$endif$$sep$ · $endfor$$if(omni-thesis)$$elseif(omni-letter)$$elseif(date)$ · $date$$endif$])
+$endif$
 $if(omni-thesis)$
 $if(degree)$$degree$ #parbreak()$endif$
 $if(department)$$department$ #parbreak()$endif$
@@ -258,10 +312,10 @@ $endif$
 $if(omni-article)$
 $if(affiliation)$$for(affiliation)$$affiliation$$sep$#linebreak()$endfor$ #parbreak()$endif$
 $endif$
-$if(omni-letter)$$else$
-$if(date)$
-$date$ #parbreak()
-$endif$
+$if(omni-letter)$$elseif(omni-thesis)$
+$if(date)$$date$ #parbreak()$endif$
+$elseif(author)$$elseif(date)$
+#text(font: sans, size: 10pt, fill: muted)[$date$] #parbreak()
 $endif$
 $if(omni-thesis)$
 #v(1fr)
@@ -288,7 +342,7 @@ $if(omni-one-column)$$else$
 $endif$
 $else$
 $if(abstract)$
-#quote(block: true)[$abstract$]
+#summary-block[$abstract$]
 $endif$
 $endif$
 $body$

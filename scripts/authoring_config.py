@@ -102,10 +102,14 @@ def contrast(one, two):
     return (high + .05) / (low + .05)
 
 
+def theme_names():
+    return tuple(json.loads(THEMES.read_text(encoding="utf-8")))
+
+
 def theme_tokens(name, overrides=None):
     builtins = json.loads(THEMES.read_text(encoding="utf-8"))
     if name not in builtins:
-        raise ValueError(f"Unknown theme {name!r}. Choose classic or editorial.")
+        raise ValueError(f"Unknown theme {name!r}. Choose from {', '.join(builtins)}.")
     tokens = {**builtins[name], **(overrides or {})}
     for surface in ("paper", "surface"):
         for role in ("ink", "muted", "accent"):
@@ -179,7 +183,10 @@ class AuthoringInputs:
 
     def palette_record(self):
         value = {"name": self.theme, "tokens": self.tokens}
-        return {**value, "sha256": sha256(canonical(value).encode("utf-8"))}
+        fingerprint = value
+        if self.theme in ("classic", "editorial"):
+            fingerprint = {**value, "tokens": {k: v for k, v in self.tokens.items() if k in ROLES}}
+        return {**value, "sha256": sha256(canonical(fingerprint).encode("utf-8"))}
 
     def apply_markdown(self, args, source, meta, meta_text, paper_sizes):
         brand = {}
@@ -243,11 +250,15 @@ class AuthoringInputs:
                                          "brand-logo-alt", "chart-alts"}:
             if key != "organization" or not organization:
                 meta.pop("omni-" + key, None)
+        for key, value in {**self.tokens, "name": self.theme}.items():
+            key = key.replace("_", "-")
+            exported = value[1:] if re.fullmatch(r"#[a-fA-F0-9]{6}", value) else value
+            meta["theme-" + key] = {"t": "MetaString", "c": exported}
         if self.styled:
             meta["omni-styled"] = {"t": "MetaBool", "c": True}
-            for key, value in self.tokens.items():
+            for key in ROLES:
                 name = "paper-color" if key == "paper" else key
-                meta["omni-" + name] = {"t": "MetaString", "c": value[1:]}
+                meta["omni-" + name] = meta["theme-" + key]
         if self.theme == "editorial" and args.profile == "report":
             meta["omni-editorial"] = {"t": "MetaBool", "c": True}
 
@@ -297,22 +308,32 @@ class AuthoringInputs:
     def stylesheet(self):
         theme = self.tokens
         path = self.work / "theme.css"
-        rules = [
-            f"@page {{ background-color: {theme['paper']}; }}",
-            ".omni-markdown { " + " ".join(f"--omni-{key}: {value};" for key, value in theme.items()) + " }",
-            f"@page {{ @bottom-center {{ color: {theme['muted']}; }} "
-            f"@top-left {{ color: {theme['muted']}; }} @top-right {{ color: {theme['muted']}; }} }}",
-            f"@page slides {{ background-color: {theme['paper']}; }}",
-            ".omni-markdown { color: var(--omni-ink); }",
-            ".omni-markdown a, .omni-markdown .title, "
-            ".omni-markdown :is(h1, h2, h3, h4, h5, h6).chapter-opening "
-            "{ color: var(--omni-accent); }",
-            ".omni-markdown #TOC a { color: inherit; }",
-            ".omni-slides { --slide-accent: var(--omni-accent); --slide-panel: var(--omni-surface); }",
-            ".omni-slides :is(.takeaway, pre, thead th, tbody tr:nth-child(even)), .omni-poster .takeaway "
-            "{ background: var(--omni-surface); color: var(--omni-ink); }",
-            ".omni-poster .takeaway a { color: var(--omni-accent); }",
-        ]
+        properties = {}
+        for key, value in theme.items():
+            if key != "display":
+                for prefix in ("omni", "omnipdf"):
+                    properties[f"--{prefix}-{key.replace('_', '-')}"] = value
+        family = '"Source Serif 4"' if theme["display"] == "serif" else '"Source Sans 3"'
+        fallback = "serif" if theme["display"] == "serif" else "sans-serif"
+        properties["--omnipdf-display-font"] = f'{family}, "Noto Sans Arabic", "Noto Sans CJK SC", {fallback}'
+        variables = ":root { " + " ".join(f"{key}: {value};" for key, value in properties.items()) + " }"
+        rules = [variables]
+        if self.styled:
+            rules.extend([
+                f"@page {{ background-color: {theme['paper']}; }}",
+                f"@page {{ @bottom-center {{ color: {theme['muted']}; }} "
+                f"@top-left {{ color: {theme['muted']}; }} @top-right {{ color: {theme['muted']}; }} }}",
+                f"@page slides {{ background-color: {theme['paper']}; }}",
+                ".omni-markdown { color: var(--omni-ink); }",
+                ".omni-markdown a, .omni-markdown .title, "
+                ".omni-markdown :is(h1, h2, h3, h4, h5, h6).chapter-opening "
+                "{ color: var(--omni-accent); }",
+                ".omni-markdown #TOC a { color: inherit; }",
+                ".omni-slides { --slide-accent: var(--omni-accent); --slide-panel: var(--omni-surface); }",
+                ".omni-slides :is(.takeaway, pre, thead th, tbody tr:nth-child(even)), .omni-poster .takeaway "
+                "{ background: var(--omni-surface); color: var(--omni-ink); }",
+                ".omni-poster .takeaway a { color: var(--omni-accent); }",
+            ])
         if self.theme == "editorial":
             rules.append('.omni-report :is(.title, h1.chapter-opening) '
                          '{ font-family: "Source Serif 4", "Noto Sans Arabic", "Noto Sans CJK SC", serif; }')

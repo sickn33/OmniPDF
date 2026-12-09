@@ -15,7 +15,7 @@ head > title { string-set: document-title content(text), chapter content(text); 
   string-set: chapter content(text);
 }
 @page {
-  @top-left { content: string(chapter, first); font: 8.5pt "Source Sans 3", sans-serif; color: var(--omni-muted, #41474c); }
+  @top-left { content: string(chapter, first); font: 8.5pt "Source Sans 3", sans-serif; letter-spacing: .045em; color: var(--omnipdf-muted, var(--omni-muted, #41474c)); }
 }
 @page :blank {
   @top-left { content: none; }

@@ -2,6 +2,8 @@
 
 Use [themes, brand profiles, CSV charts and optional briefs](branded-authoring.md) with the Markdown route.
 
+For reports and books, choose a visual treatment with `--theme swiss`, `--theme monograph` or `--theme executive`. Optional YAML fields `kicker` and `deck` frame the title. Group results in `.executive-summary`, `.metrics` with nested `.kpi` cards, or `.key-finding`. Use `.callout` or `.note` for asides, `.pullquote` and `.source` for quotations and credits, and `.two-column` for paired panels. Chart specifications accept `headline`, `subtitle` and `source` for text printed within the figure. [Component structures and chart fields](branded-authoring.md#themes-and-brands)
+
 ## Generate with publication checks
 
 ```sh

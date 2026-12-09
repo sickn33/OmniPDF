@@ -1,5 +1,12 @@
 # OmniPDF release history
 
+## 1.10.0 · 2026-12-09
+
+- Add three editorial built-in themes (`swiss`, `monograph`, `executive`) alongside `classic` and `editorial` in `assets/themes.json`, with verified ≥ 4.5:1 WCAG AA contrast across all paper and surface combinations (lowest tested contrast 5.59:1), extended surface/hairline/display design tokens (`--omnipdf-hairline`, `--omnipdf-row-tint`, `--omnipdf-code-surface`, `--omnipdf-display-font`), and dynamic theme discovery across `typeset.py`, `chart.py`, `mermaid_normalize.py`, and `mcp_server.py`.
+- Elevate Typst and WeasyPrint editorial typography and profile craft across `omnipdf.typst`, `omnipdf.html`, `print.css`, `book.css`, `running-head.css`, and `typeset-profiles.css`: opening pages with optional `kicker`, short accent rule, display title, `deck`, compact byline strip, and shared `abstract`/summary blocks; booktabs-grade tables (0.8 pt outer rules, 0.35 pt header rule, tabular numerals, headerless table protection); distinct code/row/callout surfaces; fixed `pre > code` size compounding; RTL-aware quotes; and tailored visual identity across all 12 profiles.
+- Add shared dual-engine Markdown authoring blocks in `assets/authoring.lua` (`.executive-summary`, `.metrics`/`.kpi`, `.callout`, `.note`, `.key-finding`, `.pullquote`, `.source`, `.two-column`) with paired Typst and WeasyPrint regressions in `regression/typeset_profiles.py`.
+- Upgrade `scripts/chart.py` and `scripts/mermaid_normalize.py` to publication-grade data graphics: optional `headline`, `subtitle`, `source`, and `note` fields, direct bar-tip and line-endpoint labels, measured-width wrapping top-left legends, waterfall floating delta labels, brand-derived donut palettes with centered totals and aligned legend columns, and stronger Mermaid node hierarchy.
+
 ## 1.9.0 · 2026-12-09
 
 - Accelerate core verification and extraction paths: stream bounded `pdftoppm` batches and compute Pillow channel/tile raster diffs (with pure-Python fallback) in `verify_pdf.py`, group redaction verification renders by page, extract table cells once per page in `verify_export.py`, eliminate quadratic width rescans and add exact-match row alignment fast paths in `table_fidelity.py`, and speed up `rendered_text.py`, `check_layout.py`, `source_fidelity.py`, `publication_checks.py` (in-process layout checks), `compress_photos.py` (decoded pixel caching), and `compression_candidates.py` (concurrent `qpdf` candidates).

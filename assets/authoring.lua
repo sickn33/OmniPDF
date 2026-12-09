@@ -83,6 +83,91 @@ local function style_table(tbl)
   return tbl
 end
 
+-- Keep native Pandoc children so links, notes and inline formatting reach
+-- the document writer in the same pass as the surrounding prose.
+local function wrapped(opening, children, closing)
+  local blocks = pandoc.List({pandoc.RawBlock("typst", opening)})
+  blocks:extend(children)
+  blocks:insert(pandoc.RawBlock("typst", closing or "]"))
+  return blocks
+end
+
+local function editorial_div(div)
+  local classes = div.classes
+  if classes:includes("kpi") and div.content[1] then
+    local first = div.content[1]
+    if first.t == "Para" or first.t == "Plain" then
+      local lines = pandoc.List()
+      local value = pandoc.List()
+      for _, inline in ipairs(first.content) do
+        if inline.t == "LineBreak" or inline.t == "SoftBreak" then
+          lines:insert(pandoc.Para(value))
+          value = pandoc.List()
+        else
+          value:insert(inline)
+        end
+      end
+      lines:insert(pandoc.Para(value))
+      div.content:remove(1)
+      lines:extend(div.content)
+      div.content = lines
+      first = lines[1]
+    end
+    if typst then
+      div.content:remove(1)
+      local content = wrapped("#metric-value[", {first})
+      content:extend(div.content)
+      div.content = wrapped("#metric-item[", content)
+    end
+    return div
+  end
+
+  if typst and (classes:includes("metrics") or classes:includes("two-column")) then
+    local metrics = classes:includes("metrics")
+    local count = #div.content
+    if count == 2 or (metrics and count == 3) then
+      local cells = pandoc.List()
+      for _, panel in ipairs(div.content) do
+        if panel.t ~= "Div" or (metrics and not panel.classes:includes("kpi")) then return end
+        cells:extend(wrapped("[", {panel}, "],"))
+      end
+      div.content = wrapped("#grid(columns: (1fr,) * " .. count .. ", column-gutter: 12pt,", cells, ")")
+      return div
+    end
+  end
+
+  local helpers = {
+    {"executive-summary", "summary-block"}, {"key-finding", "finding-block"},
+    {"pullquote", "pull-quote"}, {"source", "source-credit"}, {"attribution", "source-credit"},
+    {"note", "note-block"}, {"callout", "note-block"}
+  }
+  for _, style in ipairs(helpers) do
+    if classes:includes(style[1]) then
+      if typst then
+        div.content = wrapped("#" .. style[2] .. "[", div.content)
+      elseif html and (style[1] == "executive-summary" or style[1] == "key-finding") then
+        div.classes:insert("section")
+      elseif html and style[1] == "pullquote" then
+        div.attributes.role = div.attributes.role or "blockquote"
+      elseif html and (style[1] == "note" or style[1] == "callout") then
+        div.attributes.role = div.attributes.role or "note"
+      end
+      return div
+    end
+  end
+end
+
+local function ruled_table(tbl)
+  tbl = style_table(tbl) or tbl
+  if not typst then return tbl end
+  local headers = #tbl.head.rows
+  local rows = headers + #tbl.foot.rows
+  for _, body in ipairs(tbl.bodies) do
+    rows = rows + #body.head + #body.body
+  end
+  return wrapped("#ruled-table(" .. headers .. ", " .. rows .. ")[", {tbl})
+end
+
 function Pandoc(doc)
   local meta = doc.meta
   local profile = meta["omni-profile"] and stringify(meta["omni-profile"])
@@ -109,7 +194,9 @@ function Pandoc(doc)
     doc.blocks = elevate_chapter_groups(doc.blocks, chapter, title_in_body)
     first = doc.blocks[1]
   end
-  if dedicated_title then
+  local frontmatter = meta.kicker or meta.deck or meta.subtitle or meta.author or meta.date or meta.abstract
+  local editorial_title = typst or (html and (profile == "report" or profile == "book"))
+  if dedicated_title or (editorial_title and title_in_body and frontmatter) then
     if title_in_body then
       meta.title = pandoc.MetaInlines({pandoc.Span(first.content, first.attr)})
       doc.blocks:remove(1)
@@ -228,9 +315,8 @@ function Pandoc(doc)
 
   -- Process spans before descending into their Math child, since the span
   -- carries the author's localized spoken description of the equation.
-  return doc:walk({
+  doc = doc:walk({
     traverse = "topdown",
-    Table = style_table,
     Div = function(div)
       if html and profile == "poster" and div.classes:includes("poster-evidence") then
         div.content = div.content:map(function(block)
@@ -273,4 +359,5 @@ function Pandoc(doc)
       end
     end,
   })
+  return doc:walk({Table = ruled_table, Div = editorial_div})
 end

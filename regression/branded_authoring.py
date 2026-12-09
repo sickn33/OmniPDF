@@ -245,6 +245,35 @@ def component_contrast(work):
     return "Verified PDF contrast for takeaways, links, table header and stripe, and code in classic and editorial slides and posters"
 
 
+def editorial_tokens_and_chart_copy(work):
+    sys.path.insert(0, str(SCRIPTS))
+    from authoring_config import AuthoringInputs, contrast, theme_names, theme_tokens
+
+    assert {"classic", "editorial", "swiss", "monograph", "executive"} <= set(theme_names())
+    csv = work / "figures.csv"
+    csv.write_bytes(b"category,Revenue\nJanuary,24\nFebruary,31\n")
+    copy = {"headline": "Revenue rose in February", "subtitle": "Monthly revenue in euros",
+            "source": "Source: monthly ledger", "note": "Net of returns"}
+    spec = json_write(work / "figure.json", {"schema": 1, "type": "bar", "data": csv.name,
+                      "data_sha256": hashlib.sha256(csv.read_bytes()).hexdigest(), "alt": "Monthly revenue.", **copy})
+    for theme in theme_names():
+        tokens = theme_tokens(theme)
+        for background in ("paper", "surface"):
+            for foreground in ("ink", "muted", "accent"):
+                assert contrast(tokens[foreground], tokens[background]) >= 4.5, (theme, foreground, background)
+        svg = work / f"{theme}.svg"
+        result = cli("chart.py", "build", spec, svg, "--theme", theme)
+        assert result.returncode == 0, result.stderr
+        texts = {node.text: node for node in ElementTree.parse(svg).getroot().findall("{*}text")}
+        assert set(copy.values()) <= texts.keys()
+        assert texts[copy["headline"]].get("font-weight") == "700"
+        assert texts[copy["subtitle"]].get("fill") == tokens["muted"]
+        sheet = AuthoringInputs(work, theme=theme, tokens=tokens).stylesheet().read_text()
+        for key in ("hairline", "row_tint", "code_surface"):
+            assert f"--omnipdf-{key.replace('_', '-')}: {tokens[key]}" in sheet
+    return "Verified all palette contrast pairs, component tokens, and visible chart titles and credits"
+
+
 def brief_incompatible(work):
     target = work / "brief.pdf"
     retained = work / "rejected"
@@ -339,12 +368,14 @@ def normalize_graph(work):
 <rect width="220" height="70" fill="var(--bg)"/>
 <rect x="4" y="4" width="100" height="62" fill="color-mix(in srgb, var(--accent) 25%, var(--bg))"/>
 <text x="10" y="38" fill="var(--fg)">First node</text>
+<g class="edge-label"><text x="120" y="38" fill="var(--muted)">Approved</text></g>
 </svg>""", encoding="utf-8")
     result = cli("mermaid_normalize.py", src, dst, "--theme", "editorial")
     assert result.returncode == 0, result.stderr
     root = ElementTree.parse(dst).getroot()
     assert [element.get("fill") for element in root.findall("{*}rect")] == ["#fcf8ef", "#dcc8bd"]
     assert "Source Sans 3" in root.find("{*}text").get("font-family")
+    assert int(root.find("{*}text").get("font-weight")) > int(root.find(".//{*}g/{*}text").get("font-weight"))
     assert "example.invalid" not in dst.read_text() and "var(" not in dst.read_text()
     assert cli("mermaid_normalize.py", dst, work / "again.svg").returncode == 1
     return "Resolved beautiful-mermaid roles and an sRGB mix, removed the web font, and rejected unsupported input"
@@ -382,6 +413,7 @@ def main():
         ("chart filename with spaces", chart_spaces, (*base, "typst")),
         ("chart determinism and tampering", chart_tampering, ()),
         ("chart legend fits wide axes and labels", chart_legend_bounds, ()),
+        ("editorial theme tokens and chart copy", editorial_tokens_and_chart_copy, ()),
         ("theme and component contrast in rendered PDFs", component_contrast, ("pandoc", "weasyprint")),
         ("Italian locale and chart data validation", chart_number_and_input, ()),
         ("brief incompatibility before render", brief_incompatible, (*base, "typst")),

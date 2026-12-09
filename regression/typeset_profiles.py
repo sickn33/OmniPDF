@@ -543,6 +543,86 @@ def reader_type_size(pdf):
     require(abs(span["size"] - 22) < .15, "Large-print body size did not follow --body-size")
 
 
+EDITORIAL_REPORT = """---
+title: Repair turnaround
+kicker: Operations review
+deck: April workshop results
+---
+
+# Repair turnaround {#overview}
+
+::: executive-summary
+More repairs left the workshop on schedule.
+:::
+
+:::: metrics
+::: kpi
+42
+
+Completed
+:::
+
+::: kpi
+36
+
+On time
+:::
+
+::: kpi
+6
+
+Delayed
+:::
+::::
+
+::: key-finding
+Parts supply determined the longest waits.
+:::
+
+::: pullquote
+Every delayed repair needed a replacement.
+:::
+
+::: source
+Workshop dispatch log
+:::
+
+:::: two-column
+::: panel
+Ordering now starts at intake.
+:::
+
+::: panel
+Dispatch checks stock each morning.
+:::
+::::
+
+[Return to overview](#overview)
+"""
+
+
+def editorial_report(pdf):
+    text = " ".join(words(page) for page in pdf)
+    cursor = 0
+    for phrase in ("Operations review", "Repair turnaround", "April workshop results",
+                   "More repairs left the workshop on schedule.", "42", "Completed", "36",
+                   "On time", "6", "Delayed", "Parts supply determined the longest waits.",
+                   "Every delayed repair needed a replacement.", "Workshop dispatch log",
+                   "Ordering now starts at intake.", "Dispatch checks stock each morning.",
+                   "Return to overview"):
+        index = text.find(phrase, cursor)
+        require(index >= 0, f"Missing or out-of-order editorial text: {phrase}")
+        cursor = index + len(phrase)
+    require(text.count("Repair turnaround") == 1, "The opening title was duplicated")
+    require(any(link.get("page") == 0 for page in pdf for link in page.get_links()),
+            "The link to the opening title lost its destination")
+    check = subprocess.run([sys.executable, ROOT / "scripts/check_layout.py", pdf.name,
+                            "--profile", "report", "--strict", "--json"],
+                           capture_output=True, text=True, timeout=60)
+    require(check.returncode == 0, check.stderr or check.stdout)
+    require(json.loads(check.stdout)["findings"] == [], "Unexpected layout or visibility findings")
+
+
 def wide_report_case(pymupdf):
     return run_case(pymupdf, "report", "typst", WIDE_REPORT, wide_report,
                     description="13-column report table with padded, aligned cells")
@@ -605,6 +685,11 @@ def main():
             for description, extra in (("matching quoted title override", ("--title", QUOTED_TITLE)),
                                        ("inferred quoted title", ()))
         ]
+        rows.extend(
+            run_case(pymupdf, "report", engine, EDITORIAL_REPORT, editorial_report,
+                     ("--theme", theme), description=f"Editorial components with {theme} theme")
+            for theme in ("executive", "swiss") for engine in ("typst", "weasyprint")
+        )
         for profile in ("report", "book", "manual", "contract", "cv", "invoice", "slides", "large-print"):
             engine = "typst" if profile in {"report", "book"} else "weasyprint"
             rows.append(run_case(pymupdf, profile, engine, GENERAL,
