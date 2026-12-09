@@ -249,7 +249,9 @@ def editorial_tokens_and_chart_copy(work):
     sys.path.insert(0, str(SCRIPTS))
     from authoring_config import AuthoringInputs, contrast, theme_names, theme_tokens
 
-    assert {"classic", "editorial", "swiss", "monograph", "executive"} <= set(theme_names())
+    assert {"classic", "editorial", "swiss", "monograph", "executive", "technical", "formal",
+            "bw", "grayscale", "financial", "consulting", "minimal", "nordic", "academic",
+            "magazine", "botanical", "architectural"} <= set(theme_names())
     csv = work / "figures.csv"
     csv.write_bytes(b"category,Revenue\nJanuary,24\nFebruary,31\n")
     copy = {"headline": "Revenue rose in February", "subtitle": "Monthly revenue in euros",
@@ -258,7 +260,12 @@ def editorial_tokens_and_chart_copy(work):
                       "data_sha256": hashlib.sha256(csv.read_bytes()).hexdigest(), "alt": "Monthly revenue.", **copy})
     for theme in theme_names():
         tokens = theme_tokens(theme)
-        for background in ("paper", "surface"):
+        if theme in ("bw", "grayscale"):
+            for role, value in tokens.items():
+                if role != "display":
+                    red, green, blue = bytes.fromhex(value[1:])
+                    assert red == green == blue, (theme, role, value)
+        for background in ("paper", "surface", "row_tint", "code_surface"):
             for foreground in ("ink", "muted", "accent"):
                 assert contrast(tokens[foreground], tokens[background]) >= 4.5, (theme, foreground, background)
         svg = work / f"{theme}.svg"
@@ -272,6 +279,29 @@ def editorial_tokens_and_chart_copy(work):
         for key in ("hairline", "row_tint", "code_surface"):
             assert f"--omnipdf-{key.replace('_', '-')}: {tokens[key]}" in sheet
     return "Verified all palette contrast pairs, component tokens, and visible chart titles and credits"
+
+
+def editorial_title_rendering(work):
+    sys.path.insert(0, str(SCRIPTS))
+    from authoring_config import theme_names, theme_tokens
+
+    source = work / "title.md"
+    source.write_text("---\ntitle: Quarterly review\n---\n\nThe board reviewed the quarterly results.\n",
+                      encoding="utf-8")
+    for theme in theme_names():
+        target = work / f"{theme}.pdf"
+        result = cli("typeset.py", source, target, "--engine", "typst", "--theme", theme)
+        assert result.returncode == 0, (theme, result.stderr)
+        tokens = theme_tokens(theme)
+        family = "SourceSerif4" if tokens["display"] == "serif" else "SourceSans3"
+        title_color = tokens["ink"] if theme == "classic" else tokens["accent"]
+        with pdf.open(target) as document:
+            titles = [span for block in document[0].get_text("dict")["blocks"]
+                      for line in block.get("lines", []) for span in line["spans"]
+                      if span["text"] == "Quarterly review"]
+            assert titles and all(span["font"].startswith(family) and
+                                  span["color"] == int(title_color[1:], 16) for span in titles), (theme, titles)
+    return "Verified title font family and color in Typst PDFs for every curated theme"
 
 
 def brief_incompatible(work):
@@ -414,6 +444,7 @@ def main():
         ("chart determinism and tampering", chart_tampering, ()),
         ("chart legend fits wide axes and labels", chart_legend_bounds, ()),
         ("editorial theme tokens and chart copy", editorial_tokens_and_chart_copy, ()),
+        ("editorial titles in rendered PDFs", editorial_title_rendering, (*base, "typst")),
         ("theme and component contrast in rendered PDFs", component_contrast, ("pandoc", "weasyprint")),
         ("Italian locale and chart data validation", chart_number_and_input, ()),
         ("brief incompatibility before render", brief_incompatible, (*base, "typst")),

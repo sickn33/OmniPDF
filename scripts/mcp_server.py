@@ -30,7 +30,7 @@ def server_for(root):
     @server.tool()
     def profiles() -> dict:
         """List Markdown layout profiles and shared palettes."""
-        return {"profiles": list(PROFILES), "themes": list(theme_names())}
+        return {"profiles": list(PROFILES), "themes": [*theme_names(), "auto"]}
 
     @server.tool()
     def doctor() -> dict:

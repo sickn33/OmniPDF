@@ -2,12 +2,47 @@
 
 Use [themes, brand profiles, CSV charts and optional briefs](branded-authoring.md) with the Markdown route.
 
-For reports and books, choose a visual treatment with `--theme swiss`, `--theme monograph` or `--theme executive`. Optional YAML fields `kicker` and `deck` frame the title. Group results in `.executive-summary`, `.metrics` with nested `.kpi` cards, or `.key-finding`. Use `.callout` or `.note` for asides, `.pullquote` and `.source` for quotations and credits, and `.two-column` for paired panels. Chart specifications accept `headline`, `subtitle` and `source` for text printed within the figure. [Component structures and chart fields](branded-authoring.md#themes-and-brands)
+## Choose a theme
+
+Honor a supplied palette or brand file. Otherwise choose a theme for the genre, audience and print constraints. For example, pass `--profile report --theme grayscale` for a report printed in shades of gray.
+
+| Theme | Palette and use |
+| --- | --- |
+| `bw` | Pure black (`#000000`) on white (`#ffffff`) for laser printing, fax and archival hard copies. |
+| `grayscale` | Charcoal and graphite tones for monochrome reports that need tonal hierarchy. |
+| `classic` | Neutral treatment for general-purpose and large-print documents. |
+| `executive` | Navy and teal for board briefs, leadership reports, slides and invoices. |
+| `financial` | Warm paper and claret for investor letters, earnings reports and financial reviews. |
+| `consulting` | Deep navy and blue for management consulting decks and strategic analyses. |
+| `swiss` | Crisp white, vermilion and sans serif type for modern CVs, product briefs, posters and operational memos. |
+| `technical` | Cool slate, cobalt and sans serif type for engineering manuals, RFCs and API or architecture specifications. |
+| `minimal` | Soft carbon on white for understated specifications and portfolios. |
+| `nordic` | Snow white and petrol-slate for product strategy, SaaS and ESG reports. |
+| `monograph` | Warm ivory, forest green and serif type for books, essays, theses and long-form research. |
+| `editorial` | Warm cream and terracotta for magazines, narrative case studies and brand stories. |
+| `academic` | White, print black and deep navy with serif type for journals, papers and university theses. |
+| `magazine` | Cream, bold plum and serif type for cultural features, essays and annual publications. |
+| `formal` | White, charcoal and restrained burgundy with serif type for contracts, official letters and legal memos. |
+| `botanical` | Natural off-white, forest-olive and serif type for sustainability, ESG, hospitality and wellness. |
+| `architectural` | Warm stone, bronze and sans serif type for architecture, real estate and design studios. |
+
+Pass `--theme auto` to select the treatment by profile. Specify a theme by name when the brief calls for a different treatment.
+
+| Profile | Theme selected by `--theme auto` |
+| --- | --- |
+| `report`, `slides`, `invoice` | `executive` |
+| `cv`, `poster` | `swiss` |
+| `book`, `thesis`, `scientific-article` | `monograph` |
+| `manual` | `technical` |
+| `letter`, `contract` | `formal` |
+| `large-print` | `classic` |
+
+Optional YAML fields `kicker` and `deck` frame the title. Group results in `.executive-summary`, `.metrics` with nested `.kpi` cards, or `.key-finding`. Use `.callout` or `.note` for asides, `.pullquote` and `.source` for quotations and credits, and `.two-column` for paired panels. Chart specifications accept `headline`, `subtitle` and `source` for text printed within the figure. [Component structures and chart fields](branded-authoring.md#themes-and-brands)
 
 ## Generate with publication checks
 
 ```sh
-"$OMNIPDF_PYTHON" scripts/typeset.py manuscript.md report.pdf --profile report --quality publication
+"$OMNIPDF_PYTHON" scripts/typeset.py manuscript.md report.pdf --profile report --theme executive --quality publication
 ```
 
 The command stages the render and checks PDF structure, embedded fonts, stock layout and observable source anchors before it publishes the PDF at a fresh path. Supply `--expect-pages` or `--pdf-ua` when the brief requires those checks. After visual confirmation, use `--allow-blank PAGE` or `--allow-missing-head PAGE` for intentional exceptions. Use `--expect-head PAGE=TEXT` for exact furniture. These options can be repeated. Set `--report` or `--preview-dir` to choose fresh paths for the JSON report and thumbnails. They default to `report.qa.json` and `report.qa-pages/`. Use `--keep-work` with a fresh path to retain diagnostic intermediates, including rejected candidates, for local review.

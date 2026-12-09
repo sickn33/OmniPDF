@@ -604,7 +604,8 @@ def main():
     parser.add_argument("--toc", action="store_true")
     parser.add_argument("--toc-depth", type=int, choices=range(1, 7), default=6)
     parser.add_argument("--running-head", action=argparse.BooleanOptionalAction)
-    parser.add_argument("--theme", choices=theme_names(), help="Choose a shared Markdown palette")
+    parser.add_argument("--theme", choices=(*theme_names(), "auto"),
+                        help="Choose a Markdown palette or use auto to select one by profile")
     parser.add_argument("--brand", type=Path, help="Use a project brand profile (JSON or YAML)")
     parser.add_argument("--brief", type=Path, help="Apply a publication brief (JSON or YAML)")
     parser.add_argument("--math-svg", action="store_true", help="Render Markdown equations with optional MathJax under WeasyPrint")

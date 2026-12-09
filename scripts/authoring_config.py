@@ -10,6 +10,20 @@ from urllib.parse import unquote
 
 
 THEMES = Path(__file__).resolve().parents[1] / "assets" / "themes.json"
+PROFILE_DEFAULT_THEMES = {
+    "report": "executive",
+    "invoice": "executive",
+    "slides": "executive",
+    "book": "monograph",
+    "thesis": "monograph",
+    "scientific-article": "monograph",
+    "cv": "swiss",
+    "poster": "swiss",
+    "manual": "technical",
+    "contract": "formal",
+    "letter": "formal",
+    "large-print": "classic",
+}
 ROLES = {"ink", "muted", "accent", "paper", "surface", "border"}
 BRAND_FIELDS = {"schema", "organization", "author", "theme", "colors", "lang", "paper",
                 "running_head", "logo", "editorial_preferences"}
@@ -214,6 +228,8 @@ class AuthoringInputs:
                      **colors({k: meta_text(v) for k, v in meta_colors["c"].items()}, "Markdown brand-colors"),
                      **(colors({"accent": args.accent}, "--accent") if args.accent else {})}
         self.theme = args.theme or meta_text(meta.get("theme")) or brand.get("theme", "classic")
+        if self.theme == "auto":
+            self.theme = PROFILE_DEFAULT_THEMES.get(args.profile, "executive")
         self.tokens = theme_tokens(self.theme, overrides)
         self.styled = self.theme != "classic" or bool(overrides)
         args.lang = args.lang or meta_text(meta.get("lang")) or brand.get("lang")

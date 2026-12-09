@@ -1,7 +1,7 @@
 ---
 name: omnipdf
 metadata:
-  version: "1.10.0"
+  version: "1.11.0"
 license: MIT
 description: Create and typeset PDFs, merge, split, extract, reorder, rotate or delete pages, fill forms, watermark, stamp, sign, redact, encrypt, compress, compare and convert PDFs, scans, images, tables and Markdown. Use for PDF layout, scientific LaTeX preprints, OCR, PDF/A and accessible PDF/UA. In italiano, usa per impaginare, unire, dividere, estrarre, riordinare, ruotare, eliminare o numerare pagine, compilare, firmare, oscurare, comprimere o convertire PDF e rendere ricercabili le scansioni.
 ---
@@ -38,7 +38,23 @@ Choose the row by the requested result. If the task combines several results, us
 
 Use the [operation status matrix](references/operation-status.md) for preservation limits and regression groups, and the [dependency table](references/dependencies.md) for tool setup.
 
-For a finished Markdown manuscript, run `"$OMNIPDF_PYTHON" scripts/typeset.py source.md output.pdf --quality publication`. Start review with the QA report and page previews. At final size, verify the original values and associations, charts, formulas and reader actions that need manual review. See the [verified authoring workflow](references/typeset-profiles.md#generate-with-publication-checks).
+## Choose the visual theme
+
+Honor the user's palette or brand file. Otherwise, when authoring from Markdown, always choose a theme for the genre, audience and print constraints, or pass `--theme auto` to map from `--profile`.
+
+| Document or constraint | Theme |
+| --- | --- |
+| Monochrome or general purpose | `bw` for black ink on white, `grayscale` for tonal reports, `classic` for neutral or large-print documents |
+| Business | `executive` for board briefs, `financial` for investor reports, `consulting` for strategy decks |
+| Product and engineering | `swiss` for modern briefs and CVs, `technical` for engineering specs, `minimal` for restrained portfolios, `nordic` for SaaS reports |
+| Publishing | `monograph` for books, `academic` for scholarly papers, `editorial` for narrative case studies, `magazine` for cultural features |
+| Legal and specialist | `formal` for contracts and official letters, `botanical` for sustainability and hospitality, `architectural` for architecture and real estate |
+
+Use `kicker` and `deck` to frame a report or book title. Group decisions and evidence with `.executive-summary`, `.metrics` with nested `.kpi` cards, or `.key-finding`. Use `.pullquote` for a quotation and `.two-column` for paired panels. In `chart.py` specs, use `headline`, `subtitle` and `source` when a figure needs context or a credit.
+
+## Verify the output
+
+For a finished Markdown manuscript, run `"$OMNIPDF_PYTHON" scripts/typeset.py source.md output.pdf --profile report --theme auto --quality publication`. Start review with the QA report and page previews. At final size, verify the original values and associations, charts, formulas and reader actions that need manual review. See the [verified authoring workflow](references/typeset-profiles.md#generate-with-publication-checks).
 
 The full distribution includes the maintenance kit. Run `"$OMNIPDF_PYTHON" regression/suite.py` after changing the skill or its toolchain.
 

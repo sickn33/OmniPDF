@@ -623,6 +623,12 @@ def editorial_report(pdf):
     require(json.loads(check.stdout)["findings"] == [], "Unexpected layout or visibility findings")
 
 
+def auto_theme(pdf, expected):
+    qa = json.loads(Path(pdf.name).with_suffix(".qa.json").read_text(encoding="utf-8"))
+    require(qa["theme"]["name"] == expected, f"Expected {expected}, got {qa['theme']['name']}")
+    require(qa["layout"]["findings"] == [], str(qa["layout"]["findings"]))
+
+
 def wide_report_case(pymupdf):
     return run_case(pymupdf, "report", "typst", WIDE_REPORT, wide_report,
                     description="13-column report table with padded, aligned cells")
@@ -710,6 +716,42 @@ def main():
                 ("cv", "weasyprint", "cv-publications"),
             )
         ])
+        for profile, expected, engine in (
+            ("report", "executive", "typst"), ("invoice", "executive", "weasyprint"),
+            ("slides", "executive", "weasyprint"), ("book", "monograph", "typst"),
+            ("thesis", "monograph", "typst"), ("scientific-article", "monograph", "typst"),
+            ("cv", "swiss", "weasyprint"), ("poster", "swiss", "weasyprint"),
+            ("manual", "technical", "weasyprint"), ("contract", "formal", "weasyprint"),
+            ("letter", "formal", "typst"), ("large-print", "classic", "weasyprint"),
+        ):
+            source = "---\ntitle: Equipment log\n---\n\n# Inspection\n\nThe case holds two adapters.\n"
+            options = ("--theme", "auto")
+            if profile == "thesis":
+                source = """---
+title: A survey of patch reefs
+author: Evelyn Sato
+degree: Master of Marine Science
+department: Department of Field Studies
+institution: Larkside College
+---
+
+# Survey methods
+
+The team visited ten stations over three days and used the same depth gauge throughout.
+
+1. Calibrate the gauge at the start of each visit.
+2. Record the depth and time at each station.
+3. Compare the readings with the previous survey.
+"""
+            elif profile == "slides":
+                options += ("--inline-slide-title",)
+            elif profile == "letter":
+                source = GENERAL.replace("title:", "theme: auto\ntitle:")
+                options = ()
+            rows.append(run_case(pymupdf, profile, engine, source,
+                                 lambda pdf, theme=expected: auto_theme(pdf, theme),
+                                 (*options, "--quality", "publication"),
+                                 description=f"Auto theme for {profile}"))
         two_reading_sheets = """# Collection instructions
 
 ::: {.reading-sheet}

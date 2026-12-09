@@ -13,7 +13,7 @@
 #let row-tint = $if(theme-row-tint)$rgb("#$theme-row-tint$")$else$rgb("#f2f6f7")$endif$
 #let code-surface = $if(theme-code-surface)$rgb("#$theme-code-surface$")$else$rgb("#f2f3f4")$endif$
 #let theme = "$if(theme-name)$$theme-name$$elseif(omni-editorial)$editorial$else$classic$endif$"
-#let display-font = $if(theme-display)$if "$theme-display$" == "serif" { serif } else { sans }$else$if theme in ("monograph", "editorial") { serif } else { sans }$endif$
+#let display-font = $if(theme-display)$if "$theme-display$" == "serif" { serif } else { sans }$else$if theme in ("monograph", "editorial", "formal") { serif } else { sans }$endif$
 #let rtl = "$dir$" == "rtl"
 #let plain(content) = {
   if content.has("text") { content.text }
@@ -91,8 +91,15 @@ $endif$
 $if(omni-styled)$
 #show title: set text(fill: accent)
 $endif$
-#show title: set text(font: display-font, size: if theme == "swiss" { 30pt } else if theme == "executive" { 25pt } else { 23pt },
-  weight: if theme in ("swiss", "editorial") { "bold" } else if theme == "monograph" { "regular" } else { "semibold" })
+#show title: set text(
+  font: display-font,
+  size: if theme in ("swiss", "magazine", "architectural") { 30pt }
+    else if theme in ("executive", "technical", "financial", "consulting") { 25pt }
+    else { 23pt },
+  weight: if theme in ("swiss", "editorial", "magazine", "architectural") { "bold" }
+    else if theme in ("monograph", "minimal", "nordic") { "regular" }
+    else { "semibold" },
+)
 #show heading.where(level: 1): set text(font: if book { serif } else { display-font })
 #show heading.where(level: 2): set text(size: 16pt)
 #show heading.where(level: 3): set text(size: 13pt)

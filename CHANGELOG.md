@@ -1,5 +1,11 @@
 # OmniPDF release history
 
+## 1.11.0 · 2026-12-09
+
+- Expand OmniPDF's editorial theme library from 5 to **17 curated themes** in `assets/themes.json`: pure print monochrome (`bw`, `grayscale`), neutral (`classic`), business & finance (`executive`, `financial`, `consulting`), Swiss/technical/minimal (`swiss`, `technical`, `minimal`, `nordic`), literary & publishing (`monograph`, `editorial`, `academic`, `magazine`), and legal/domain (`formal`, `botanical`, `architectural`). Every theme is verified at ≥ 4.5:1 WCAG AA contrast across paper and surface tokens, with `bw` and `grayscale` verified strictly achromatic (`R == G == B`).
+- Add profile-aware `--theme auto` (CLI, Markdown frontmatter, and MCP) mapping each of the 12 authoring profiles to its tailored editorial theme while preserving full backwards compatibility when `--theme` is omitted.
+- Add a prescriptive agent theme-selection matrix in `SKILL.md`, `references/typeset-profiles.md`, and `references/branded-authoring.md` so agents proactively select the best theme and editorial components for each document.
+
 ## 1.10.0 · 2026-12-09
 
 - Add three editorial built-in themes (`swiss`, `monograph`, `executive`) alongside `classic` and `editorial` in `assets/themes.json`, with verified ≥ 4.5:1 WCAG AA contrast across all paper and surface combinations (lowest tested contrast 5.59:1), extended surface/hairline/display design tokens (`--omnipdf-hairline`, `--omnipdf-row-tint`, `--omnipdf-code-surface`, `--omnipdf-display-font`), and dynamic theme discovery across `typeset.py`, `chart.py`, `mermaid_normalize.py`, and `mcp_server.py`.

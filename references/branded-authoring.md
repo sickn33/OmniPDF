@@ -18,13 +18,29 @@ Open the PDF, QA JSON and page proofs. The editable sources include a baseline a
 
 ## Themes and brands
 
-`classic` is the default. It retains the profile's established treatment when there are no color overrides. `editorial` uses warm paper and restrained color, with serif report titles and chapter headings. All themes use the bundled font families.
+Honor the supplied palette or brand file. Otherwise choose a theme for the genre, audience and print constraints. Use `--theme auto` to select by profile, or name the theme explicitly. For example, `--profile report --theme auto` selects `executive`, while `--profile report --theme financial` suits an investor letter. [Full profile mapping](typeset-profiles.md#choose-a-theme)
 
-| Theme | Visual treatment |
+| Theme | Palette and use |
 | --- | --- |
-| `swiss` | Sans-serif display type, white paper and a red accent. |
-| `monograph` | Serif display type, warm paper and a dark green accent. |
-| `executive` | Sans-serif display type, navy ink and a teal accent. |
+| `bw` | Pure black (`#000000`) on white (`#ffffff`) for laser printing, fax and archival hard copies. |
+| `grayscale` | Charcoal and graphite tones for monochrome reports that need tonal hierarchy. |
+| `classic` | Neutral treatment for general-purpose and large-print documents. |
+| `executive` | Navy and teal for board briefs, leadership reports, slides and invoices. |
+| `financial` | Warm paper and claret for investor letters, earnings reports and financial reviews. |
+| `consulting` | Deep navy and blue for management consulting decks and strategic analyses. |
+| `swiss` | Crisp white, vermilion and sans serif type for modern CVs, product briefs, posters and operational memos. |
+| `technical` | Cool slate, cobalt and sans serif type for engineering manuals, RFCs and API or architecture specifications. |
+| `minimal` | Soft carbon on white for understated specifications and portfolios. |
+| `nordic` | Snow white and petrol-slate for product strategy, SaaS and ESG reports. |
+| `monograph` | Warm ivory, forest green and serif type for books, essays, theses and long-form research. |
+| `editorial` | Warm cream and terracotta for magazines, narrative case studies and brand stories. |
+| `academic` | White, print black and deep navy with serif type for journals, papers and university theses. |
+| `magazine` | Cream, bold plum and serif type for cultural features, essays and annual publications. |
+| `formal` | White, charcoal and restrained burgundy with serif type for contracts, official letters and legal memos. |
+| `botanical` | Natural off-white, forest-olive and serif type for sustainability, ESG, hospitality and wellness. |
+| `architectural` | Warm stone, bronze and sans serif type for architecture, real estate and design studios. |
+
+With no theme or color overrides, `classic` retains the profile’s established treatment. All themes use the bundled font families.
 
 A JSON or YAML brand file has `schema: 1` and optional `organization`, `author`, `theme`, `colors`, `lang`, `paper`, `running_head`, `logo` and `editorial_preferences` fields. The logo is a local PNG or JPEG relative to the brand file. Set a meaningful organization name for its alternative text. Supply editorial preferences as a list of notes for the reviewer.
 
