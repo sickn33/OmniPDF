@@ -415,9 +415,26 @@ def discovery(work):
     assert families["Source Serif 4"] == {"family": "Source Serif 4", "faces": 4,
                                          "weights": [400, 700], "styles": ["italic", "normal"]}
     assert ready(cli("typeset.py", "--list-themes", "--list-fonts")) == {**themes, **fonts}
+    charts = ready(cli("typeset.py", "--list-charts"))
+    assert len(charts["charts"]) == 20 and {"heatmap", "radar", "funnel", "box_plot", "stacked_hbar", "diverging_hbar"} <= {
+        c["type"] for c in charts["charts"]
+    }
+    assert "x_unit" in charts["spec_fields"]
+    components = ready(cli("typeset.py", "--list-components"))
+    assert len(components["components"]) == 14 and {"warning", "tip", "comparison", "checklist"} <= {
+        c["class"] for c in components["components"]
+    }
+    profiles = ready(cli("typeset.py", "--list-profiles"))
+    assert len(profiles["profiles"]) == 12 and any(
+        p["name"] == "scientific-article" and p["engines"] == ["typst"] for p in profiles["profiles"]
+    )
+    assert ready(cli("typeset.py", "--list-themes", "--list-fonts", "--list-charts", "--list-components", "--list-profiles")) == {
+        **themes, **fonts, **charts, **components, **profiles
+    }
     for args in ((), (work / "source.md",)):
         assert cli("typeset.py", *args).returncode == 2
-    return f"Discovered {len(catalog)} themes, profile defaults and {len(families)} bundled font families"
+    return (f"Discovered {len(catalog)} themes, {len(charts['charts'])} chart types, "
+            f"{len(components['components'])} components, profile defaults and {len(families)} bundled font families")
 
 
 def mcp_check(work):

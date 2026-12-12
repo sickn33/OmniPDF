@@ -186,6 +186,12 @@ $endif$
 #let takeaway-block(body) = block(width: 100%, breakable: false, inset: 9pt, fill: surface(rgb("#e7f2ef")), body)
 #let note-block(body) = block(width: 100%, inset: 9pt, fill: surface(rgb("#f4f6f6")),
   stroke: if not study-guide { if rtl { (right: 1pt + accent) } else { (left: 1pt + accent) } }, body)
+#let warning-block(body) = block(width: 100%, inset: 10pt, fill: surface(rgb("#f4f6f6")),
+  stroke: if rtl { (right: 2.5pt + ink, top: .5pt + hairline, left: .5pt + hairline, bottom: .5pt + hairline) }
+          else { (left: 2.5pt + ink, top: .5pt + hairline, right: .5pt + hairline, bottom: .5pt + hairline) }, body)
+#let tip-block(body) = block(width: 100%, inset: 10pt, fill: row-tint,
+  stroke: if rtl { (right: 2.5pt + accent, top: .4pt + hairline, left: .4pt + hairline, bottom: .4pt + hairline) }
+          else { (left: 2.5pt + accent, top: .4pt + hairline, right: .4pt + hairline, bottom: .4pt + hairline) }, body)
 #let finding-block(body) = block(width: 100%, inset: (y: 7pt), stroke: (top: 1.2pt + accent), {
   show heading: set text(font: sans, fill: accent)
   body
@@ -228,6 +234,13 @@ $endif$
 #let card-grid(..items) = grid(columns: (1fr,) * (if items.pos().len() == 3 { 3 } else { 2 }),
   gutter: 9pt, ..items.pos().map(item => block(width: 100%, inset: 10pt, breakable: false,
     fill: surface(row-tint), stroke: .4pt + hairline, item)))
+#let comparison-grid(..items) = grid(columns: (1fr,) * calc.min(2, calc.max(1, items.pos().len())),
+  gutter: 10pt, ..items.pos().map(item => block(width: 100%, inset: 10pt, breakable: false,
+    fill: row-tint, stroke: (top: 1.8pt + accent, rest: .4pt + hairline), item)))
+#let checklist-block(body) = block(width: 100%, inset: (x: 10pt, y: 8pt), fill: row-tint, stroke: .4pt + hairline, {
+  set list(marker: text(fill: accent)[☐], spacing: 6pt)
+  body
+})
 #let tag-pill(body) = box(inset: (x: 6pt, y: 2.5pt), radius: 8pt, fill: surface(row-tint),
   text(font: sans, size: 9pt, number-width: "tabular", fill: muted, hyphenate: false, body))
 #let opening-rule() = {

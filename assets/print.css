@@ -276,3 +276,41 @@ q:lang(de) { quotes: "„" "“" "‚" "‘"; }
   padding: .12em .65em; background: var(--omnipdf-row-tint, #f3f5f5);
   font-family: var(--bundled-sans); font-size: .9em; break-inside: avoid;
 }
+.warning {
+  margin: 1em 0; padding: .75em .9em; background: var(--omnipdf-surface, #edf2f2);
+  border: .5pt solid var(--omnipdf-hairline, #78868c); border-left: 2.5pt solid var(--omnipdf-ink, #19242d);
+  break-inside: avoid;
+}
+[dir="rtl"] .warning, .warning[dir="rtl"] {
+  border-left: .5pt solid var(--omnipdf-hairline, #78868c); border-right: 2.5pt solid var(--omnipdf-ink, #19242d);
+}
+.tip {
+  margin: 1em 0; padding: .75em .9em; background: var(--omnipdf-row-tint, #f3f5f5);
+  border: .4pt solid var(--omnipdf-hairline, #78868c); border-left: 2.5pt solid var(--omnipdf-accent, #164b67);
+  break-inside: avoid;
+}
+[dir="rtl"] .tip, .tip[dir="rtl"] {
+  border-left: .4pt solid var(--omnipdf-hairline, #78868c); border-right: 2.5pt solid var(--omnipdf-accent, #164b67);
+}
+:is(.warning, .tip) > :first-child { margin-top: 0; }
+:is(.warning, .tip) > :last-child { margin-bottom: 0; }
+.comparison { display: flex; flex-wrap: wrap; gap: .8em; margin: 1.15em 0; }
+.comparison > .comparison-panel {
+  box-sizing: border-box; flex: 1 1 45%; min-width: 12em; break-inside: avoid;
+  border: .4pt solid var(--omnipdf-hairline, #78868c); border-top: 1.8pt solid var(--omnipdf-accent, #164b67);
+  background: var(--omnipdf-row-tint, #f3f5f5); padding: .75em;
+}
+.comparison > .comparison-panel > :first-child { margin-top: 0; }
+.comparison > .comparison-panel > :last-child { margin-bottom: 0; }
+.checklist {
+  margin: 1em 0; padding: .65em .85em; background: var(--omnipdf-row-tint, #f3f5f5);
+  border: .4pt solid var(--omnipdf-hairline, #78868c); break-inside: avoid;
+}
+.checklist > ul { list-style: none; margin: 0; padding: 0; }
+.checklist > ul > li { padding-left: 1.35em; position: relative; }
+.checklist > ul > li + li { margin-top: .45em; }
+.checklist > ul > li::before {
+  content: "☐"; position: absolute; left: 0; color: var(--omnipdf-accent, #164b67);
+}
+[dir="rtl"] .checklist > ul > li { padding-left: 0; padding-right: 1.35em; }
+[dir="rtl"] .checklist > ul > li::before { left: auto; right: 0; }

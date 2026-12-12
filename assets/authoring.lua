@@ -160,6 +160,26 @@ local function editorial_div(div)
     end
     if typst then div.content = wrapped("#steps-block[", div.content) end
     return div
+  elseif classes:includes("checklist") then
+    if #div.content ~= 1 or div.content[1].t ~= "BulletList" then
+      div.content = {pandoc.BulletList(entries(div))}
+    end
+    if typst then div.content = wrapped("#checklist-block[", div.content) end
+    return div
+  elseif classes:includes("comparison") then
+    if html then
+      div.attributes.role = "list"
+      div.content = div.content:map(function(child)
+        return pandoc.Div({child}, {class = "comparison-panel", role = "listitem"})
+      end)
+    elseif typst then
+      local cells = pandoc.List()
+      for _, child in ipairs(div.content) do
+        cells:extend(wrapped("[", {child}, "],"))
+      end
+      div.content = wrapped("#comparison-grid(", cells, ")")
+    end
+    return div
   elseif classes:includes("cards") then
     if html then
       div.attributes.role = "list"
@@ -226,7 +246,8 @@ local function editorial_div(div)
   local helpers = {
     {"executive-summary", "summary-block"}, {"key-finding", "finding-block"},
     {"pullquote", "pull-quote"}, {"source", "source-credit"}, {"attribution", "source-credit"},
-    {"note", "note-block"}, {"callout", "note-block"}
+    {"note", "note-block"}, {"callout", "note-block"},
+    {"warning", "warning-block"}, {"tip", "tip-block"}
   }
   for _, style in ipairs(helpers) do
     if classes:includes(style[1]) then
@@ -236,7 +257,7 @@ local function editorial_div(div)
         div.classes:insert("section")
       elseif html and style[1] == "pullquote" then
         div.attributes.role = div.attributes.role or "blockquote"
-      elseif html and (style[1] == "note" or style[1] == "callout") then
+      elseif html and (style[1] == "note" or style[1] == "callout" or style[1] == "warning" or style[1] == "tip") then
         div.attributes.role = div.attributes.role or "note"
       end
       return div

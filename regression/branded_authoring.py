@@ -414,13 +414,13 @@ def editorial_tokens_and_chart_copy(work):
     from authoring_config import AuthoringInputs, contrast, theme_names, theme_tokens
 
     styles = {
-        "monochrome": ("bw", "grayscale"),
-        "masthead": ("editorial", "financial", "magazine", "terracotta", "newspaper"),
-        "swiss-grid": ("swiss", "technical", "minimal", "architectural", "clinical", "slate"),
-        "executive-band": ("executive", "consulting", "nordic", "classic", "bordeaux"),
-        "classical": ("monograph", "academic", "formal", "botanical", "ivory"),
-        "dark-deck": ("obsidian", "midnight"),
-        "study-guide": ("study-guide",),
+        "monochrome": ("bw", "grayscale", "inkwash"),
+        "masthead": ("editorial", "financial", "magazine", "terracotta", "newspaper", "ochre", "vermilion", "gazette", "saffron", "terrazzo"),
+        "swiss-grid": ("swiss", "technical", "minimal", "architectural", "clinical", "slate", "cobalt", "blueprint", "carbon", "mint", "signal", "glacier"),
+        "executive-band": ("executive", "consulting", "nordic", "classic", "bordeaux", "evergreen", "crimson", "copper", "ocean", "amber", "indigo", "royal", "cerulean"),
+        "classical": ("monograph", "academic", "formal", "botanical", "ivory", "sage", "parchment", "vellum", "cypress", "sepia"),
+        "dark-deck": ("obsidian", "midnight", "graphite", "forest-dark", "plum", "nocturne", "espresso", "burgundy-dark", "terminal"),
+        "study-guide": ("study-guide", "study-warm", "study-slate"),
     }
     assert {theme: theme_tokens(theme)["style"] for theme in theme_names()} == {
         theme: style for style, names in styles.items() for theme in names}
@@ -439,7 +439,7 @@ def editorial_tokens_and_chart_copy(work):
                       "data_sha256": hashlib.sha256(csv.read_bytes()).hexdigest(), "alt": "Monthly revenue.", **copy})
     for theme in theme_names():
         tokens = theme_tokens(theme)
-        if theme in ("bw", "grayscale"):
+        if theme in ("bw", "grayscale", "inkwash"):
             for role, value in tokens.items():
                 if value.startswith("#"):
                     red, green, blue = bytes.fromhex(value[1:])
@@ -479,10 +479,10 @@ def editorial_title_rendering(work, engine):
         target = work / f"{theme}.pdf"
         result = cli("typeset.py", source, target, "--engine", engine, "--theme", theme)
         assert result.returncode == 0, (theme, result.stderr)
-        margins = ("--margins", "55", "40", "56", "52") if theme == "study-guide" else ()
+        tokens = theme_tokens(theme)
+        margins = ("--margins", "55", "40", "56", "52") if tokens["style"] == "study-guide" else ()
         layout = cli("check_layout.py", target, "--strict", *margins)
         assert layout.returncode == 0, (theme, layout.stdout, layout.stderr)
-        tokens = theme_tokens(theme)
         display = "Source Serif 4" if tokens["display"] == "serif" else "Source Sans 3"
         with pdf.open(target) as document:
             page = document[0]
@@ -657,6 +657,378 @@ def short_line_advisory(_work):
     return "A short final prose line was advisory for a report and excluded for slides and code"
 
 
+def lollipop_and_scatter(work):
+    lolly_csv = work / "lolly.csv"
+    lolly_csv.write_bytes(b"category,Delta\nNorth,18.5\nSouth,-6.0\nEast,11.0\nWest,0.0\n")
+    lolly_spec = json_write(work / "lolly.chart.json", {
+        "schema": 1, "type": "lollipop", "data": lolly_csv.name,
+        "data_sha256": hashlib.sha256(lolly_csv.read_bytes()).hexdigest(),
+        "alt": "Regional variance lollipop chart.", "unit": "Percent", "decimals": 1,
+        "headline": "Regional shift", "source": "Source: pilot ledger",
+    })
+    lolly_svg = work / "lolly.svg"
+    assert cli("chart.py", "build", lolly_spec, lolly_svg, "--theme", "cobalt").returncode == 0
+    assert cli("chart.py", "check", lolly_spec, lolly_svg, "--theme", "cobalt").returncode == 0
+    root = ElementTree.parse(lolly_svg).getroot()
+    assert len(root.findall("{*}circle")) == 4
+    texts = {node.text for node in root.findall("{*}text")}
+    assert {"North", "South", "18.5", "-6.0", "Regional shift"} <= texts
+
+    scat_csv = work / "scatter.csv"
+    scat_csv.write_bytes(
+        b"label,x,y,series\nAlpha,10,42,Core\nBeta,22,68,Core\nGamma,15,30,Pilot\nDelta,28,55,Pilot\nEpsilon,34,79,Edge\n"
+    )
+    scat_spec = json_write(work / "scatter.chart.json", {
+        "schema": 1, "type": "scatter", "data": scat_csv.name,
+        "data_sha256": hashlib.sha256(scat_csv.read_bytes()).hexdigest(),
+        "alt": "Latency versus throughput scatter plot.", "unit": "Throughput (req/s)",
+        "x_unit": "Latency (ms)", "decimals": 0, "headline": "System profile",
+    })
+    scat_svg = work / "scatter.svg"
+    assert cli("chart.py", "build", scat_spec, scat_svg, "--theme", "nocturne").returncode == 0
+    assert cli("chart.py", "check", scat_spec, scat_svg, "--theme", "nocturne").returncode == 0
+    sroot = ElementTree.parse(scat_svg).getroot()
+    # 3 distinct marker shapes (circle, rect, polygon) across points + legend
+    assert len(sroot.findall("{*}circle")) >= 3
+    assert len(sroot.findall("{*}rect")) >= 4  # background + 2 points + 1 legend
+    assert len(sroot.findall("{*}polygon")) >= 2  # 1 point + 1 legend
+    stexts = {node.text for node in sroot.findall("{*}text")}
+    assert {"Throughput (req/s)", "Latency (ms)", "Core", "Pilot", "Edge", "System profile"} <= stexts
+
+    # Reject >3 series in scatter
+    bad_csv = work / "bad_scatter.csv"
+    bad_csv.write_bytes(b"label,x,y,series\nA,1,2,S1\nB,2,3,S2\nC,3,4,S3\nD,4,5,S4\n")
+    bad_spec = json_write(work / "bad_scatter.chart.json", {
+        "schema": 1, "type": "scatter", "data": bad_csv.name,
+        "data_sha256": hashlib.sha256(bad_csv.read_bytes()).hexdigest(),
+        "alt": "Too many series.",
+    })
+    bad_run = cli("chart.py", "build", bad_spec, work / "bad.svg")
+    assert bad_run.returncode == 1 and "at most three series" in bad_run.stderr
+
+    # Slope chart (before vs after comparison)
+    slope_csv = work / "slope.csv"
+    slope_csv.write_bytes(b"category,2025,2026\nRetail,42,58\nDirect,35,31\nPartner,23,23\n")
+    slope_spec = json_write(work / "slope.chart.json", {
+        "schema": 1, "type": "slope", "data": slope_csv.name,
+        "data_sha256": hashlib.sha256(slope_csv.read_bytes()).hexdigest(),
+        "alt": "Channel share change from 2025 to 2026.", "unit": "Share (%)", "decimals": 0,
+        "headline": "Channel mix shift",
+    })
+    slope_svg = work / "slope.svg"
+    assert cli("chart.py", "build", slope_spec, slope_svg, "--theme", "evergreen").returncode == 0
+    assert cli("chart.py", "check", slope_spec, slope_svg, "--theme", "evergreen").returncode == 0
+    slroot = ElementTree.parse(slope_svg).getroot()
+    assert len(slroot.findall("{*}circle")) == 6
+    sltexts = {node.text for node in slroot.findall("{*}text")}
+    assert {"2025", "2026", "Channel mix shift", "Share (%)"} <= sltexts
+
+    # Embed all three in a Typst publication PDF on a dark theme
+    md = work / "charts.md"
+    md.write_text(
+        "---\ntitle: Chart additions\n---\n\n"
+        "![Regional shift.](lolly.chart.json)\n\n"
+        "![System profile.](scatter.chart.json)\n\n"
+        "![Channel mix shift.](slope.chart.json)\n\n" + REVIEW_TEXT,
+        encoding="utf-8",
+    )
+    pdf_out = work / "charts.pdf"
+    pub = cli("typeset.py", md, pdf_out, "--theme", "nocturne", "--engine", "typst", "--quality", "publication")
+    assert pub.returncode == 0, pub.stderr
+    assert evidence(pdf_out)["checks"]["layout"]["status"] == "pass"
+    return "Verified lollipop, multi-series scatter and slope charts on light and dark themes with Typst publication QA"
+
+
+def grouped_bullet_dumbbell(work):
+    gh_csv = work / "gh.csv"
+    gh_csv.write_bytes(b"category,Q1,Q2,Q3\nNorth,14,19,22\nSouth,11,13,17\nWest,8,12,15\n")
+    gh_spec = json_write(work / "gh.chart.json", {
+        "schema": 1, "type": "grouped_hbar", "data": gh_csv.name,
+        "data_sha256": hashlib.sha256(gh_csv.read_bytes()).hexdigest(),
+        "alt": "Quarterly orders by region.", "unit": "Orders", "decimals": 0,
+        "headline": "Regional quarterly orders",
+    })
+    gh_svg = work / "gh.svg"
+    assert cli("chart.py", "build", gh_spec, gh_svg, "--theme", "blueprint").returncode == 0
+    assert cli("chart.py", "check", gh_spec, gh_svg, "--theme", "blueprint").returncode == 0
+    assert {"North", "Q1", "Q2", "Q3", "Regional quarterly orders"} <= {
+        n.text for n in ElementTree.parse(gh_svg).getroot().findall("{*}text")
+    }
+
+    bul_csv = work / "bullet.csv"
+    bul_csv.write_bytes(b"category,actual,target,max\nRevenue,84,90,100\nRetention,92,88,100\nMargin,34,40,60\n")
+    bul_spec = json_write(work / "bullet.chart.json", {
+        "schema": 1, "type": "bullet", "data": bul_csv.name,
+        "data_sha256": hashlib.sha256(bul_csv.read_bytes()).hexdigest(),
+        "alt": "KPI scorecard against targets.", "unit": "Score", "decimals": 0,
+        "headline": "Quarterly KPI targets", "locale": "it",
+    })
+    bul_svg = work / "bullet.svg"
+    assert cli("chart.py", "build", bul_spec, bul_svg, "--theme", "crimson").returncode == 0
+    assert cli("chart.py", "check", bul_spec, bul_svg, "--theme", "crimson").returncode == 0
+    btexts = {n.text for n in ElementTree.parse(bul_svg).getroot().findall("{*}text")}
+    assert {"84 / 90", "92 / 88", "Effettivo", "Obiettivo"} <= btexts
+
+    bad_bul_csv = work / "bad_bullet.csv"
+    bad_bul_csv.write_bytes(b"category,actual,target,max\nRevenue,120,90,100\n")
+    bad_bul_spec = json_write(work / "bad_bullet.chart.json", {
+        "schema": 1, "type": "bullet", "data": bad_bul_csv.name,
+        "data_sha256": hashlib.sha256(bad_bul_csv.read_bytes()).hexdigest(),
+        "alt": "Invalid bullet.",
+    })
+    bad_bul = cli("chart.py", "build", bad_bul_spec, work / "bad_bul.svg")
+    assert bad_bul.returncode == 1 and "0 <= actual, target <= max" in bad_bul.stderr
+
+    db_csv = work / "dumbbell.csv"
+    db_csv.write_bytes(b"category,Baseline,Revised\nLatency,48,29\nThroughput,62,88\nError rate,18,7\n")
+    db_spec = json_write(work / "dumbbell.chart.json", {
+        "schema": 1, "type": "dumbbell", "data": db_csv.name,
+        "data_sha256": hashlib.sha256(db_csv.read_bytes()).hexdigest(),
+        "alt": "Before and after benchmark range.", "unit": "Index", "decimals": 0,
+        "headline": "Benchmark shift",
+    })
+    db_svg = work / "dumbbell.svg"
+    assert cli("chart.py", "build", db_spec, db_svg, "--theme", "espresso").returncode == 0
+    assert cli("chart.py", "check", db_spec, db_svg, "--theme", "espresso").returncode == 0
+    droot = ElementTree.parse(db_svg).getroot()
+    assert len(droot.findall("{*}circle")) == 8  # 6 data dots + 2 legend dots
+    assert {"Baseline", "Revised", "48", "29", "88"} <= {n.text for n in droot.findall("{*}text")}
+
+    md = work / "more_charts.md"
+    md.write_text(
+        "---\ntitle: Extended chart suite\n---\n\n"
+        "![Regional quarterly orders.](gh.chart.json)\n\n"
+        "![Quarterly KPI targets.](bullet.chart.json)\n\n"
+        "![Benchmark shift.](dumbbell.chart.json)\n\n" + REVIEW_TEXT,
+        encoding="utf-8",
+    )
+    pdf_out = work / "more_charts.pdf"
+    pub = cli("typeset.py", md, pdf_out, "--theme", "espresso", "--engine", "typst", "--quality", "publication")
+    assert pub.returncode == 0, pub.stderr
+    assert evidence(pdf_out)["checks"]["layout"]["status"] == "pass"
+    return "Verified grouped_hbar, bullet and dumbbell charts with validation and dark-theme Typst publication QA"
+
+
+def new_editorial_components(work, engine):
+    source = work / "components.md"
+    source.write_text(
+        "---\ntitle: Release readiness review\n---\n\n"
+        "::: {.warning}\n**Migration freeze.** Do not alter production schema during the cutover window.\n:::\n\n"
+        "::: {.tip}\n**Fast verification.** Run the publication QA report before archiving the master copy.\n:::\n\n"
+        ":::: {.comparison}\n"
+        "::: {}\n**Current pipeline.** Manual table reconciliation took four hours per release cycle.\n:::\n"
+        "::: {}\n**Automated pipeline.** Deterministic CSV pins verify every chart and table in twelve seconds.\n:::\n"
+        "::::\n\n"
+        "::: {.checklist}\n"
+        "- Confirm all fifty editorial themes pass contrast checks.\n"
+        "- Verify embedded fonts across Typst and WeasyPrint.\n"
+        "- Archive the signed QA receipt with the final PDF.\n"
+        ":::\n\n" + REVIEW_TEXT,
+        encoding="utf-8",
+    )
+    target = work / f"components-{engine}.pdf"
+    run = cli("typeset.py", source, target, "--theme", "evergreen", "--engine", engine, "--quality", "publication")
+    assert run.returncode == 0, (engine, run.stderr)
+    qa = evidence(target)
+    assert qa["checks"]["layout"]["status"] == "pass"
+    with pdf.open(target) as document:
+        full_text = "\n".join(page.get_text() for page in document)
+        for phrase in ("Migration freeze.", "Fast verification.", "Current pipeline", "Automated pipeline",
+                       "Confirm all fifty editorial themes"):
+            assert phrase in full_text, (engine, phrase)
+    return f"Verified warning, tip, comparison and checklist components in {engine} under strict publication QA"
+
+
+def heatmap_and_radar(work):
+    hm_csv = work / "hm.csv"
+    hm_csv.write_bytes(b"category,Q1,Q2,Q3,Q4\nNorth,12,24,36,48\nSouth,45,30,18,10\nEast,20,25,30,35\n")
+    hm_spec = json_write(work / "hm.chart.json", {
+        "schema": 1, "type": "heatmap", "data": hm_csv.name,
+        "data_sha256": hashlib.sha256(hm_csv.read_bytes()).hexdigest(),
+        "alt": "Quarterly regional activity matrix.", "unit": "Index", "decimals": 0,
+        "headline": "Regional heatmap",
+    })
+    hm_svg = work / "hm.svg"
+    assert cli("chart.py", "build", hm_spec, hm_svg, "--theme", "plum").returncode == 0
+    assert cli("chart.py", "check", hm_spec, hm_svg, "--theme", "plum").returncode == 0
+    hm_texts = {n.text for n in ElementTree.parse(hm_svg).getroot().findall("{*}text")}
+    assert {"North", "South", "East", "Q1", "Q4", "10", "48", "Regional heatmap"} <= hm_texts
+
+    rad_csv = work / "radar.csv"
+    rad_csv.write_bytes(
+        b"category,Current,Target\nSpeed,72,90\nAccuracy,88,95\nCoverage,64,85\nReliability,91,95\nClarity,80,90\n"
+    )
+    rad_spec = json_write(work / "radar.chart.json", {
+        "schema": 1, "type": "radar", "data": rad_csv.name,
+        "data_sha256": hashlib.sha256(rad_csv.read_bytes()).hexdigest(),
+        "alt": "Five-axis capability comparison.", "unit": "Score", "decimals": 0,
+        "headline": "Capability profile",
+    })
+    rad_svg = work / "radar.svg"
+    assert cli("chart.py", "build", rad_spec, rad_svg, "--theme", "cobalt").returncode == 0
+    assert cli("chart.py", "check", rad_spec, rad_svg, "--theme", "cobalt").returncode == 0
+    rroot = ElementTree.parse(rad_svg).getroot()
+    assert len(rroot.findall("{*}polygon")) == 6  # 4 grid rings + 2 data polygons
+    assert {"Speed", "Accuracy", "Current", "Target", "Capability profile"} <= {
+        n.text for n in rroot.findall("{*}text")
+    }
+
+    bad_rad_csv = work / "bad_radar.csv"
+    bad_rad_csv.write_bytes(b"category,Score\nA,-5\nB,10\nC,15\n")
+    bad_rad_spec = json_write(work / "bad_radar.chart.json", {
+        "schema": 1, "type": "radar", "data": bad_rad_csv.name,
+        "data_sha256": hashlib.sha256(bad_rad_csv.read_bytes()).hexdigest(),
+        "alt": "Invalid radar.",
+    })
+    bad_rad = cli("chart.py", "build", bad_rad_spec, work / "bad_rad.svg")
+    assert bad_rad.returncode == 1 and "nonnegative" in bad_rad.stderr
+
+    md = work / "matrix_radar.md"
+    md.write_text(
+        "---\ntitle: Matrix and profile analysis\n---\n\n"
+        "![Regional heatmap.](hm.chart.json)\n\n"
+        "![Capability profile.](radar.chart.json)\n\n" + REVIEW_TEXT,
+        encoding="utf-8",
+    )
+    pdf_out = work / "matrix_radar.pdf"
+    pub = cli("typeset.py", md, pdf_out, "--theme", "plum", "--engine", "typst", "--quality", "publication")
+    assert pub.returncode == 0, pub.stderr
+    assert evidence(pdf_out)["checks"]["layout"]["status"] == "pass"
+    return "Verified heatmap and radar charts on light and dark themes with Typst publication QA"
+
+
+def funnel_and_box_plot(work):
+    fn_csv = work / "funnel.csv"
+    fn_csv.write_bytes(b"category,Users\nVisits,1000\nSignups,420\nActivated,210\nPaid,85\n")
+    fn_spec = json_write(work / "funnel.chart.json", {
+        "schema": 1, "type": "funnel", "data": fn_csv.name,
+        "data_sha256": hashlib.sha256(fn_csv.read_bytes()).hexdigest(),
+        "alt": "Acquisition conversion funnel.", "unit": "Accounts", "decimals": 0,
+        "headline": "Conversion funnel",
+    })
+    fn_svg = work / "funnel.svg"
+    assert cli("chart.py", "build", fn_spec, fn_svg, "--theme", "ocean").returncode == 0
+    assert cli("chart.py", "check", fn_spec, fn_svg, "--theme", "ocean").returncode == 0
+    ftexts = {n.text for n in ElementTree.parse(fn_svg).getroot().findall("{*}text")}
+    assert {"Visits", "Paid", "1,000 (100.0%)", "85 (8.5%)", "Conversion funnel"} <= ftexts
+
+    bp_csv = work / "box.csv"
+    bp_csv.write_bytes(
+        b"category,min,q1,median,q3,max\nNode A,12,24,31,40,58\nNode B,15,28,38,49,64\nNode C,9,18,22,29,41\n"
+    )
+    bp_spec = json_write(work / "box.chart.json", {
+        "schema": 1, "type": "box_plot", "data": bp_csv.name,
+        "data_sha256": hashlib.sha256(bp_csv.read_bytes()).hexdigest(),
+        "alt": "Latency distribution by cluster node.", "unit": "ms", "decimals": 0,
+        "headline": "Cluster latency spread",
+    })
+    bp_svg = work / "box.svg"
+    assert cli("chart.py", "build", bp_spec, bp_svg, "--theme", "graphite").returncode == 0
+    assert cli("chart.py", "check", bp_spec, bp_svg, "--theme", "graphite").returncode == 0
+    broot = ElementTree.parse(bp_svg).getroot()
+    assert len(broot.findall("{*}rect")) == 4  # background + 3 IQR boxes
+    assert {"Node A", "Node B", "Node C", "Cluster latency spread"} <= {n.text for n in broot.findall("{*}text")}
+
+    bad_bp_csv = work / "bad_box.csv"
+    bad_bp_csv.write_bytes(b"category,min,q1,median,q3,max\nBroken,20,10,30,40,50\n")
+    bad_bp_spec = json_write(work / "bad_box.chart.json", {
+        "schema": 1, "type": "box_plot", "data": bad_bp_csv.name,
+        "data_sha256": hashlib.sha256(bad_bp_csv.read_bytes()).hexdigest(),
+        "alt": "Invalid box plot.",
+    })
+    bad_bp = cli("chart.py", "build", bad_bp_spec, work / "bad_bp.svg")
+    assert bad_bp.returncode == 1 and "min <= q1 <= median <= q3 <= max" in bad_bp.stderr
+
+    md = work / "funnel_box.md"
+    md.write_text(
+        "---\ntitle: Funnel and distribution review\n---\n\n"
+        "![Conversion funnel.](funnel.chart.json)\n\n"
+        "![Cluster latency spread.](box.chart.json)\n\n" + REVIEW_TEXT,
+        encoding="utf-8",
+    )
+    pdf_out = work / "funnel_box.pdf"
+    pub = cli("typeset.py", md, pdf_out, "--theme", "graphite", "--engine", "typst", "--quality", "publication")
+    assert pub.returncode == 0, pub.stderr
+    assert evidence(pdf_out)["checks"]["layout"]["status"] == "pass"
+    return "Verified funnel and box_plot charts with validation and dark-theme Typst publication QA"
+
+
+def stacked_and_diverging_hbar(work):
+    sh_csv = work / "sh.csv"
+    sh_csv.write_bytes(b"category,Core,Add-on,Services\nEnterprise,45,20,15\nMid-market,30,18,12\nSMB,22,10,5\n")
+    sh_spec = json_write(work / "sh.chart.json", {
+        "schema": 1, "type": "stacked_hbar", "data": sh_csv.name,
+        "data_sha256": hashlib.sha256(sh_csv.read_bytes()).hexdigest(),
+        "alt": "Revenue mix by segment.", "unit": "EUR k", "decimals": 0,
+        "headline": "Segment revenue mix",
+    })
+    sh_svg = work / "sh.svg"
+    assert cli("chart.py", "build", sh_spec, sh_svg, "--theme", "copper").returncode == 0
+    assert cli("chart.py", "check", sh_spec, sh_svg, "--theme", "copper").returncode == 0
+    assert {"Enterprise", "80", "60", "37", "Core", "Services"} <= {
+        n.text for n in ElementTree.parse(sh_svg).getroot().findall("{*}text")
+    }
+
+    dv_csv = work / "dv.csv"
+    dv_csv.write_bytes(b"category,Disagree,Agree\nClarity,12,74\nSpeed,18,68\nReliability,8,82\n")
+    dv_spec = json_write(work / "dv.chart.json", {
+        "schema": 1, "type": "diverging_hbar", "data": dv_csv.name,
+        "data_sha256": hashlib.sha256(dv_csv.read_bytes()).hexdigest(),
+        "alt": "User sentiment balance.", "unit": "Percent", "decimals": 0,
+        "headline": "Survey balance",
+    })
+    dv_svg = work / "dv.svg"
+    assert cli("chart.py", "build", dv_spec, dv_svg, "--theme", "forest-dark").returncode == 0
+    assert cli("chart.py", "check", dv_spec, dv_svg, "--theme", "forest-dark").returncode == 0
+    assert {"Clarity", "Disagree", "Agree", "12", "74", "82"} <= {
+        n.text for n in ElementTree.parse(dv_svg).getroot().findall("{*}text")
+    }
+
+    md = work / "hbar20.md"
+    md.write_text(
+        "---\ntitle: Horizontal chart extensions\n---\n\n"
+        "![Segment revenue mix.](sh.chart.json)\n\n"
+        "![Survey balance.](dv.chart.json)\n\n" + REVIEW_TEXT,
+        encoding="utf-8",
+    )
+    pdf_out = work / "hbar20.pdf"
+    pub = cli("typeset.py", md, pdf_out, "--theme", "forest-dark", "--engine", "typst", "--quality", "publication")
+    assert pub.returncode == 0, pub.stderr
+    assert evidence(pdf_out)["checks"]["layout"]["status"] == "pass"
+    return "Verified stacked_hbar and diverging_hbar charts on light and dark themes with Typst publication QA"
+
+
+def theme_specimen_catalog(work):
+    out = work / "specimen.pdf"
+    run = cli("theme_specimen.py", out, "--style", "dark-deck")
+    assert run.returncode == 0, run.stderr
+    info = json.loads(run.stdout)
+    assert info["count"] == 9 and set(info["themes"]) == {
+        "obsidian", "midnight", "graphite", "forest-dark", "plum", "nocturne", "espresso", "burgundy-dark", "terminal"
+    }
+    with pdf.open(out) as document:
+        assert len(document) == 3
+        text = "\n".join(page.get_text() for page in document)
+        for name in info["themes"]:
+            assert name in text, name
+    # Refuse overwriting an existing output path
+    again = cli("theme_specimen.py", out, "--themes", "classic")
+    assert again.returncode == 1 and "Output already exists" in again.stderr
+    return "Verified theme_specimen.py PDF generation, style filtering and fresh-output protection"
+
+
+def chart_specimen_catalog(work):
+    for theme in ("evergreen", "nocturne"):
+        out = work / f"charts-{theme}.pdf"
+        run = cli("chart_specimen.py", out, "--theme", theme)
+        assert run.returncode == 0, run.stderr
+        info = json.loads(run.stdout)
+        assert info["count"] == 20 and info["theme"] == theme
+        with pdf.open(out) as document:
+            assert len(document) == 10
+    return "Verified chart_specimen.py builds all 20 deterministic charts on light and dark themes"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true")
@@ -689,6 +1061,15 @@ def main():
         ("revision keeps the brief", revision_keeps_brief, (*base, "typst")),
         ("normalize static diagram colors", normalize_graph, ()),
         ("profile-specific short prose advisory", short_line_advisory, ()),
+        ("lollipop and scatter charts", lollipop_and_scatter, (*base, "typst")),
+        ("grouped_hbar, bullet and dumbbell charts", grouped_bullet_dumbbell, (*base, "typst")),
+        ("new editorial components in Typst", lambda work: new_editorial_components(work, "typst"), (*base, "typst")),
+        ("new editorial components in WeasyPrint", lambda work: new_editorial_components(work, "weasyprint"), (*base, "weasyprint")),
+        ("heatmap and radar charts", heatmap_and_radar, (*base, "typst")),
+        ("funnel and box_plot charts", funnel_and_box_plot, (*base, "typst")),
+        ("stacked_hbar and diverging_hbar charts", stacked_and_diverging_hbar, (*base, "typst")),
+        ("theme specimen PDF catalog", theme_specimen_catalog, ("typst",)),
+        ("chart specimen PDF catalog", chart_specimen_catalog, ("typst",)),
     ]
     rows = []
     for name, check, dependencies in cases:

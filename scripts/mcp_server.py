@@ -8,7 +8,7 @@ import sys
 
 from authoring_config import theme_names
 from source_register import project_file
-from typeset import PROFILES, list_fonts, list_themes
+from typeset import PROFILES, list_charts, list_components, list_fonts, list_themes
 
 SCRIPTS = Path(__file__).resolve().parent
 
@@ -23,6 +23,8 @@ def server_for(root):
     read_only = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
     server.tool(annotations=read_only)(list_themes)
     server.tool(annotations=read_only)(list_fonts)
+    server.tool(annotations=read_only)(list_charts)
+    server.tool(annotations=read_only)(list_components)
 
     def invoke(script, *args):
         process = subprocess.run([sys.executable, SCRIPTS / script, *args], cwd=root,
@@ -87,6 +89,24 @@ def server_for(root):
         return json.loads(invoke("check_delivery.py", project_file(root, pdf), project_file(root, qa),
                                  "--review", project_file(root, review),
                                  "--preview-dir", project_file(root, preview_directory)))
+
+    @server.tool()
+    def theme_specimen(output: str, style: str | None = None, themes: list[str] | None = None) -> dict:
+        """Build a visual PDF swatch catalog of OmniPDF themes under the project."""
+        command = [project_file(root, output)]
+        if style is not None:
+            command.extend(("--style", style))
+        if themes:
+            command.extend(("--themes", *themes))
+        return json.loads(invoke("theme_specimen.py", *command))
+
+    @server.tool()
+    def chart_specimen(output: str, theme: str = "executive", types: list[str] | None = None) -> dict:
+        """Build a visual PDF specimen of OmniPDF's deterministic CSV chart types under the project."""
+        command = [project_file(root, output), "--theme", theme]
+        if types:
+            command.extend(("--types", *types))
+        return json.loads(invoke("chart_specimen.py", *command))
 
     return server
 

@@ -58,6 +58,54 @@ def list_themes() -> dict[str, list | dict]:
     return {"themes": themes, "profile_defaults": dict(PROFILE_DEFAULT_THEMES)}
 
 
+def list_charts() -> dict[str, list]:
+    """List supported deterministic CSV chart types and their input schemas."""
+    from chart import CHART_CATALOG, SPEC_FIELDS
+    return {
+        "charts": [{"type": kind, **meta} for kind, meta in sorted(CHART_CATALOG.items())],
+        "spec_fields": sorted(SPEC_FIELDS),
+    }
+
+
+def list_profiles() -> dict[str, list]:
+    """List supported Markdown layout profiles, default paper sizes and auto-selected themes."""
+    return {
+        "profiles": [
+            {
+                "name": name,
+                "default_theme": PROFILE_DEFAULT_THEMES[name],
+                "default_paper": DEFAULT_PAPER.get(name, "a4"),
+                "engines": ["typst"] if name == "scientific-article" else (
+                    ["typst", "weasyprint"] if name in {"report", "book", "thesis", "letter"} else ["weasyprint"]
+                ),
+            }
+            for name in PROFILES
+        ]
+    }
+
+
+def list_components() -> dict[str, list]:
+    """List shared dual-engine Markdown fenced Div components (Typst and WeasyPrint)."""
+    return {
+        "components": [
+            {"class": "callout", "aliases": ["note"], "structure": "Short aside paragraph or block.", "engines": ["typst", "weasyprint"]},
+            {"class": "cards", "aliases": [], "structure": "Nested child Divs rendered in a 2- or 3-column card grid.", "engines": ["typst", "weasyprint"]},
+            {"class": "checklist", "aliases": [], "structure": "Bullet list of verification or action items with ballot boxes.", "engines": ["typst", "weasyprint"]},
+            {"class": "comparison", "aliases": [], "structure": "Two nested child Divs rendered side by side with top-accented panels.", "engines": ["typst", "weasyprint"]},
+            {"class": "cover", "aliases": [], "structure": "Opening cover page with heading and optional deck; followed by a page break.", "engines": ["typst", "weasyprint"]},
+            {"class": "executive-summary", "aliases": [], "structure": "Opening synthesis band for executive results.", "engines": ["typst", "weasyprint"]},
+            {"class": "key-finding", "aliases": [], "structure": "Top-ruled individual conclusion block.", "engines": ["typst", "weasyprint"]},
+            {"class": "metrics", "aliases": ["kpi"], "structure": "Two or three nested .kpi Divs (value first, label second).", "engines": ["typst", "weasyprint"]},
+            {"class": "pullquote", "aliases": ["source", "attribution"], "structure": "Accented quotation block optionally followed by a .source Div.", "engines": ["typst", "weasyprint"]},
+            {"class": "steps", "aliases": ["timeline"], "structure": "Ordered list of actions or dated milestones along a vertical accent axis.", "engines": ["typst", "weasyprint"]},
+            {"class": "tags", "aliases": [], "structure": "Short metadata labels rendered as pill badges.", "engines": ["typst", "weasyprint"]},
+            {"class": "tip", "aliases": [], "structure": "Accent-ruled practical guidance admonition.", "engines": ["typst", "weasyprint"]},
+            {"class": "two-column", "aliases": [], "structure": "Two nested child Divs rendered side by side.", "engines": ["typst", "weasyprint"]},
+            {"class": "warning", "aliases": [], "structure": "Ink-ruled high-priority caution admonition.", "engines": ["typst", "weasyprint"]},
+        ]
+    }
+
+
 def list_fonts() -> dict[str, list]:
     """List bundled font families with their face counts, weights and styles."""
     css = (ASSETS / "fonts.css").read_text(encoding="utf-8")
@@ -659,6 +707,9 @@ def main():
     parser.add_argument("output", type=Path, nargs="?")
     parser.add_argument("--list-themes", action="store_true", help="Print bundled themes and profile defaults as JSON")
     parser.add_argument("--list-fonts", action="store_true", help="Print bundled font families as JSON")
+    parser.add_argument("--list-charts", action="store_true", help="Print supported CSV chart types and schemas as JSON")
+    parser.add_argument("--list-components", action="store_true", help="Print shared dual-engine Markdown components as JSON")
+    parser.add_argument("--list-profiles", action="store_true", help="Print Markdown layout profiles and defaults as JSON")
     parser.add_argument("--workspace-root", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--engine", choices=("auto", "typst", "weasyprint", "tectonic"), default="auto")
     parser.add_argument("--profile", choices=PROFILES, default="report",
@@ -724,10 +775,16 @@ def main():
     parser.add_argument("--expect-head", action="append", default=[], metavar="PAGE=TEXT",
                         help="Check the exact running-head text on this page")
     args = parser.parse_args()
-    if args.list_themes or args.list_fonts:
+    if args.list_themes or args.list_fonts or args.list_charts or args.list_components or args.list_profiles:
         catalog = list_themes() if args.list_themes else {}
         if args.list_fonts:
             catalog.update(list_fonts())
+        if args.list_charts:
+            catalog.update(list_charts())
+        if args.list_components:
+            catalog.update(list_components())
+        if args.list_profiles:
+            catalog.update(list_profiles())
         print(json.dumps(catalog, indent=2))
         return 0
     missing = [name for name in ("source", "output") if getattr(args, name) is None]

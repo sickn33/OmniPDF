@@ -41,21 +41,21 @@ Use a reusable brand profile, choose a theme, and tie each generated chart to it
 
 ![The same campaign report in Classic with a white page and teal chart, and Editorial with a warm page and plum chart](examples/marketing/brand-comparison.jpg)
 
-Choose from **26 editorial themes** or pass `--theme auto` to select one by document profile. For example, `--profile report --theme auto` selects `executive`.
+Choose from **60 editorial themes** or pass `--theme auto` to select one by document profile. For example, `--profile report --theme auto` selects `executive`.
 
 | Intended use | Themes |
 | --- | --- |
-| Monochrome and print | `bw`, `grayscale`, `classic` |
-| Business and finance | `executive`, `financial`, `consulting`, `bordeaux` |
-| Swiss, technical and minimal | `swiss`, `technical`, `minimal`, `nordic`, `slate`, `clinical`, `architectural` |
-| Literary and editorial | `monograph`, `editorial`, `academic`, `magazine`, `ivory`, `terracotta`, `newspaper`, `botanical` |
+| Monochrome and print | `bw`, `grayscale`, `inkwash`, `classic` |
+| Business and finance | `executive`, `financial`, `consulting`, `bordeaux`, `evergreen`, `crimson`, `copper`, `ocean`, `amber`, `indigo`, `royal`, `cerulean` |
+| Swiss, technical and minimal | `swiss`, `technical`, `minimal`, `nordic`, `slate`, `clinical`, `architectural`, `cobalt`, `blueprint`, `carbon`, `mint`, `signal`, `glacier` |
+| Literary and editorial | `monograph`, `editorial`, `academic`, `magazine`, `ivory`, `terracotta`, `newspaper`, `botanical`, `sage`, `parchment`, `ochre`, `vermilion`, `vellum`, `cypress`, `gazette`, `saffron`, `terrazzo`, `sepia` |
 | Legal | `formal` |
-| Study guides and oral exam notes | `study-guide` |
-| Dark editorial decks | `obsidian`, `midnight` |
+| Study guides and oral exam notes | `study-guide`, `study-warm`, `study-slate` |
+| Dark editorial decks | `obsidian`, `midnight`, `graphite`, `forest-dark`, `plum`, `nocturne`, `espresso`, `burgundy-dark`, `terminal` |
 
 Each theme uses one of seven structural layouts. The `masthead` layout opens with a double rule, `swiss-grid` uses ruled sections, and `executive-band` emphasizes the summary. The `classical` layout pairs a serif title with a fine rule, `dark-deck` sets light type on a dark page, and `monochrome` uses weight and rules for print. The `study-guide` layout uses condensed headings, blue-gray table bands and a numbered footer. [Theme and layout mapping](references/typeset-profiles.md#choose-a-theme)
 
-Typst and WeasyPrint both accept the same Markdown components. Open with a `cover` or `executive-summary`, group figures in `metrics` with nested `kpi` cards, and organize material with `cards`, `steps` or `timeline`. Use `key-finding`, `callout` or `note` to highlight a passage, `pullquote` and `source` for an attributed quotation, `two-column` for paired panels and `tags` for short labels. For publication graphics, `chart.py` builds SVGs from CSV data with direct labels and optional `headline`, `subtitle` and `source` fields. [Chart specifications](references/branded-authoring.md#charts-linked-to-original-data)
+Typst and WeasyPrint both accept the same 14 Markdown components (discoverable via `scripts/typeset.py --list-components` or the MCP `list_components` tool). Open with a `cover` or `executive-summary`, group figures in `metrics` with nested `kpi` cards, and organize material with `cards`, `comparison`, `steps`, `timeline` or `checklist`. Use `key-finding`, `callout`, `note`, `warning` or `tip` to highlight a passage, `pullquote` and `source` for an attributed quotation, `two-column` for paired panels and `tags` for short labels. For publication graphics, `chart.py` builds 20 deterministic SVG chart types from CSV data with direct labels and optional `headline`, `subtitle` and `source` fields (run `scripts/typeset.py --list-charts` or the MCP `list_charts` tool to inspect schemas). To generate visual PDF swatch books of all 60 themes or all 20 chart types under any theme, run `scripts/theme_specimen.py themes-specimen.pdf` or `scripts/chart_specimen.py charts-specimen.pdf --theme executive`. [Chart specifications](references/branded-authoring.md#charts-linked-to-original-data)
 
 The **16 bundled font families** are licensed under the SIL Open Font License. Choose from Source Serif 4, Source Sans 3, Source Code Pro, STIX Two Math, Noto Sans CJK SC, Noto Sans Arabic, Inter, IBM Plex Sans, IBM Plex Mono, Playfair Display, EB Garamond, Space Grotesk, Fraunces, JetBrains Mono, Barlow and Barlow Condensed. Set `--heading-font`, `--body-font` or `--mono-font` by family name. Use `--font-dir` for additional local faces.
 

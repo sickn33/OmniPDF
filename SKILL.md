@@ -1,7 +1,7 @@
 ---
 name: omnipdf
 metadata:
-  version: "2.1.0"
+  version: "2.2.0"
 license: MIT
 description: Create and typeset PDFs, merge, split, extract, reorder, rotate or delete pages, fill forms, watermark, stamp, sign, redact, encrypt, compress, compare and convert PDFs, scans, images, tables and Markdown. Use for PDF layout, scientific LaTeX preprints, OCR, PDF/A and accessible PDF/UA. In italiano, usa per impaginare, unire, dividere, estrarre, riordinare, ruotare, eliminare o numerare pagine, compilare, firmare, oscurare, comprimere o convertire PDF e rendere ricercabili le scansioni.
 ---
@@ -48,15 +48,15 @@ Select any of the 16 bundled SIL OFL families directly with `--heading-font`, `-
 
 | Document or constraint | Theme |
 | --- | --- |
-| Monochrome or general purpose | `bw` for black ink on white, `grayscale` for tonal reports, `classic` for neutral or large-print documents |
-| Business | `executive` for board briefs, `financial` for investor reports, `consulting` for strategy decks, `bordeaux` for marketing strategies and warm editorial business briefs |
-| Product and engineering | `swiss` for modern briefs and CVs, `technical` for engineering specs, `minimal` for restrained portfolios, `nordic` for SaaS reports |
-| Publishing | `monograph` for books, `academic` for scholarly papers, `editorial` for narrative case studies, `magazine` for cultural features, `ivory` for essays, `newspaper` for bulletins, `terracotta` for studio features |
-| Legal and specialist | `formal` for contracts and official letters, `botanical` for sustainability and hospitality, `architectural` for architecture and real estate, `clinical` for protocols, `slate` for technical reports |
-| Study guides and oral exam notes | `study-guide` with `--profile report` for Barlow text, dark teal condensed headings, striped tables and a numbered footer |
-| Dark slides, pitch decks, portfolios and posters | `obsidian` for charcoal and amber, `midnight` for navy and cyan |
+| Monochrome or general purpose | `bw` for black ink on white, `grayscale` for tonal reports, `inkwash` for soft pearl-gray monochrome books, `classic` for neutral or large-print documents |
+| Business | `executive` for board briefs, `financial` for investor reports, `consulting` for strategy decks, `bordeaux` for marketing strategies, `evergreen` for ESG and clean-tech, `crimson` for policy and risk briefs, `copper` for industrial and real estate strategy, `ocean` for maritime and logistics, `amber` for energy and commodities, `indigo` for AI, VC and fintech, `royal` for prestige institutional reports, `cerulean` for modern SaaS strategy |
+| Product and engineering | `swiss` for modern briefs and CVs, `technical` for engineering specs, `minimal` for restrained portfolios, `nordic` for SaaS reports, `cobalt` for design systems and product launches, `blueprint` for hardware and systems schematics, `carbon` for industrial design, `mint` for healthtech and fintech, `signal` for safety manuals and changelogs, `glacier` for biotech and Nordic tech specs |
+| Publishing | `monograph` for books, `academic` for scholarly papers, `editorial` for narrative case studies, `magazine` for cultural features, `ivory` for essays, `newspaper` for bulletins, `terracotta` for studio features, `ochre` for museum catalogues, `vermilion` for literary magazines, `parchment` for historical monographs, `vellum` for university press editions, `cypress` for architecture monographs, `gazette` for policy digests, `saffron` for culinary and travel annuals, `terrazzo` for design and hospitality magazines, `sepia` for archival reprints |
+| Legal and specialist | `formal` for contracts and official letters, `botanical` and `sage` for sustainability, wellness and hospitality, `architectural` for architecture and real estate, `clinical` for protocols, `slate` for technical reports |
+| Study guides and oral exam notes | `study-guide` (teal), `study-warm` (warm cream & burgundy) and `study-slate` (crisp white & indigo) with `--profile report` for Barlow text, condensed headings, striped tables and a numbered footer |
+| Dark slides, pitch decks, portfolios and posters | `obsidian` for charcoal and amber, `midnight` for navy and cyan, `graphite` for charcoal and coral, `forest-dark` for pine and mint-emerald, `plum` for aubergine and lavender, `nocturne` for cosmic indigo and electric blue, `espresso` for dark roast and champagne-gold, `burgundy-dark` for oxblood and rose-gold, `terminal` for carbon-black and phosphor-green |
 
-Use `kicker` and `deck` to frame a report or book title. Group decisions and evidence with `.executive-summary`, `.metrics` with nested `.kpi` cards, or `.key-finding`. Use `.callout` or `.note` for asides, `.pullquote` and `.source` for attributed quotations, and `.two-column` for paired panels. Start with `.cover`, order a sequence with `.steps` or `.timeline`, and group panels or labels with `.cards` or `.tags`. In `chart.py` specs, use `headline`, `subtitle` and `source` when a figure needs context or a credit.
+Use `kicker` and `deck` to frame a report or book title. Group decisions and evidence with `.executive-summary`, `.metrics` with nested `.kpi` cards, or `.key-finding`. Use `.callout`, `.note`, `.warning` or `.tip` for asides and admonitions, `.pullquote` and `.source` for attributed quotations, and `.two-column` or `.comparison` for paired panels. Start with `.cover`, order a sequence with `.steps` or `.timeline`, list verification items with `.checklist`, and group panels or labels with `.cards` or `.tags`. In `chart.py` specs, use `headline`, `subtitle` and `source` when a figure needs context or a credit.
 
 ## Verify the output
 

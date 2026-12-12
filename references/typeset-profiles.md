@@ -34,6 +34,40 @@ Honor a supplied palette or brand file. Otherwise choose a theme for the genre, 
 | `newspaper` | Newsprint tones and deep red for bulletins and editorial digests. | `masthead` |
 | `bordeaux` | Crisp white, warm stone surfaces and deep burgundy with Inter headings and Source Serif 4 body for marketing strategies and editorial business briefs. | `executive-band` |
 | `study-guide` | White paper, dark teal headings (`#092630`), Barlow body and pale blue-gray panels for study and review notes. | `study-guide` |
+| `evergreen` | Crisp white, deep pine ink and forest emerald accent for ESG reports, clean-tech strategy and private wealth briefs. | `executive-band` |
+| `cobalt` | Crisp white, charcoal ink and electric cobalt blue with Space Grotesk and Inter for design systems, product launches and startup memos. | `swiss-grid` |
+| `blueprint` | Cool drafting blue-white, Prussian ink and technical blue with Barlow Condensed headings for engineering specs and systems architecture. | `swiss-grid` |
+| `sage` | Misty sage paper, deep moss ink and eucalyptus accent with Fraunces headings for wellness, hospitality and culinary guides. | `classical` |
+| `parchment` | Warm antique cream, sepia-black ink and Venetian slate-blue with EB Garamond for historical monographs and archival editions. | `classical` |
+| `ochre` | Warm sand paper, espresso ink and burnished ochre with Fraunces and EB Garamond for museum catalogues and cultural journals. | `masthead` |
+| `vermilion` | Warm rice-paper off-white, sumi ink and deep cinnabar red with Playfair Display for literary magazines and architecture features. | `masthead` |
+| `crimson` | Crisp white, zinc ink and authoritative crimson with Barlow Condensed headings for policy briefs, think-tank and risk reports. | `executive-band` |
+| `copper` | Warm alabaster, deep charcoal and burnished copper with Space Grotesk and Source Serif 4 for industrial strategy and real estate briefs. | `executive-band` |
+| `graphite` | Neutral dark slate charcoal, off-white ink and luminous coral accent for product keynotes, creative dark decks and design critiques. | `dark-deck` |
+| `forest-dark` | Deep pine-night canvas, warm off-white ink and luminous mint-emerald accent for climate-tech, biotech and energy pitch decks. | `dark-deck` |
+| `plum` | Deep aubergine canvas, pearl ink and soft lavender accent with Playfair Display for luxury lookbooks, agency decks and media keynotes. | `dark-deck` |
+| `ocean` | Crisp white, abyssal navy ink and Pacific teal-blue with Barlow and Source Serif 4 for maritime, logistics, travel and climate strategy. | `executive-band` |
+| `amber` | Warm cream-white, espresso ink and harvest amber-bronze with IBM Plex Sans and Source Serif 4 for energy, commodities and culinary business plans. | `executive-band` |
+| `indigo` | Pure white, midnight ink and royal indigo with Inter and JetBrains Mono for AI, deep-tech, venture capital and fintech memos. | `executive-band` |
+| `carbon` | Studio white, jet carbon ink and industrial graphite-blue with Space Grotesk and IBM Plex Sans for hardware, automotive and industrial design specs. | `swiss-grid` |
+| `mint` | Crisp white, deep spruce ink and emerald-teal with Inter and IBM Plex Sans for healthtech specs, fintech dashboards and environmental manuals. | `swiss-grid` |
+| `signal` | Crisp white, stark black ink and Swiss safety-orange with Barlow Condensed and Inter for safety manuals, wayfinding briefs, changelogs and posters. | `swiss-grid` |
+| `vellum` | Fine linen-cream paper, dark walnut ink and Oxford burgundy with Playfair Display and EB Garamond for literary editions and university press books. | `classical` |
+| `cypress` | Warm ivory paper, Tuscan charcoal ink and Mediterranean cypress green with Fraunces and EB Garamond for architecture and landscape monographs. | `classical` |
+| `gazette` | Warm off-white broadsheet, black ink and press navy-slate with Playfair Display and Source Serif 4 for policy gazettes and regulatory digests. | `masthead` |
+| `saffron` | Sunlit cream paper, dark espresso ink and spiced terracotta-gold with Fraunces and Source Serif 4 for travel magazines, culinary and arts annuals. | `masthead` |
+| `nocturne` | Deep cosmic indigo-black canvas, starlight ink and electric blue with IBM Plex Sans and Inter for developer keynotes and cloud/AI dark decks. | `dark-deck` |
+| `espresso` | Dark roast espresso canvas, warm cream ink and champagne-gold with Fraunces and Source Serif 4 for luxury hospitality and interior design portfolios. | `dark-deck` |
+| `inkwash` | Soft pearl-gray paper and strictly achromatic charcoal ink with EB Garamond for refined monochrome books and fine-art catalogues. | `monochrome` |
+| `study-warm` | Warm cream paper, deep burgundy condensed headings and soft parchment panels for humanities study guides and exam notes. | `study-guide` |
+| `study-slate` | Crisp white paper, deep indigo condensed headings and cool slate panels for STEM study guides and technical review sheets. | `study-guide` |
+| `royal` | Pure white, midnight ink and royal violet with Playfair Display and Inter for institutional annual reports and prestige briefs. | `executive-band` |
+| `cerulean` | Crisp white, deep slate ink and vivid cerulean-teal with Space Grotesk and Inter for modern SaaS and product strategy briefs. | `executive-band` |
+| `glacier` | Ice-white paper, arctic charcoal ink and glacier cyan-blue with Inter and JetBrains Mono for biotech and Nordic technical specs. | `swiss-grid` |
+| `terrazzo` | Warm ivory paper, charcoal ink and Mediterranean olive-ochre with Fraunces and Source Serif 4 for interior design and hospitality magazines. | `masthead` |
+| `sepia` | Antique cream paper, deep sepia ink and burnt umber with EB Garamond for archival reprints, historical essays and fine editions. | `classical` |
+| `burgundy-dark` | Deep oxblood-charcoal canvas, warm ivory ink and rose-gold accent with Playfair Display for luxury brand decks and culinary keynotes. | `dark-deck` |
+| `terminal` | Deep carbon-black canvas, crisp off-white ink and phosphor-green accent with JetBrains Mono headings for developer and security dark decks. | `dark-deck` |
 
 Masthead themes use a double editorial rule. Swiss grids pair a short accent bar with ruled sections. Executive bands highlight the summary. Classical titles use serif type and a fine rule. Dark decks carry light type across a dark sheet, while monochrome themes use weight and rules for print.
 
@@ -50,7 +84,7 @@ Pass `--theme auto` to select the treatment by profile. Specify a theme by name 
 | `letter`, `contract` | `formal` |
 | `large-print` | `classic` |
 
-Optional YAML fields `kicker` and `deck` frame the title. Group results in `.executive-summary`, `.metrics` with nested `.kpi` cards, or `.key-finding`. Use `.callout` or `.note` for asides, `.pullquote` and `.source` for quotations and credits, and `.two-column` for paired panels. For longer manuscripts, use `.cover` for an opening page, `.steps` or `.timeline` for a sequence, `.cards` for grouped panels and `.tags` for short labels. Chart specifications accept `headline`, `subtitle` and `source` for text printed within the figure. [Component structures and chart fields](branded-authoring.md#themes-and-brands)
+Optional YAML fields `kicker` and `deck` frame the title. Group results in `.executive-summary`, `.metrics` with nested `.kpi` cards, or `.key-finding`. Use `.callout`, `.note`, `.warning` or `.tip` for asides and admonitions, `.pullquote` and `.source` for quotations and credits, and `.two-column` or `.comparison` for paired panels. For longer manuscripts, use `.cover` for an opening page, `.steps` or `.timeline` for a sequence, `.checklist` for verification items, `.cards` for grouped panels and `.tags` for short labels. Chart specifications accept `headline`, `subtitle` and `source` for text printed within the figure. [Component structures and chart fields](branded-authoring.md#themes-and-brands)
 
 ## Generate with publication checks
 
