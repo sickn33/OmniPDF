@@ -211,6 +211,39 @@ q:lang(de) { quotes: "„" "“" "‚" "‘"; }
 .omni-style-monochrome .title { color: var(--omnipdf-ink); font-weight: 700; }
 .omni-style-monochrome h2 { border-bottom: .5pt solid var(--omnipdf-border); padding-bottom: .2em; }
 
+.omni-report.omni-style-study-guide { hyphens: manual; }
+.omni-report.omni-style-study-guide #title-block-header::before,
+.omni-report.omni-style-study-guide .document-title::before { content: none; }
+.omni-report.omni-style-study-guide :is(h1, h2, h3, h4, h5, h6, .subtitle) {
+  color: var(--omnipdf-accent); font-weight: 700; line-height: 1.16;
+}
+.omni-report.omni-style-study-guide :is(.title, .document-title) {
+  font-size: 30pt; letter-spacing: normal; text-align: center;
+  margin: 0 0 12pt; string-set: study-title content(); overflow-wrap: anywhere;
+}
+.omni-report.omni-style-study-guide h1:not(.title, .document-title) {
+  font-size: 25pt; margin: 0 0 8pt;
+}
+.omni-report.omni-style-study-guide :is(h2, .subtitle) { font-size: 17pt; margin: 12pt 0 5pt; }
+.omni-report.omni-style-study-guide h3 { font-size: 13pt; }
+.omni-report.omni-style-study-guide .subtitle {
+  font-family: var(--omnipdf-display-font); font-style: normal;
+}
+.omni-report.omni-style-study-guide .deck { font-size: 1em; line-height: inherit; color: var(--omnipdf-ink); }
+.omni-report.omni-style-study-guide :is(p, li) strong { font-family: var(--omnipdf-display-font); }
+.omni-report.omni-style-study-guide :is(.callout, .note, .takeaway) {
+  border: none; padding: 9pt;
+}
+.omni-report.omni-style-study-guide .pullquote:has(+ .source) { break-after: avoid; break-inside: avoid; }
+.omni-report.omni-style-study-guide table {
+  border: none; font-size: 9pt; line-height: 1.333333; margin-bottom: 8pt;
+}
+.omni-report.omni-style-study-guide thead { border: none; background: var(--omnipdf-border); }
+.omni-report.omni-style-study-guide th { font-weight: 400; }
+.omni-report.omni-style-study-guide :is(th, td) { padding: 6pt 7pt; }
+.omni-report.omni-style-study-guide #TOC li { margin: 0 0 1em; }
+.omni-report.omni-style-study-guide #TOC a::after { content: leader(" ") target-counter(attr(href), page); }
+
 /* Keep author-defined entries in source order as panels or labels wrap. */
 .cover { padding: 2.5em 1em 2em; break-after: page; }
 .cover::before {

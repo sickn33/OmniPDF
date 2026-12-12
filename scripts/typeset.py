@@ -574,7 +574,7 @@ def render(args, source, work):
         if args.running_head:
             command += ["--stylesheet", ASSETS / "running-head.css"]
         if markdown:
-            command += ["--stylesheet", args.design.stylesheet()]
+            command += ["--stylesheet", args.design.stylesheet(args.profile)]
         if args.css:
             local = args.css.resolve(strict=True)
             if args.quality:

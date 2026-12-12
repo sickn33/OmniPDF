@@ -12,9 +12,14 @@
 #let mono-prefix = (
   $if(custom-mono-font)$"$custom-mono-font$",$elseif(theme-mono-font)$"$theme-mono-font$",$endif$
 )
-#let serif = body-prefix + base-serif
-#let heading-serif = heading-prefix + base-serif
-#let sans = heading-prefix + ("Source Sans 3", "Source Serif 4") + script-fallbacks
+// Typst registers Barlow's condensed faces as 75% variants of the parent family.
+#let typst-fonts(families) = families.map(name => if name == "Barlow Condensed" { "Barlow" } else { name })
+#let font-stretch(families) = if families.first(default: none) == "Barlow Condensed" { 75% } else { 100% }
+#let heading-stretch = font-stretch(heading-prefix)
+#let body-stretch = font-stretch(body-prefix)
+#let serif = typst-fonts(body-prefix) + base-serif
+#let heading-serif = typst-fonts(heading-prefix) + base-serif
+#let sans = typst-fonts(heading-prefix) + ("Source Sans 3", "Source Serif 4") + script-fallbacks
 #let ink = $if(theme-ink)$rgb("#$theme-ink$")$elseif(omni-styled)$rgb("#$omni-ink$")$else$rgb("#19242d")$endif$
 #let accent = $if(theme-accent)$rgb("#$theme-accent$")$elseif(omni-styled)$rgb("#$omni-accent$")$else$rgb("#164b67")$endif$
 #let muted = $if(theme-muted)$rgb("#$theme-muted$")$elseif(omni-styled)$rgb("#$omni-muted$")$else$rgb("#41474c")$endif$
@@ -26,6 +31,7 @@
 #let code-surface = $if(theme-code-surface)$rgb("#$theme-code-surface$")$else$rgb("#f2f3f4")$endif$
 #let theme = "$if(theme-name)$$theme-name$$elseif(omni-editorial)$editorial$else$classic$endif$"
 #let theme-style = "$if(theme-style)$$theme-style$$else$executive-band$endif$"
+#let study-guide = theme-style == "study-guide" and "$omni-profile$" == "report"
 #let styled-opening = $if(omni-styled)$not (thesis or "$omni-profile$" in ("letter", "scientific-article"))$else$false$endif$
 #let display-font = $if(theme-display)$if "$theme-display$" == "serif" { heading-serif } else { sans }$else$if theme in ("monograph", "editorial", "formal") { heading-serif } else { sans }$endif$
 #let rtl = "$dir$" == "rtl"
@@ -42,7 +48,7 @@ $if(author)$
   author: ($for(author)$plain([$if(author.name)$$author.name$$else$$author$$endif$]),$endfor$),
 $endif$
 )
-#set text(font: serif, size: 11pt, fill: ink, lang: "$omni-language$", $if(omni-region)$region: "$omni-region$", $endif$)
+#set text(font: serif, stretch: body-stretch, size: 11pt, fill: ink, lang: "$omni-language$", $if(omni-region)$region: "$omni-region$", $endif$)
 $for(omni-chart-alts)$
 #show image.where(alt: plain([$omni-chart-alts$])): set text(font: sans)
 $endfor$
@@ -96,7 +102,8 @@ $if(omni-running-head)$
   },
 $endif$
 )
-#show heading: set text(font: if book { heading-serif } else { sans }, weight: if book { "regular" } else { "semibold" })
+#show heading: set text(font: if book { heading-serif } else { sans }, stretch: heading-stretch,
+  weight: if book { "regular" } else { "semibold" })
 #show heading: set block(above: 14pt, below: if book { 8pt } else { 5pt }, sticky: true)
 #show heading.where(level: chapter-level): set block(
   above: if book { 24pt } else { 16pt },
@@ -108,6 +115,7 @@ $if(omni-styled)$
 $endif$
 #show title: set text(
   font: display-font,
+  stretch: heading-stretch,
   size: if theme in ("swiss", "magazine", "architectural") { 30pt }
     else if theme in ("executive", "technical", "financial", "consulting") { 25pt }
     else { 23pt },
@@ -127,20 +135,31 @@ $endif$
 #show heading.where(level: 4): set text(size: 11.5pt)
 #show heading.where(level: 5): set text(size: 11pt, weight: "semibold")
 #show heading.where(level: 6): set text(size: 10.5pt, style: "italic")
+#show title: set text(size: 30pt, weight: "bold", fill: accent) if study-guide
+#show title: set align(center) if study-guide
+#show title: set block(below: 12pt) if study-guide
+#show title: set par(leading: 4.8pt) if study-guide
+#show heading: set text(weight: "bold", fill: accent) if study-guide
+#show heading: set block(above: 12pt, below: 5pt) if study-guide
+#show heading.where(level: 1): set text(size: 25pt) if study-guide
+#show heading.where(level: 2): set text(size: 17pt) if study-guide
+#show strong: set text(font: sans, stretch: heading-stretch, weight: "bold") if study-guide
+#set text(hyphenate: false) if study-guide
 #show footnote.entry: set text(size: 9pt)
 #set footnote.entry(indent: .95em, gap: 5pt)
 #show footnote.entry: set par(justify: false, first-line-indent: 0pt, hanging-indent: .9em, leading: .48em)
 #show quote.where(block: true): set block(inset: if rtl { (right: 11pt) } else { (left: 11pt) },
   stroke: if rtl { (right: .7pt + hairline) } else { (left: .7pt + hairline) })
 #show link: set text(fill: accent)
-#show raw: set text(font: mono-prefix + ("Source Code Pro",) + base-serif, size: 9pt)
+#show raw: set text(font: typst-fonts(mono-prefix) + ("Source Code Pro",) + base-serif,
+  stretch: font-stretch(mono-prefix), size: 9pt)
 #show raw.where(block: true): set block(fill: code-surface, inset: 8pt, width: 100%, breakable: true)
 #show math.equation: set text(font: ("STIX Two Math", "New Computer Modern Math"))
 #set list(marker: ([•], [–], [•]))
 #set terms(hanging-indent: 1.5em)
-#let table-inset = 5pt
+#let table-inset = if study-guide { 7pt } else { 5pt }
 #set table(inset: (x: table-inset, y: 4pt), stroke: none)
-#set table.hline(stroke: .35pt + hairline)
+#set table.hline(stroke: if not study-guide { .35pt + hairline })
 #set table.cell(breakable: false)
 #show table: set text(size: 9.5pt, number-width: "tabular")
 #show table: set par(justify: false, leading: .46em, first-line-indent: 0pt)
@@ -152,9 +171,13 @@ $endif$
     bottom: if y == rows - 1 { .8pt + ink } else if y == headers - 1 { .35pt + hairline },
   ), fill: (_, y) => if y >= headers and calc.odd(y - headers) { row-tint })
   show table.cell: cell => {
-    set text(font: sans, weight: "semibold") if cell.y < headers
+    set text(font: sans, weight: "semibold") if cell.y < headers and not study-guide
     cell
   }
+  set table(inset: (x: table-inset, y: 7.5pt), stroke: none,
+    fill: (_, y) => if y < headers { border(hairline) } else if calc.odd(y - headers) { row-tint }) if study-guide
+  show table.cell: set text(size: 9pt) if study-guide
+  show table.cell: set par(leading: 3pt) if study-guide
   body
 }
 #show figure.where(kind: table): set figure.caption(position: top)
@@ -162,7 +185,7 @@ $endif$
 #show figure.caption: set text(size: 9.5pt)
 #let takeaway-block(body) = block(width: 100%, breakable: false, inset: 9pt, fill: surface(rgb("#e7f2ef")), body)
 #let note-block(body) = block(width: 100%, inset: 9pt, fill: surface(rgb("#f4f6f6")),
-  stroke: if rtl { (right: 1pt + accent) } else { (left: 1pt + accent) }, body)
+  stroke: if not study-guide { if rtl { (right: 1pt + accent) } else { (left: 1pt + accent) } }, body)
 #let finding-block(body) = block(width: 100%, inset: (y: 7pt), stroke: (top: 1.2pt + accent), {
   show heading: set text(font: sans, fill: accent)
   body
@@ -187,7 +210,8 @@ $endif$
 })
 #let kicker-line(body) = block(above: 0pt, below: 4pt, sticky: true,
   text(font: sans, size: 9pt, weight: "semibold", fill: accent, tracking: .6pt, hyphenate: false, body))
-#let deck-line(body) = block(text(font: serif, size: 13pt, fill: muted, hyphenate: false, body))
+#let deck-line(body) = block(text(font: serif, size: if study-guide { 1em } else { 13pt },
+  fill: if study-guide { ink } else { muted }, hyphenate: false, body))
 #let cover-block(body) = {
   v(1fr)
   block(below: 14pt, line(length: 44pt, stroke: 2pt + accent))
@@ -320,6 +344,30 @@ $if(custom-line-height)$
 #set text(top-edge: 0.8em, bottom-edge: -0.2em)
 #set par(leading: ($custom-line-height$ - 1) * 1em)
 $endif$
+#set par(spacing: 7pt) if study-guide
+#show outline.entry: set outline.entry(fill: [ ]) if study-guide
+#set page(footer-descent: 13pt, footer: context {
+  set text(font: serif, size: 9pt, fill: muted, hyphenate: true)
+  line(length: 100%, stroke: 1pt + border(hairline))
+  v(1.5pt)
+  let label = plain([$omni-title$])
+  grid(columns: (1fr, auto), gutter: 9pt, layout(size => {
+    if measure(text(label)).width <= size.width { return text(label) }
+    let units = label.clusters()
+    let lo = 0
+    let hi = units.len()
+    while lo < hi {
+      let mid = calc.ceil((lo + hi) / 2)
+      if measure(text(units.slice(0, mid).join() + "…")).width <= size.width {
+        lo = mid
+      } else { hi = mid - 1 }
+    }
+    let prefix = units.slice(0, lo).join()
+    let words = prefix.split(" ")
+    let stem = words.slice(0, -1).join(" ")
+    text((if words.len() == 1 or stem == "" { prefix } else { stem }) + "…")
+  }), counter(page).display())
+}) if study-guide
 $if(highlighting-definitions)$
 $highlighting-definitions$
 $endif$
@@ -361,7 +409,7 @@ $if(omni-brand-logo)$
 $omni-brand-logo$ #parbreak()
 $endif$
 $if(title)$
-#if styled-opening { opening-rule() }
+#if styled-opening and not study-guide { opening-rule() }
 $endif$
 $if(kicker)$
 #kicker-line[$kicker$]
@@ -374,10 +422,24 @@ $if(title)$
 $if(omni-letter)$$else$
 #if not styled-opening { block(above: 0pt, below: 4pt, sticky: true, line(length: 22pt, stroke: 1.2pt + accent)) }
 $endif$
-#title()[$title$]
+#if study-guide {
+  layout(size => {
+    show regex("\S+"): it => context {
+      if measure(it).width > size.width {
+        text(it.text.clusters().join("\u{200b}"))
+      } else { it }
+    }
+    title()[$title$]
+  })
+} else { title()[$title$] }
 $endif$
 $if(subtitle)$
-#text(font: sans, size: 14pt, hyphenate: false)[$subtitle$]
+#if study-guide {
+  block(above: 12pt, below: 5pt, sticky: true,
+    text(font: sans, stretch: heading-stretch, size: 17pt, weight: "bold", fill: accent, hyphenate: false)[$subtitle$])
+} else {
+  text(font: sans, size: 14pt, hyphenate: false)[$subtitle$]
+}
 #parbreak()
 $endif$
 $if(deck)$

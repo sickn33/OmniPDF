@@ -400,7 +400,11 @@ def specialized_svg(spec, labels, names, values, palette, alt, unit, locale, dec
             y = 44 + 30 * index
             tip = left + plot * float((amount - low) / span)
             text(22, y + 13, label, 15)
-            draw("rect", x=min(zero, tip), y=y, width=max(1, abs(tip-zero)), height=17, fill=token["accent"])
+            if amount:
+                # Subtracting rounded coordinates can erase small nonzero values.
+                length = Decimal(str(plot)) * abs(amount) / span
+                width = format(length, "f") if length < Decimal(".001") else float(length)
+                draw("rect", x=min(zero, tip), y=y, width=width, height=17, fill=token["accent"])
             text(tip + (6 if amount >= 0 else -6), y + 13, formatted(amount), 14, "start" if amount >= 0 else "end")
     elif kind == "donut":
         shown = [row[0] for row in values]
@@ -451,8 +455,14 @@ def specialized_svg(spec, labels, names, values, palette, alt, unit, locale, dec
             fill = token["paper"] if close >= opening else token["ink"]
             tone = token["accent"] if close >= opening else token["ink"]
             rule(x, ypos(hi), x, ypos(lo), tone, 1.8)
-            draw("rect", x=x-slot*.22, y=min(ypos(opening), ypos(close)), width=slot*.44,
-                 height=max(1, abs(ypos(opening)-ypos(close))), fill=fill, stroke=tone, stroke_width=2)
+            if opening == close:
+                rule(x-slot*.22, ypos(close), x+slot*.22, ypos(close), tone, 2)
+            else:
+                # Preserve small differences even when both screen coordinates round alike.
+                extent = 192 * abs(opening - close) / (high - low)
+                body_height = format(extent, "f") if extent < Decimal(".001") else float(extent)
+                draw("rect", x=x-slot*.22, y=min(ypos(opening), ypos(close)), width=slot*.44,
+                     height=body_height, fill=fill, stroke=tone, stroke_width=2)
             text(x, 249, label, 13, "middle")
         text(left, 278, "Outline: close ≥ open · Solid: close < open" if locale == "en"
              else "Contorno: chiusura ≥ apertura · Pieno: chiusura < apertura", fill=token["muted"])

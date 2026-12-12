@@ -376,5 +376,37 @@
     "heading_font": "Playfair Display",
     "body_font": "Source Serif 4",
     "mono_font": "Source Code Pro"
+  },
+  "bordeaux": {
+    "paper": "#ffffff",
+    "ink": "#1f1f1f",
+    "muted": "#55524d",
+    "accent": "#5b2333",
+    "surface": "#f5f3f0",
+    "border": "#8a837a",
+    "hairline": "#d8d4ce",
+    "row_tint": "#faf8f6",
+    "code_surface": "#f5f3f0",
+    "display": "sans",
+    "style": "executive-band",
+    "heading_font": "Inter",
+    "body_font": "Source Serif 4",
+    "mono_font": "IBM Plex Mono"
+  },
+  "study-guide": {
+    "paper": "#ffffff",
+    "ink": "#000000",
+    "muted": "#52646a",
+    "accent": "#092630",
+    "surface": "#edf3f4",
+    "border": "#d7e6e8",
+    "hairline": "#d7e6e8",
+    "row_tint": "#f2f5f6",
+    "code_surface": "#edf3f4",
+    "display": "sans",
+    "style": "study-guide",
+    "heading_font": "Barlow Condensed",
+    "body_font": "Barlow",
+    "mono_font": "Source Code Pro"
   }
 }

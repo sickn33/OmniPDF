@@ -281,7 +281,7 @@
 @page large-print { @bottom-center { font-size: var(--reading-size, 18pt); } }
 
 /* A self-contained evidence slide can switch stock without splitting its heading or trailing prose. */
-html:has(body.omni-style-dark-deck) {
+html:has(body.omni-style-dark-deck), html:has(body.omni-style-monochrome) {
   --evidence-paper: var(--omnipdf-paper);
   --evidence-ink: var(--omnipdf-ink);
   --evidence-accent: var(--omnipdf-accent);

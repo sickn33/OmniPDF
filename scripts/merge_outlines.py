@@ -61,6 +61,11 @@ def merge(sources, output_file):
             for path in sources:
                 check_rewrite_eligibility(path)
                 source = sources_stack.enter_context(Pdf.open(path))
+                if '/StructTreeRoot' in source.Root or any(
+                        '/StructParents' in page.obj for page in source.pages):
+                    print(f'Warning: {path} contains structure information. '
+                          'Outline merge discards the logical structure, document language '
+                          'and title. Recheck accessibility before using the result.', file=sys.stderr)
                 offset = len(output.pages)
                 output.pages.extend(source.pages)
                 pages = {page.obj.objgen: output.pages[offset + index].obj

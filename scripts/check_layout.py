@@ -110,6 +110,11 @@ def bundled_font_names():
         names.add(font_key(path.stem))
         if path.stem == "IBMPlexSans-SemiBold":
             names.add("ibmplexsanssmbld")  # Upstream PostScript name.
+        if family == "BarlowCondensed":
+            # Pango can report the width separately from the family name.
+            names.add(font_key(f"{family}-{style}-Condensed"))
+            if style == "Regular":
+                names.add(font_key(f"{family}-Condensed"))
         if style == "Regular":
             names.add(font_key(family))
         elif style in {"It", "BoldIt"}:

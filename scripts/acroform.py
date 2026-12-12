@@ -71,6 +71,15 @@ def fill_one(document, form, name, value):
                 or ("\n" in value and not field.is_multiline)):
             raise ValueError(f"Text does not fit the field's length or line constraints: {name}")
         field.value = value
+        if field.is_multiline:
+            # Some pikepdf versions emit PDF strings instead of names in a new form XObject.
+            native = document.acroform.get_fields_with_qualified_name(name)[0]
+            for widget in document.acroform.get_annotations_for_field(native):
+                stream = widget.obj.get("/AP", {}).get("/N")
+                if isinstance(stream, pdf.Stream):
+                    for key, token in (("/Type", "XObject"), ("/Subtype", "Form")):
+                        if isinstance(stream.get(key), pdf.String) and str(stream[key]) == token:
+                            stream[key] = pdf.Name("/" + token)
     elif isinstance(field, ChoiceField):
         if field.is_multiselect or not field.is_combobox:
             raise ValueError(f"Only single-select combo boxes are supported: {name}")

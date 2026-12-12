@@ -400,7 +400,6 @@ def word_run_assets(work):
 def discovery(work):
     themes = ready(cli("typeset.py", "--list-themes"))
     catalog = json.loads((ROOT / "assets/themes.json").read_text(encoding="utf-8"))
-    assert len(themes["themes"]) == 24
     assert [row["name"] for row in themes["themes"]] == sorted(catalog)
     for row in themes["themes"]:
         tokens = catalog[row["name"]]
@@ -411,13 +410,14 @@ def discovery(work):
     assert set(themes["profile_defaults"].values()) <= catalog.keys()
     fonts = ready(cli("typeset.py", "--list-fonts"))
     families = {row["family"]: row for row in fonts["families"]}
-    assert len(families) == 14 and [row["family"] for row in fonts["families"]] == sorted(families)
+    assert len(families) == 16 and [row["family"] for row in fonts["families"]] == sorted(families)
+    assert families["Barlow Condensed"]["weights"] == [400, 700]
     assert families["Source Serif 4"] == {"family": "Source Serif 4", "faces": 4,
                                          "weights": [400, 700], "styles": ["italic", "normal"]}
     assert ready(cli("typeset.py", "--list-themes", "--list-fonts")) == {**themes, **fonts}
     for args in ((), (work / "source.md",)):
         assert cli("typeset.py", *args).returncode == 2
-    return "Discovered 24 themes, profile defaults and 14 bundled font families"
+    return f"Discovered {len(catalog)} themes, profile defaults and {len(families)} bundled font families"
 
 
 def mcp_check(work):

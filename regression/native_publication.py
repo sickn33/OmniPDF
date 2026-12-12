@@ -136,6 +136,20 @@ def rotated_links(work):
     return "External link labels verified at all three nonzero page rotations"
 
 
+def expected_span_advisories(destination):
+    # WeasyPrint 70 declares spans directly. Earlier builds need grid recovery.
+    import pikepdf
+    from table_headers import collect_tables
+
+    with pikepdf.open(destination) as pdf:
+        rows = collect_tables(pdf.Root.StructTreeRoot)[0]
+        spans = [(cell.get("/A", {}).get("/RowSpan", 1), cell.get("/A", {}).get("/ColSpan", 1))
+                 for row in rows for role, cell in row if role == "/TH"]
+    if spans not in ([(1, 1)] * 4, [(2, 1), (1, 2), (1, 1), (1, 1)]):
+        raise ValueError(f"Unexpected two-level header grid: {spans}")
+    return ["table-header-span-not-declared"] if spans == [(1, 1)] * 4 else []
+
+
 def spanning_headers(work):
     """A header row using row and column spans declares its true logical width."""
     from native_html import read_html
@@ -152,7 +166,8 @@ def spanning_headers(work):
     assert not anchors["findings"], anchors
     assert table["columns_expected"] == 3 and table["columns_observed"] == 3, table
     assert table["rows_verified"] == 2 and table["rows_expected"] == 4, table
-    assert [item["code"] for item in anchors["advisories"]] == ["table-header-span-not-declared"], anchors["advisories"]
+    expected = expected_span_advisories(destination)
+    assert [item["code"] for item in anchors["advisories"]] == expected, anchors["advisories"]
     return "Row and column spans declare a three-column grid the rendered table matches"
 
 
@@ -181,6 +196,8 @@ def main():
                if not shutil.which(os.environ.get("OMNIPDF_" + tool.upper()) or tool)]
     if find_spec("pymupdf") is None:
         missing.append("PyMuPDF")
+    if find_spec("pikepdf") is None:
+        missing.append("pikepdf")
     with tempfile.TemporaryDirectory(prefix="omnipdf-native-publication-") as temporary:
         for test in (html_fidelity, unicode_links, rotated_links, spanning_headers, empty_version):
             folder = Path(temporary) / test.__name__

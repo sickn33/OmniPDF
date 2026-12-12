@@ -32,8 +32,12 @@ Honor a supplied palette or brand file. Otherwise choose a theme for the genre, 
 | `slate` | White and indigo for technical reports and product specifications. | `swiss-grid` |
 | `terracotta` | Warm paper and burnt orange for studio portfolios and cultural features. | `masthead` |
 | `newspaper` | Newsprint tones and deep red for bulletins and editorial digests. | `masthead` |
+| `bordeaux` | Crisp white, warm stone surfaces and deep burgundy with Inter headings and Source Serif 4 body for marketing strategies and editorial business briefs. | `executive-band` |
+| `study-guide` | White paper, dark teal headings (`#092630`), Barlow body and pale blue-gray panels for study and review notes. | `study-guide` |
 
 Masthead themes use a double editorial rule. Swiss grids pair a short accent bar with ruled sections. Executive bands highlight the summary. Classical titles use serif type and a fine rule. Dark decks carry light type across a dark sheet, while monochrome themes use weight and rules for print.
+
+Use `--profile report --theme study-guide` in Typst or WeasyPrint for a centered title (30 pt by default, down to 26 pt on narrow WeasyPrint layouts), 10.8 pt body text, 9 pt tables and a ruled footer with the document title and page number. The footer abbreviates long titles. Check the opening page for unusually long titles, especially on A5. Use `::: {.callout}` for a shaded calculation or aside and `--toc --toc-depth 1` for a linked chapter index. The print and font options below override the theme defaults.
 
 Pass `--theme auto` to select the treatment by profile. Specify a theme by name when the brief calls for a different treatment.
 
@@ -105,7 +109,7 @@ The manuscript supplies the content. Use Markdown headings, links, lists, tables
 
 Use `--paper a4`, `--paper a5`, `--paper letter`, `--paper legal` or `--paper 6x9` to set the paper size for a Markdown print profile. Use `6x9` for six-by-nine-inch trim. For custom stock, supply width × height with one trailing unit, such as `--paper 170x240mm`, `--paper 8x10in` or `--paper 480x660pt`. Set `--orientation portrait|landscape` as needed. Landscape table pages use the same paper size. The slides profile has fixed widescreen dimensions. Use `--paper a3` or `--paper a2` and `--orientation landscape` for a poster. Its default is A2 portrait.
 
-Select any of the 14 bundled SIL OFL families directly with `--heading-font`, `--body-font` or `--mono-font`. Choose from Source Serif 4, Source Sans 3, Source Code Pro, STIX Two Math, Noto Sans CJK SC, Noto Sans Arabic, Inter, IBM Plex Sans, IBM Plex Mono, Playfair Display, EB Garamond, Space Grotesk, Fraunces and JetBrains Mono. Use `--font-dir` for additional local faces.
+Select any of the 16 bundled SIL OFL families directly with `--heading-font`, `--body-font` or `--mono-font`. Choose from Source Serif 4, Source Sans 3, Source Code Pro, STIX Two Math, Noto Sans CJK SC, Noto Sans Arabic, Inter, IBM Plex Sans, IBM Plex Mono, Playfair Display, EB Garamond, Space Grotesk, Fraunces, JetBrains Mono, Barlow and Barlow Condensed. Use `--font-dir` for additional local faces.
 
 For custom print typography, `--margin 15mm --font-size 11 --line-height 1.5` sets all margins, body size in points and the line-height multiplier. Supply two comma-separated margins for vertical and horizontal insets, or four in top, right, bottom, left order. Explicit font and palette requests override theme defaults field by field. Use `--quality publication` to check layout and source anchors on the resulting pages. [Palette and font options](branded-authoring.md#custom-colors-and-fonts)
 

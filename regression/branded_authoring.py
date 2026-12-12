@@ -417,9 +417,10 @@ def editorial_tokens_and_chart_copy(work):
         "monochrome": ("bw", "grayscale"),
         "masthead": ("editorial", "financial", "magazine", "terracotta", "newspaper"),
         "swiss-grid": ("swiss", "technical", "minimal", "architectural", "clinical", "slate"),
-        "executive-band": ("executive", "consulting", "nordic", "classic"),
+        "executive-band": ("executive", "consulting", "nordic", "classic", "bordeaux"),
         "classical": ("monograph", "academic", "formal", "botanical", "ivory"),
         "dark-deck": ("obsidian", "midnight"),
+        "study-guide": ("study-guide",),
     }
     assert {theme: theme_tokens(theme)["style"] for theme in theme_names()} == {
         theme: style for style, names in styles.items() for theme in names}
@@ -478,14 +479,17 @@ def editorial_title_rendering(work, engine):
         target = work / f"{theme}.pdf"
         result = cli("typeset.py", source, target, "--engine", engine, "--theme", theme)
         assert result.returncode == 0, (theme, result.stderr)
-        layout = cli("check_layout.py", target, "--strict")
+        margins = ("--margins", "55", "40", "56", "52") if theme == "study-guide" else ()
+        layout = cli("check_layout.py", target, "--strict", *margins)
         assert layout.returncode == 0, (theme, layout.stdout, layout.stderr)
         tokens = theme_tokens(theme)
         display = "Source Serif 4" if tokens["display"] == "serif" else "Source Sans 3"
         with pdf.open(target) as document:
-            assert_page_paper(document[0], tokens["paper"])
-            spans = [span for block in document[0].get_text("dict")["blocks"]
-                     for line in block.get("lines", []) for span in line["spans"]]
+            page = document[0]
+            assert_page_paper(page, tokens["paper"])
+            spans = [span for block in page.get_text("dict")["blocks"]
+                     for line in block.get("lines", []) for span in line["spans"]
+                     if span["origin"][1] < page.rect.height - 44]
             for sample, family in (
                 ("Quarterly review", tokens.get("heading_font", display)),
                 ("The board reviewed", tokens.get("body_font", "Source Serif 4")),
@@ -495,10 +499,35 @@ def editorial_title_rendering(work, engine):
                 assert hits and all(font_key(span["font"]).startswith(font_key(family)) for span in hits), (
                     theme, sample, family, hits)
             if engine == "typst":
-                accented = tokens["style"] == "executive-band" and theme != "classic"
+                accented = tokens["style"] in ("executive-band", "study-guide") and theme != "classic"
                 color = int(tokens["accent" if accented else "ink"][1:], 16)
                 assert all(span["color"] == color for span in spans if span["text"] == "Quarterly review")
     return "Verified each theme's embedded heading, body and code fonts with strict layout checks"
+
+
+def study_guide_table(work, engine):
+    source = work / "study.md"
+    source.write_text(
+        "---\ntitle: Field measurements\n---\n\n"
+        "# Compare the groups\n\n"
+        "::: {.callout}\nThe overall share is 20%.\n:::\n\n"
+        "| Group | Count |\n| --- | --- |\n| North | 12 |\n| South | 8 |\n\n" + REVIEW_TEXT,
+        encoding="utf-8",
+    )
+    target = work / "study.pdf"
+    run = cli("typeset.py", source, target, "--theme", "study-guide", "--engine", engine,
+              "--quality", "publication", "--expect-pages", "1")
+    assert run.returncode == 0, (run.stderr, evidence(target)["checks"])
+    qa = evidence(target)
+    assert qa["checks"]["source_anchors"]["checked"]["simple table rows"] == 3
+    with pdf.open(target) as document:
+        page = document[0]
+        bands = {tuple(round(channel * 255) for channel in shape["fill"])
+                 for shape in page.get_drawings() if shape["fill"] is not None}
+        assert {(215, 230, 232), (242, 245, 246), (237, 243, 244)} <= bands
+        footer = page.get_text(clip=pdf.Rect(0, page.rect.height - 42, page.rect.width, page.rect.height))
+        assert footer.split() == ["Field", "measurements", "1"]
+    return "Verified the table and callout fills and the numbered footer under strict publication checks"
 
 
 def brief_incompatible(work):
@@ -649,6 +678,8 @@ def main():
         ("editorial theme tokens and chart copy", editorial_tokens_and_chart_copy, ()),
         ("theme fonts in Typst", lambda work: editorial_title_rendering(work, "typst"), (*base, "typst")),
         ("theme fonts in WeasyPrint", lambda work: editorial_title_rendering(work, "weasyprint"), (*base, "weasyprint")),
+        ("study guide layout in Typst", lambda work: study_guide_table(work, "typst"), (*base, "typst")),
+        ("study guide layout in WeasyPrint", lambda work: study_guide_table(work, "weasyprint"), (*base, "weasyprint")),
         ("theme and component contrast in rendered PDFs", component_contrast, ("pandoc", "weasyprint")),
         ("Italian locale and chart data validation", chart_number_and_input, ()),
         ("brief incompatibility before render", brief_incompatible, (*base, "typst")),

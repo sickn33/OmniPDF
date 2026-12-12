@@ -216,6 +216,7 @@ class AuthoringInputs:
     webfonts: list = field(default_factory=list)
 
     workspace_root: Path | None = None
+    study_width: float = field(init=False, default=PAPER_POINTS["a4"][0] - 52 - 40)
 
     def resolve(self, path):
         path = path.resolve()
@@ -330,6 +331,10 @@ class AuthoringInputs:
                     if key == "font_dir":
                         value = args.brand.resolve().parent / value
             setattr(args, key, value)
+        if self.tokens["style"] == "study-guide" and args.profile == "report":
+            args.margin = args.margin if args.margin is not None else "55pt,40pt,56pt,52pt"
+            args.font_size = args.font_size if args.font_size is not None else 10.8
+            args.line_height = args.line_height if args.line_height is not None else 14.5 / 10.8
         if args.orientation not in (None, "portrait", "landscape"):
             raise ValueError("Orientation must be portrait or landscape.")
         if args.paper:
@@ -347,6 +352,8 @@ class AuthoringInputs:
             if default == "slides":
                 raise ValueError("Margins require a Markdown print profile.")
             width, height = paper_points(args.paper or default, args.orientation)
+            if self.tokens["style"] == "study-guide" and args.profile == "report":
+                self.study_width = width - left - right
             if left + right >= width or top + bottom >= height:
                 raise ValueError("Margins must leave a positive body area.")
         for role in ("heading", "body", "mono"):
@@ -513,7 +520,7 @@ class AuthoringInputs:
         if self.charts:
             ast["meta"]["omni-chart-alts"] = {"t": "MetaList", "c": [meta_string(chart["alt"]) for chart in self.charts]}
 
-    def stylesheet(self):
+    def stylesheet(self, profile="report"):
         theme = self.tokens
         path = self.work / "theme.css"
         properties = {}
@@ -554,6 +561,22 @@ class AuthoringInputs:
         if self.theme == "editorial":
             rules.append('.omni-report :is(.title, h1.chapter-opening) '
                          '{ font-family: var(--omnipdf-display-font); }')
+        if theme["style"] == "study-guide" and profile == "report":
+            # Target eleven em per line, bounded by the title and heading scale.
+            title_size = min(30, max(26, self.study_width / 11))
+            rules.append(".omni-report.omni-style-study-guide :is(.title, .document-title) "
+                         f"{{ font-size: {pt(title_size)}; }}")
+            footer = ("font: 9pt var(--omnipdf-body-font); color: var(--omnipdf-muted); "
+                      "border-top: 1pt solid var(--omnipdf-border); "
+                      "vertical-align: top; margin-top: 13pt; padding-top: 3pt;")
+            rules.append(f"""@page {{
+                @bottom-center {{ content: none; }}
+                @bottom-left {{ {footer} width: {pt(max(0, self.study_width - 42))}; padding-right: 9pt;
+                    text-align: left; white-space: nowrap; overflow: hidden;
+                    text-overflow: ellipsis; content: string(study-title); }}
+                @bottom-right {{ {footer} width: 33pt; border-top: none; padding-top: 4pt; text-align: right;
+                    white-space: nowrap; content: counter(page); }}
+            }}""")
         for role, selector, prop in (("body", "body.omni-markdown", "body"),
                                      ("heading", ".omni-markdown :is(h1,h2,h3,h4,h5,h6,.title,.document-title)", "display"),
                                      ("mono", ".omni-markdown :is(code,pre,kbd,samp)", "mono")):

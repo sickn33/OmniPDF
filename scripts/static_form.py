@@ -71,7 +71,13 @@ def main():
             for name, page, rect, value, size in placed:
                 unrotated = rect * page.derotation_matrix
                 if args.operation == "preview":
-                    page.draw_rect(unrotated, color=(0.05, .34, .58), fill=(.75, .88, 1), fill_opacity=.3)
+                    # draw_rect otherwise shifts the overlay on rotated, cropped pages.
+                    rotation = page.rotation
+                    try:
+                        page.set_rotation(0)
+                        page.draw_rect(unrotated, color=(0.05, .34, .58), fill=(.75, .88, 1), fill_opacity=.3)
+                    finally:
+                        page.set_rotation(rotation)
                     page.insert_textbox(unrotated, name, fontsize=8, rotate=page.rotation, color=(.05, .25, .48))
                 else:
                     inset = pdf.Rect(rect.x0+2, rect.y0+2, rect.x1-2, rect.y1-2) * page.derotation_matrix

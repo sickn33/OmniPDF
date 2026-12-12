@@ -100,6 +100,10 @@ The [GitHub Actions workflow](../.github/workflows/portable-smoke.yml) installs 
 
 The [artifact benchmark](../references/benchmark.md) contains its fixture provenance and reproduction commands. Its model-based comparison runs separately from the deterministic regression suite.
 
+## Document fidelity checks
+
+Run `python3 regression/document_fidelity.py` from the full checkout with the Linux regression dependencies, Pandoc, Typst, WeasyPrint, qpdf and Poppler on the path. These eight standalone checks generate temporary samples covering study guide footers, charts, forms, outline merges, monochrome slides and hidden DOCX table text.
+
 ## Build the release archives
 
 From the complete source directory, pass the version declared in `SKILL.md` and an output directory.

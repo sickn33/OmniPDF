@@ -2,12 +2,18 @@
 
 These unmodified font files are distributed with their upstream SIL Open Font License 1.1 notices in `licenses/`. Source Serif 4, Source Sans 3 and Source Code Pro are from Adobe. The Noto Sans Arabic and Noto Sans CJK SC files are from the Noto project. STIX Two Math is from the STIX Fonts project via its Google Fonts distribution. The CJK asset is the Simplified Chinese regional face. Use the corresponding regional face when preparing Japanese, Korean or Traditional Chinese material.
 
-The eight additional families use upstream static OpenType faces. Terracotta uses the Fraunces 72pt optical size, registered by both renderers as `Fraunces 72pt`. Inter comes from the official v4.1 release archive, with the member path and release commit shown below.
+The additional families use upstream static faces. Barlow and Barlow Condensed come from Google Fonts and share the same OFL notice. Terracotta uses the Fraunces 72pt optical size, registered by both renderers as `Fraunces 72pt`. Inter comes from the official v4.1 release archive, with the member path and release commit shown below.
 
 `SHA256SUMS` records the bundled bytes. Each source link pins the upstream revision.
 
 | File | Provenance |
 | --- | --- |
+| `Barlow-Bold.ttf` | [Upstream file](https://raw.githubusercontent.com/google/fonts/89f5431ff0db41bd2fe3f7ba21a723a01622428b/ofl/barlow/Barlow-Bold.ttf) |
+| `Barlow-BoldItalic.ttf` | [Upstream file](https://raw.githubusercontent.com/google/fonts/89f5431ff0db41bd2fe3f7ba21a723a01622428b/ofl/barlow/Barlow-BoldItalic.ttf) |
+| `Barlow-Italic.ttf` | [Upstream file](https://raw.githubusercontent.com/google/fonts/89f5431ff0db41bd2fe3f7ba21a723a01622428b/ofl/barlow/Barlow-Italic.ttf) |
+| `Barlow-Regular.ttf` | [Upstream file](https://raw.githubusercontent.com/google/fonts/89f5431ff0db41bd2fe3f7ba21a723a01622428b/ofl/barlow/Barlow-Regular.ttf) |
+| `BarlowCondensed-Bold.ttf` | [Upstream file](https://raw.githubusercontent.com/google/fonts/89f5431ff0db41bd2fe3f7ba21a723a01622428b/ofl/barlowcondensed/BarlowCondensed-Bold.ttf) |
+| `BarlowCondensed-Regular.ttf` | [Upstream file](https://raw.githubusercontent.com/google/fonts/89f5431ff0db41bd2fe3f7ba21a723a01622428b/ofl/barlowcondensed/BarlowCondensed-Regular.ttf) |
 | `EBGaramond-Bold.otf` | [Upstream file](https://raw.githubusercontent.com/octaviopardo/EBGaramond12/106a4a6d377987459ae5e68673a4570f13b957fb/fonts/otf/EBGaramond-Bold.otf) |
 | `EBGaramond-Italic.otf` | [Upstream file](https://raw.githubusercontent.com/octaviopardo/EBGaramond12/106a4a6d377987459ae5e68673a4570f13b957fb/fonts/otf/EBGaramond-Italic.otf) |
 | `EBGaramond-Regular.otf` | [Upstream file](https://raw.githubusercontent.com/octaviopardo/EBGaramond12/106a4a6d377987459ae5e68673a4570f13b957fb/fonts/otf/EBGaramond-Regular.otf) |
@@ -46,6 +52,7 @@ The eight additional families use upstream static OpenType faces. Terracotta use
 | `SpaceGrotesk-Bold.otf` | [Upstream file](https://raw.githubusercontent.com/floriankarsten/space-grotesk/03507d024a01282884232081fc6011c09ff4e849/fonts/otf/SpaceGrotesk-Bold.otf) |
 | `SpaceGrotesk-Medium.otf` | [Upstream file](https://raw.githubusercontent.com/floriankarsten/space-grotesk/03507d024a01282884232081fc6011c09ff4e849/fonts/otf/SpaceGrotesk-Medium.otf) |
 | `SpaceGrotesk-Regular.otf` | [Upstream file](https://raw.githubusercontent.com/floriankarsten/space-grotesk/03507d024a01282884232081fc6011c09ff4e849/fonts/otf/SpaceGrotesk-Regular.otf) |
+| `licenses/Barlow.txt` | [Upstream file](https://raw.githubusercontent.com/google/fonts/89f5431ff0db41bd2fe3f7ba21a723a01622428b/ofl/barlow/OFL.txt) |
 | `licenses/EBGaramond.txt` | [Upstream file](https://raw.githubusercontent.com/octaviopardo/EBGaramond12/106a4a6d377987459ae5e68673a4570f13b957fb/OFL.txt) |
 | `licenses/Fraunces.txt` | [Upstream file](https://raw.githubusercontent.com/undercasetype/Fraunces/7ccdec31c6028118dce3e47fe864e3744460371d/OFL.txt) |
 | `licenses/IBMPlexMono.txt` | [Upstream file](https://raw.githubusercontent.com/IBM/plex/ba3013d72a8419a22c758cc51c44e04ac7ea565b/packages/plex-mono/LICENSE.txt) |

@@ -1,5 +1,14 @@
 # OmniPDF release history
 
+## 2.1.0 · 2026-12-12
+
+- Add the `study-guide` theme for study notes and oral exam guides with bundled Barlow and Barlow Condensed fonts. The Markdown report layout includes a centered title, alternating table rows, tinted callouts and numbered footers in Typst and WeasyPrint.
+- Reserve space for the page number on study guides with long titles. Keep evidence slides monochrome when using monochrome themes.
+- Preserve the relative size of small horizontal bars and candlesticks. Zero bars leave no mark and equal open and close prices draw a line. Rebuild previously generated charts before checking them.
+- Fix rotated static form previews on cropped pages and multiline field appearance dictionaries. Flag explicitly hidden text in exported DOCX table cells.
+- Warn when merging outlines from tagged PDFs discards logical structure. Review table header associations manually for complex spanning headers.
+- Check actual header spans in the native HTML regression and verification example so that WeasyPrint 70 and earlier releases report the appropriate advisory.
+
 ## 2.0.0 · 2026-12-09
 
 - Bundle **eight additional SIL OFL 1.1 font families** (26 static faces: Inter, IBM Plex Sans, IBM Plex Mono, Playfair Display, EB Garamond, Space Grotesk, Fraunces 72pt, and JetBrains Mono) alongside the original six — **14 bundled OFL families total** — with upstream licenses, pinned provenance, SHA-256 manifests, `check_layout.py` allowlists, and tailored typographic pairings across all 24 themes.

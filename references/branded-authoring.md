@@ -46,6 +46,8 @@ Honor the supplied palette or brand file. Otherwise choose a theme for the genre
 | `slate` | White and indigo for technical reports and product specifications. | `swiss-grid` |
 | `terracotta` | Warm paper and burnt orange for studio portfolios and cultural features. | `masthead` |
 | `newspaper` | Newsprint tones and deep red for bulletins and editorial digests. | `masthead` |
+| `bordeaux` | Crisp white, warm stone surfaces and deep burgundy with Inter headings and Source Serif 4 body for marketing strategies and editorial business briefs. | `executive-band` |
+| `study-guide` | White paper, dark teal headings (`#092630`), Barlow body and pale blue-gray panels for study and review notes. | `study-guide` |
 
 With no theme or color overrides, `classic` retains the profile’s established treatment. Bundled fonts are the default.
 
@@ -57,7 +59,7 @@ Resolution is per field. Explicit options win, followed by Markdown front matter
 
 Pass requested colors with `--ink`, `--muted`, `--accent`, `--paper-color`, `--surface` and `--border`. Quote hex values in the shell. Publication QA checks embedded PDF fonts and allows the requested families alongside the bundled fonts. Custom trim, margins and body typography can be combined with these options. [Print profile controls](typeset-profiles.md)
 
-Select any of the 14 bundled SIL OFL families directly with `--heading-font`, `--body-font` or `--mono-font`. Choose from Source Serif 4, Source Sans 3, Source Code Pro, STIX Two Math, Noto Sans CJK SC, Noto Sans Arabic, Inter, IBM Plex Sans, IBM Plex Mono, Playfair Display, EB Garamond, Space Grotesk, Fraunces and JetBrains Mono. Use `--font-dir` for additional local faces.
+Select any of the 16 bundled SIL OFL families directly with `--heading-font`, `--body-font` or `--mono-font`. Choose from Source Serif 4, Source Sans 3, Source Code Pro, STIX Two Math, Noto Sans CJK SC, Noto Sans Arabic, Inter, IBM Plex Sans, IBM Plex Mono, Playfair Display, EB Garamond, Space Grotesk, Fraunces, JetBrains Mono, Barlow and Barlow Condensed. Use `--font-dir` for additional local faces.
 
 Set `ink`, `muted`, `accent`, `paper`, `surface` or `border` with six-digit hex colors. The tool rejects combinations below 4.5:1 for ink, muted text or accents on the paper and surface. The same resolved palette controls chart and themed document colors. A custom CSS stylesheet can change final appearance, so review the PDF when supplying one. In publication mode the QA report records the resolved tokens, brand file and logo hashes where supplied, and the theme hash.
 

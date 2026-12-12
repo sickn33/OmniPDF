@@ -14,7 +14,7 @@ import subprocess
 import sys
 import unicodedata
 from xml.etree import ElementTree
-from zipfile import BadZipFile
+from zipfile import BadZipFile, ZipFile
 
 from publication_checks import digest
 from rendered_text import rendered_text_findings
@@ -331,6 +331,16 @@ def inline_text(node):
 
 def pandoc_rows(path, width):
     source = "docx" if path.suffix.lower() == ".docx" else PANDOC_MARKDOWN
+    if source == "docx":
+        # Pandoc retains text from runs that Word hides from print.
+        ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+        with ZipFile(path) as archive:
+            document = ElementTree.fromstring(archive.read("word/document.xml"))
+        for run in document.iterfind(f".//{ns}tc//{ns}r"):
+            hidden = run.find(f"{ns}rPr/{ns}vanish")
+            if (hidden is not None and hidden.get(ns + "val", "true").lower() not in ("0", "false", "off")
+                    and any((node.text or "").strip() for node in run.findall(ns + "t"))):
+                raise ValueError("A DOCX table cell contains explicitly hidden text.")
     if source == PANDOC_MARKDOWN:
         lines = [line.strip() for line in path.read_text(encoding="utf-8-sig").splitlines() if line.strip()]
         if any(not line.startswith("|") or not line.endswith("|")

@@ -282,7 +282,8 @@ function Pandoc(doc)
     first = doc.blocks[1]
   end
   local frontmatter = meta.kicker or meta.deck or meta.subtitle or meta.author or meta.date or meta.abstract
-  if typst and profile == "report" and meta["omni-styled"] then frontmatter = true end
+  local study_guide = meta["theme-style"] and stringify(meta["theme-style"]) == "study-guide"
+  if profile == "report" and meta["omni-styled"] and (typst or study_guide) then frontmatter = true end
   local editorial_title = typst or (html and (profile == "report" or profile == "book"))
   if dedicated_title or (editorial_title and title_in_body and frontmatter) then
     if title_in_body then

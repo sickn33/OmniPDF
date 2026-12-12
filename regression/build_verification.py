@@ -236,13 +236,16 @@ def spanning_header(python, folder):
     summary = anchors["tables"][0]
     if summary["columns_expected"] != 3 or summary["columns_observed"] != 3:
         raise ValueError(f"spanning-header: the spanned header lost its width: {summary}")
-    if codes(anchors["advisories"]) != ["table-header-span-not-declared"]:
-        raise ValueError(f"spanning-header: expected the undeclared-span advisory, found {anchors['advisories']}")
+    from native_publication import expected_span_advisories
+    expected = expected_span_advisories(pdf)
+    if codes(anchors["advisories"]) != expected:
+        raise ValueError(f"spanning-header: expected {expected}, found {anchors['advisories']}")
     copy_tree_files(pdf.with_suffix(".qa-pages"), folder / "previews", "*.png")
     return {
         "title": "A row and column spanning header",
-        "shows": "A three-column logical grid from `rowspan`/`colspan`, and "
-                 "`table-header-span-not-declared` because the structure tree publishes no spans.",
+        "shows": "A three-column logical grid from `rowspan` and `colspan`. " +
+                 ("The structure omits spans, triggering `table-header-span-not-declared`."
+                  if expected else "The structure declares both spans."),
         "inspect": "`allocations.qa.json` → `checks.source_anchors.tables[0]` and `advisories`.",
         "reproduce": "python3 scripts/typeset.py allocations.html allocations.pdf --quality publication "
                      "--key-column 1",
